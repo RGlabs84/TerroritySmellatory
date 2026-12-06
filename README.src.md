@@ -39,13 +39,6 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 🔹 **Everyone updates together.** The ServerSync floor is now 0.6.0: each player's own game holds that player's PvP, and an older game would not know the world's rule. 🔹 The rule is saved with the world's territories (`"worldPvp"` in the world file) and only an admin can change it; the panel asks for a second click.
 
----|---|
-| **draw a territory over a harbour or a lake** | a post that would stand under water is moved to the **nearest dry ground inside the same part**, still facing out from the middle, at least 2 m from the territory's other guards |
-| **already have posts on dry ground** | nothing moves: no guard you have now is taken away or re-posted |
-| **have a part with no dry ground free** | that post stays empty, as before |
-| **run the server** | it logs each move once: *post N would stand under water at (x, z): it stands on dry ground at (x, z) instead, D m off* |
-
-🔹 **Plays with 0.5.0 and 0.5.1** (the ServerSync floor is unchanged at 0.5.0). Only the server decides where guards stand, so updating the server is enough; players can update when they like. 🔹 The package now ships `plugins/TerroritySmellatory.pdb`, so an error in a player's log shows file and line numbers.
 
 ---
 

@@ -3,7 +3,7 @@
 # 🏰 TerroritySmellatory
 
 ![ᛏ TERRORITYSMELLATORY · MARK THE GROUND, SET THE RULES](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
-![VERSION · 0.5.2](https://img.shields.io/badge/VERSION-0.5.2-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 0.6.0](https://img.shields.io/badge/VERSION-0.6.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER + CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🛡️ **16** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
@@ -20,18 +20,20 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 ---
 
-![ᛞ NEW IN 0.5.2 · GUARDS FIND DRY GROUND](https://img.shields.io/badge/NEW_IN_0.5.2-GUARDS_FIND_DRY_GROUND-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 0.6.0 · A PVP RULE FOR THE WHOLE WORLD](https://img.shields.io/badge/NEW_IN_0.6.0-A_PVP_RULE_FOR_THE_WHOLE_WORLD-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**A guard whose post falls in the water now stands on the nearest dry ground.** Until now a territory drawn over a harbour or a lake could have its ring of guard posts in the water, and the server posted nobody there.
+**The world itself now has a PvP rule.** It holds in open country and in every territory that leaves PvP alone. A territory that forces PvP keeps its own rule, so a war world with safe-haven towns is one setting and one territory per town.
 
 | You | It |
 |---|---|
-| **draw a territory over a harbour or a lake** | a post that would stand under water is moved to the **nearest dry ground inside the same part**, still facing out from the middle, at least 2 m from the territory's other guards |
-| **already have posts on dry ground** | nothing moves: no guard you have now is taken away or re-posted |
-| **have a part with no dry ground free** | that post stays empty, as before |
-| **run the server** | it logs each move once: *post N would stand under water at (x, z): it stands on dry ground at (x, z) instead, D m off* |
+| **set World PvP to *Forced on*** (panel → **All**, or `terr_world pvp on`) | PvP is on for everyone, everywhere, and the inventory toggle is locked |
+| **set a town's PvP to *Forced off*** | that town is a safe haven: PvP is off inside it, and comes back on one step outside |
+| **leave a territory at *Players choose*** | the world's rule holds there too: a base that only protects building is not a safe haven by accident |
+| **set World PvP to *Forced off*** | PvP is off everywhere except in territories set to *Forced on* (an arena) |
+| **set it back to *Players choose*** | everything is as before, and each player's own choice returns |
 
-🔹 **Plays with 0.5.0 and 0.5.1** (the ServerSync floor is unchanged at 0.5.0). Only the server decides where guards stand, so updating the server is enough; players can update when they like. 🔹 The package now ships `plugins/TerroritySmellatory.pdb`, so an error in a player's log shows file and line numbers.
+🔹 **Everyone updates together.** The ServerSync floor is now 0.6.0: each player's own game holds that player's PvP, and an older game would not know the world's rule. 🔹 The rule is saved with the world's territories (`"worldPvp"` in the world file) and only an admin can change it; the panel asks for a second click.
+
 
 ---
 
@@ -62,7 +64,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 | 🪓 **Guards** | armoured guards posted inside, who come when called (chapter III) |
 | ⚔️ **No raids** | a raid never picks a player standing inside |
 | 💀 **No skill loss on death** | dying inside does not lower your skills |
-| 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. |
+| 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. *Players choose* leaves the **world's rule** in force (panel → **All** → *World PvP*): in a world set to *Forced on*, only a territory set to *Forced off* is a safe haven. |
 | ✨ **Sanctuary effect** | a status effect named after the territory: health, stamina and eitr regen multipliers, bonus carry weight and bonus armour |
 
 <details>
@@ -307,6 +309,7 @@ The territory you combine *into* keeps its name, rules and owner. The other's ow
 | **Scroll** (hammer) | resize the territory | `terr_delete <id> [tree]` | delete one; its towns move up a level, or with `tree` go too |
 | **Infinity Hammer's shape key** | circle, square or rectangle | `terr_parent <id> <parent id> [follow]` · `terr_parent <id> none` | put a territory inside another or move it, or back to the top level; it follows the new parent only with `follow` |
 | | | `terr_combine <into> <from>` | join the second territory into the first |
+| | | `terr_world` · `terr_world pvp <on \| off \| choose>` | show the world's PvP rule, or set it: what holds in open country and in every territory that leaves PvP alone |
 | | | `terr_reload` | re-read the territory file after a hand edit |
 | | | `terr_whoami` | your player id, and what the server says about you |
 | | | `terr_place` · `terr_remove_at` · `terr_edit_at` · `terr_combine_at` | what the hammer tools run |
@@ -362,6 +365,8 @@ Write the file to `BepInEx/config/TerroritySmellatory/worlds/<world name>.json` 
 
 Hrafnborg and Ulfheim are sub-territories of Svartland (`"parent"` is the id, or the name when that is unique in the file). Hrafnborg follows Svartland for everything it does not write: the same protections, PvP and owner, but its own colour, its own welcome, an outline on the map (*Name only* off) and a border on the ground. Ulfheim follows it too, apart from the three things it writes: it is a war zone with open building, drawn on the map. A key a sub-territory writes is its own **even if it matches the parent's value today**, so write only what should differ.
 
+**The world's own rule.** Beside `"nextId"`, at the top of the file, `"worldPvp": "ForcedOn"` (or `"ForcedOff"`) sets the PvP rule of open country and of every territory whose own `"pvp"` is absent or `"Unchanged"`; a territory that writes `"pvp": "ForcedOff"` is a safe haven in a war world. Absent means players choose. A file that sets it should say `"version": 7`.
+
 **How a sub-territory's keys read.** *Absent* means follow the parent. `"flags"` as a **list** of names sets *all* its rules (as a top-level territory's does); as an **object** (`{ "BuildProtect": false, "NoRaids": true }`) it sets just those and follows the rest. `owner` / `ownerName` / `members` are one group: write any of them and the territory has its own people (`"members": []` is its own, empty, list), and so are `healthRegen` … `armorBonus` for the Sanctuary numbers. `pvp`, `priority`, `color`, `enterMessage` and `leaveMessage` are one setting each. A territory with no `"parent"` is read as always: a missing key takes its default. A `"parent"` that is not in the file, a territory inside its own sub-territory, or a chain more than eight levels deep makes the server refuse the file (it says which, and keeps the territories it had). Older files read exactly as before.
 
 **The rule names** (any letter case): `BuildProtect`, `AccessProtect`, `HarvestProtect`, `StructureProtect`, `NoMonsterSpawns`, `RunicBarrier`, `BarrierKeepsOutVisitors`, `NoRaids`, `NoSkillLoss`, `Sanctuary`, `AutoCloseDoors`, `Guards`, `Announce`, `ShowOnMap`, `MapNameOnly`, `ShowBorder`; `"pvp"` is `Unchanged`, `ForcedOff` or `ForcedOn`. A rule whose prerequisite is off is cleared when the file loads (the barrier needs *No monster spawns*, *Keep non-members out too* needs the barrier, *Name only* needs *Show on the map*), after a sub-territory has taken what it follows, so a barrier it sets itself stands as soon as the territory has, or follows, a no-monster rule.
@@ -387,7 +392,7 @@ If the file cannot be read, the server says exactly where it is broken (line and
 |---|---|---|
 | saving territories · admin checks · raids · doors closing · posting the guards and answering their calls | building, door and harvest protection · spawns · the runic barrier · PvP · Sanctuary · banners · the map · ground borders | everything: the server sends every player the territories, and kicks a player without the mod (`RequireClientMod`) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.5.0: 0.5.0, 0.5.1 and 0.5.2 play together.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.6.0: the world's PvP rule is held by each player's own game.
 
 ---
 
