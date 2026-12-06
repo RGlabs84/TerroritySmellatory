@@ -18,6 +18,9 @@
   <!-- tests/e2e is the in-game rig (its own BepInEx project); nothing of it belongs in this harness. -->
   <ItemGroup>
     <Compile Remove="e2e/**" />
+    <!-- tests/autotest-win is the Windows in-game client driver (its own BepInEx project too). -->
+    <Compile Remove="autotest-win/**" />
+    <None Remove="autotest-win/**" />
     <None Remove="e2e/**" />
   </ItemGroup>
 
