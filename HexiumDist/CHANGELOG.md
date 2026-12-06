@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+**A PvP rule for the whole world.**
+
+- **New: World PvP** (panel → All, admins; or `terr_world pvp <on | off | choose>`). It is the rule of open country and of every territory set to *Players choose*: *Forced on* makes the whole world a war zone, *Forced off* a safe one, *Players choose* is as before. The inventory's PvP toggle locks while a rule holds, and each player's own choice returns when none does.
+- **A territory that forces PvP keeps its own rule.** In a world set to *Forced on*, a town set to *Forced off* is a safe haven; in a world set to *Forced off*, a territory set to *Forced on* is an arena. Sub-territories follow their parent first, and the world only when the parent sets no rule.
+- **A territory set to *Players choose* no longer means "the player's own toggle" in a world with a rule.** It leaves the world's rule in force, so a base that only protects building is not a safe haven by accident. With no world rule, nothing changes.
+- The banner's PvP notch and line show the rule in force on a territory, the world's included. The Here tab, `terr_whoami` and `terr_world` say what holds where you stand.
+- Saved in the world's territory file as `"worldPvp"` beside `"nextId"` (file version 7; left out when unset, so a world without a rule is written as before). A hand edit takes `"ForcedOn"`, `"ForcedOff"` or `"Unchanged"`; `terr_reload` applies it.
+- **Everyone updates together: the ServerSync floor is now 0.6.0.** Each player's own game holds that player's PvP, and a 0.5.x game would not know the world's rule. A server rolled back to 0.5.x enforces the territories but not the world's rule, and does not save over the file.
+
 ## 0.5.2
 
 **Guards no longer go missing when a post lands in the water.**

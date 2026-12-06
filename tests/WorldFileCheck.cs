@@ -42,6 +42,9 @@ namespace TerroritySmellatory.Tests
         /// <summary>The first file version that has "parent" (0.4.0).</summary>
         private const int ParentVersion = 5;
 
+        /// <summary>The file version that first has "worldPvp" (0.6.0).</summary>
+        private const int WorldPvPVersion = 7;
+
         internal enum Severity { Error, Warn, Note }
 
         internal sealed class Finding
@@ -145,6 +148,10 @@ namespace TerroritySmellatory.Tests
             int linked = file.Territories.Count(t => t.ParentId > 0);
             r.Header.Add($"file version {file.Version} (this build writes {TerritoryJson.FileVersion}), world '{file.WorldName}', uid {file.WorldUid}, nextId {file.NextId}, {file.Territories.Count} territories" +
                          (linked > 0 ? $", {linked} of them sub-territories" : ""));
+            // 0.6.0: the world's own rule - what open country and every territory with PvP "Unchanged" get.
+            r.Header.Add($"world PvP rule: {file.WorldPvP} - {WorldSettings.DescribePvP(file.WorldPvP)}");
+            if (file.Version < WorldPvPVersion && file.WorldPvP != PvPRule.Unchanged)
+                r.Add(Severity.Note, "version", $"file version {file.Version} but it sets \"worldPvp\" (0.6.0): write \"version\": {WorldPvPVersion} or more, so a 0.5.x server that is rolled back to refuses to save over it instead of dropping the world's rule");
 
             CheckKeys(r, root, FileKeys.Value, "the file", "unknown-key");
             if (file.FromNewerBuild)
@@ -205,16 +212,19 @@ namespace TerroritySmellatory.Tests
                 r.Add(Severity.Warn, "dup-name", $"{dupNames.Count} name(s) are shared by more than one territory ({string.Join(", ", dupNames.Take(6).Select(g => $"'{g.Key}' x{g.Count()}"))}{(dupNames.Count > 6 ? ", ..." : "")}): " +
                                                   "each is its own territory with its own banner and map label; a town of several rectangles should be ONE territory with \"parts\"");
 
-            Nest(r, loaded, tree);
+            Nest(r, loaded, tree, file.WorldPvP);
 
             if (probes != null)
                 foreach (Vector3 p in probes)
                 {
                     var chain = TerritoryIndex.All.Where(t => t.Ground.Contains(p)).ToList();
-                    r.Probes.Add(chain.Count == 0
+                    // What is in force there: the territory's own rule, or the world's where it sets none (0.6.0).
+                    PvPRule inForce = WorldSettings.EffectivePvP(chain.Count == 0 ? null : chain[0], file.WorldPvP);
+                    r.Probes.Add((chain.Count == 0
                         ? $"at ({F(p.x)}, {F(p.z)}): open country"
                         : $"at ({F(p.x)}, {F(p.z)}): '{chain[0].DisplayName}' (#{chain[0].Id}, pvp {chain[0].PvP}) governs" +
-                          (chain.Count > 1 ? $", inside {string.Join(" > ", chain.Skip(1).Select(c => $"'{c.DisplayName}'"))}" : ""));
+                          (chain.Count > 1 ? $", inside {string.Join(" > ", chain.Skip(1).Select(c => $"'{c.DisplayName}'"))}" : "")) +
+                        $"; PvP in force: {inForce}");
                 }
             return r;
         }
@@ -357,7 +367,7 @@ namespace TerroritySmellatory.Tests
         // NESTING: who is inside whom, and what a town does not inherit
         // ─────────────────────────────────────────────────────────────
 
-        private static void Nest(Report r, List<Territory> loaded, bool tree)
+        private static void Nest(Report r, List<Territory> loaded, bool tree, PvPRule worldPvP = PvPRule.Unchanged)
         {
             // What the server publishes and the rules read: every sub-territory with what it follows filled in.
             TerritoryIndex.Set(Inheritance.Resolve(loaded));
@@ -442,7 +452,7 @@ namespace TerroritySmellatory.Tests
                     var lift = inner.Where(c => all[c].PvP == PvPRule.Unchanged).ToList();
                     if (lift.Count > 0)
                         r.Add(Severity.Note, "pvp-lift", $"{lift.Count} of the {inner.Count} territories inside '{outer.DisplayName}' have PvP \"Unchanged\" although it forces PvP {outer.PvP}: " +
-                                                       $"a territory with no \"parent\" replaces its surroundings' rules, so players switch PvP themselves there ({string.Join(", ", lift.Take(5).Select(c => $"'{all[c].DisplayName}'"))}{(lift.Count > 5 ? ", ..." : "")})");
+                                                       $"a territory with no \"parent\" replaces its surroundings' rules, so {(worldPvP == PvPRule.Unchanged ? "players switch PvP themselves there" : $"the world's rule ({worldPvP}) is in force there, not '{outer.DisplayName}''s")} ({string.Join(", ", lift.Take(5).Select(c => $"'{all[c].DisplayName}'"))}{(lift.Count > 5 ? ", ..." : "")})");
                 }
                 if (outer.Has(TerritoryFlags.NoMonsterSpawns))
                 {
@@ -590,7 +600,7 @@ namespace TerroritySmellatory.Tests
             }
             if (changed.Count > 0) { report = "cannot link: the result would change what these do: " + string.Join(", ", changed.Take(5)); return null; }
 
-            var outFile = new TerritoryJson.FileData { WorldName = file.WorldName, WorldUid = file.WorldUid, NextId = file.NextId, Territories = stored };
+            var outFile = new TerritoryJson.FileData { WorldName = file.WorldName, WorldUid = file.WorldUid, NextId = file.NextId, WorldPvP = file.WorldPvP, Territories = stored };
             report = $"linked {linked.Count} of {stored.Count} territories as sub-territories; each does exactly what it did, and now follows what is the same as its parent's" +
                      (linked.Count > 0 ? $": {string.Join("; ", linked.Take(6))}{(linked.Count > 6 ? "; ..." : "")}" : "") +
                      (left.Count > 0 ? $". Left as they were ({left.Count}): {string.Join("; ", left.Take(4))}" : "");

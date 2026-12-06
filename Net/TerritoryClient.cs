@@ -62,6 +62,7 @@ namespace TerroritySmellatory
             LastResultAt = -1000f;
             _parts.Clear();
             PartedSnapshots = 0;
+            WorldSettings.Reset();
         }
 
         internal static void Tick(float dt)
@@ -123,8 +124,10 @@ namespace TerroritySmellatory
             // What each sub-territory follows is filled in here, by the code the server runs on the same records, so every game
             // enforces the same picture; the marks stay on the records for the panel (Core/Inheritance.cs).
             TerritoryIndex.Set(Inheritance.Resolve(s.Territories));
+            // The world's rule with the list it belongs to (0.6.0); a server from before it sends none, which reads as Unchanged.
+            WorldSettings.Set(s.WorldPvP);
 
-            Plugin.Debug($"received {s.Territories.Count} territories (rev {s.Revision}, admin {s.YouAreAdmin})");
+            Plugin.Debug($"received {s.Territories.Count} territories (rev {s.Revision}, admin {s.YouAreAdmin}, world PvP {s.WorldPvP})");
         }
 
         internal static void OnResult(ZRpc rpc, ZPackage pkg)
@@ -198,7 +201,7 @@ namespace TerroritySmellatory
 
         /// <summary>Asks the server to do something. False when it could not even be sent.</summary>
         internal static bool Send(RequestOp op, Territory record = null, int targetId = 0, int otherId = 0, int part = 0,
-            int baseRevision = 0)
+            int baseRevision = 0, int value = 0)
         {
             if (!MayRequest(out string why))
             {
@@ -206,7 +209,7 @@ namespace TerroritySmellatory
                 return false;
             }
 
-            ZPackage pkg = Protocol.WriteRequest(_nextRequestId++, op, record, targetId, otherId, part, baseRevision);
+            ZPackage pkg = Protocol.WriteRequest(_nextRequestId++, op, record, targetId, otherId, part, baseRevision, value);
 
             if (ZNet.instance.IsServer())
             {

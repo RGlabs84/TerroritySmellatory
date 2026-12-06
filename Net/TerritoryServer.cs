@@ -139,7 +139,7 @@ namespace TerroritySmellatory
                 // effective records instead would copy a continent's member list into every town that follows it.
                 IReadOnlyList<Territory> stored = TerritoryStore.Territories;
                 ZPackage pkg = Protocol.WriteSnapshot(TerritoryStore.WorldUid, _revision, admin,
-                    TSConfig.AdminsBypassProtection.Value, stored, roster);
+                    TSConfig.AdminsBypassProtection.Value, stored, roster, TerritoryStore.WorldPvP);
                 byte[] bytes = pkg.GetArray();
 
                 if (bytes.Length <= Protocol.PartBytes)
@@ -228,6 +228,8 @@ namespace TerroritySmellatory
         {
             // The effective records, cloned, so nothing on the client side of a listen host can edit them in place.
             TerritoryIndex.Set(TerritoryStore.Effective.Select(t => t.Clone()));
+            // The world's rule with them: on a listen host and in single player this IS the host's own game's copy.
+            WorldSettings.Set(TerritoryStore.WorldPvP);
             if (!IsDedicatedServer())
                 TerritoryClient.ApplyLocalHost(_revision, OnlinePlayers());
         }
@@ -310,6 +312,7 @@ namespace TerroritySmellatory
                     case RequestOp.RemovePart: RemovePart(peer, req, who); break;
                     case RequestOp.SplitPart: SplitPart(peer, req, who); break;
                     case RequestOp.DeleteTree: DeleteTree(peer, req, who); break;
+                    case RequestOp.SetWorldPvP: SetWorldPvP(peer, req, who); break;
                     default: Reply(peer, req.RequestId, false, $"Unknown request {(int)req.Op} - is the server running an older TerroritySmellatory?", 0); break;
                 }
             }
@@ -499,6 +502,33 @@ namespace TerroritySmellatory
                 : TerritoryStore.ReadOnlyReason;
             Plugin.Log.LogInfo($"{who} reloaded territories: {msg}");
             Reply(peer, req.RequestId, TerritoryStore.Writable, msg, 0);
+        }
+
+        /// <summary>
+        /// 0.6.0: the world's PvP rule (Core/WorldSettings.cs) - open country's, and every territory's that leaves PvP alone.
+        /// Saved in the world's territory file and sent to everyone with the next list, as any territory edit is.
+        /// </summary>
+        private static void SetWorldPvP(ZNetPeer peer, Protocol.Request req, string who)
+        {
+            if (!Enum.IsDefined(typeof(PvPRule), req.Value))
+            {
+                Reply(peer, req.RequestId, false, $"{req.Value} is not a PvP rule this server knows - is it running an older TerroritySmellatory?", 0);
+                return;
+            }
+
+            var rule = (PvPRule)req.Value;
+            PvPRule was = TerritoryStore.WorldPvP;
+            if (rule == was)
+            {
+                Reply(peer, req.RequestId, true, $"No change: {WorldSettings.DescribePvP(was)}.", 0);
+                return;
+            }
+
+            TerritoryStore.SetWorldPvP(rule);
+            if (!Commit(peer, req, out string error)) { TerritoryStore.SetWorldPvP(was); Reply(peer, req.RequestId, false, error, 0); return; }
+
+            Plugin.Log.LogInfo($"{who} set the world's PvP rule to {rule} (it was {was}).");
+            Reply(peer, req.RequestId, true, $"World rule saved: {WorldSettings.DescribePvP(rule)}.", 0);
         }
 
         private static void Refresh(ZNetPeer peer, Protocol.Request req)

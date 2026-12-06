@@ -57,6 +57,7 @@ namespace TerroritySmellatory
             TerritoryServer.Reset();
             TerritoryStore.Unload();
             TerritoryIndex.Clear();
+            WorldSettings.Reset();
             // The whole session's presence, banner cooldowns and "seen" territories included. A death clears none
             // of them (Presence.Tick keeps them through the respawn); leaving the world clears all of them.
             Presence.ResetSession();

@@ -24,6 +24,7 @@ namespace TerroritySmellatory.Tests
         static partial void PartsGroups();        // tests/PartsTests.cs - 0.4.0: a territory list too big for one message goes in pieces
         static partial void FogGroups();          // tests/MapFogTests.cs - 0.4.1: territories only over uncovered map; the minimap name on one line
         static partial void GuardGroups();        // tests/GuardTests.cs - 0.5.0: where a territory's guards stand, and the call word
+        static partial void WorldGroups();        // tests/WorldRuleTests.cs - 0.6.0: the world's own PvP rule, under every territory's
 
         private static int Main(string[] args)
         {
@@ -77,6 +78,9 @@ namespace TerroritySmellatory.Tests
 
             // 0.5.0 groups.
             GuardGroups();
+
+            // 0.6.0 groups.
+            WorldGroups();
 
             Console.WriteLine();
             Console.WriteLine($"{_passed} passed, {_failed} failed");

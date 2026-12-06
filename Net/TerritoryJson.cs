@@ -66,6 +66,14 @@ namespace TerroritySmellatory
     /// back to treats the file as a newer build's and does not save over it. A version 1 to 5 file loads here writable, and is
     /// written as 6.
     ///
+    /// VERSION 7 (0.6.0) adds one key at the top of the file, beside nextId: "worldPvp", the world's PvP rule (Core/WorldSettings.cs) -
+    /// "Unchanged", "ForcedOff" or "ForcedOn", read like a territory's "pvp" (a name in any case, or its number). It is the rule of
+    /// open country and of every territory whose own "pvp" is Unchanged. Absent means Unchanged, so every older file loads exactly as
+    /// it did; and it is left out when Unchanged, as "parts" and "parent" are when there are none, so a world without a rule is written
+    /// exactly as 0.5.x wrote it but for the version. A 0.5.x server rolled back to treats a version 7 file as
+    /// a newer build's - it skips the key, enforces the territories, and does not save over it - but it does not hold the world's
+    /// rule, and neither do its players' games: rolling back switches a war world's open country back to each player's own toggle.
+    ///
     /// NEWER FILES. From 0.2.0, a file whose version is higher than this build writes is enforced as read but never
     /// saved over (FileData.FromNewerBuild), so a server rolled back from a later build keeps that build's keys
     /// until it runs it again. The guard has to be in the build a server rolls back TO, which is why it came with
@@ -74,7 +82,7 @@ namespace TerroritySmellatory
     /// </remarks>
     internal static class TerritoryJson
     {
-        internal const int FileVersion = 6;
+        internal const int FileVersion = 7;
 
         /// <summary>The most extra parts one territory record may claim on the wire: Territory.Read's own limit.</summary>
         internal const int WireMaxExtraParts = 4096;
@@ -85,6 +93,10 @@ namespace TerroritySmellatory
             public string WorldName = "";
             public long WorldUid;
             public int NextId = 1;
+
+            /// <summary>0.6.0: the world's PvP rule - open country's, and every territory's that leaves PvP alone.</summary>
+            public PvPRule WorldPvP = PvPRule.Unchanged;
+
             public List<Territory> Territories = new List<Territory>();
 
             /// <summary>
@@ -114,6 +126,10 @@ namespace TerroritySmellatory
             [JsonProperty("worldName")] public string WorldName = "";
             [JsonProperty("worldUid")] public long WorldUid;
             [JsonProperty("nextId")] public int NextId = 1;
+
+            // 0.6.0. Nullable so that it can be left out: absent is Unchanged, a null is too, and Unchanged is written as absent.
+            [JsonProperty("worldPvp", NullValueHandling = NullValueHandling.Ignore), JsonConverter(typeof(StringEnumConverter))] public PvPRule? WorldPvP;
+
             [JsonProperty("territories")] public List<TerritoryDto> Territories = new List<TerritoryDto>();
         }
 
@@ -185,7 +201,10 @@ namespace TerroritySmellatory
             {
                 WorldName = f.WorldName ?? "",
                 WorldUid = f.WorldUid,
-                NextId = f.NextId
+                NextId = f.NextId,
+                // Left out when the world forces nothing: absent means Unchanged, and a file without a world rule is
+                // then written exactly as 0.5.x wrote it (but for its version).
+                WorldPvP = f.WorldPvP == PvPRule.Unchanged ? (PvPRule?)null : f.WorldPvP
             };
             foreach (Territory t in f.Territories) dto.Territories.Add(ToDto(t));
             return JsonConvert.SerializeObject(dto, Settings);
@@ -203,8 +222,14 @@ namespace TerroritySmellatory
                 Version = dto.Version,
                 WorldName = dto.WorldName ?? "",
                 WorldUid = dto.WorldUid,
-                NextId = dto.NextId
+                NextId = dto.NextId,
+                WorldPvP = dto.WorldPvP ?? PvPRule.Unchanged
             };
+
+            // A number that is no rule (the converter takes any whole number) is refused, not read as Unchanged: on a reload
+            // that would quietly switch a war world's open country off, where refusing keeps the rule in force (TerritoryStore).
+            if (!Enum.IsDefined(typeof(PvPRule), f.WorldPvP))
+                throw new FormatException($"'worldPvp' is {(int)f.WorldPvP}; it must be \"Unchanged\", \"ForcedOff\" or \"ForcedOn\"");
             int index = 0;
             var named = new List<KeyValuePair<int, string>>();   // (position in the list, the parent's name) for the ones that name a parent
             foreach (TerritoryDto t in dto.Territories ?? new List<TerritoryDto>())
@@ -581,13 +606,14 @@ namespace TerroritySmellatory
                 Revision = 2
             };
 
-            var file = new FileData { WorldName = "self-check", WorldUid = -4611686018427387904L, NextId = 9 };
+            var file = new FileData { WorldName = "self-check", WorldUid = -4611686018427387904L, NextId = 9, WorldPvP = PvPRule.ForcedOn };
             file.Territories.Add(sample);
             file.Territories.Add(sub);
             FileData back = read(write(file));
             Territory t = back.Territories.Count == 2 ? back.Territories[0] : null;
 
             if (back.WorldUid != file.WorldUid || back.NextId != 9 || back.WorldName != "self-check") return "file header";
+            if (back.WorldPvP != PvPRule.ForcedOn) return "the world's PvP rule";
             if (t == null) return "territory list";
             if (t.Id != 7 || t.Name != sample.Name || t.Kind != sample.Kind) return "id/name/shape";
             if (t.X != sample.X || t.Y != sample.Y || t.Z != sample.Z || t.HalfX != sample.HalfX || t.HalfZ != sample.HalfZ || t.Yaw != sample.Yaw) return "geometry";

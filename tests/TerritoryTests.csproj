@@ -35,6 +35,7 @@
     <Compile Include="../Core/Inheritance.cs" Link="Mod/Inheritance.cs" />
     <Compile Include="../Core/TerritoryGround.cs" Link="Mod/TerritoryGround.cs" />
     <Compile Include="../Core/TerritoryEdits.cs" Link="Mod/TerritoryEdits.cs" />
+    <Compile Include="../Core/WorldSettings.cs" Link="Mod/WorldSettings.cs" />
     <Compile Include="../Net/Protocol.cs" Link="Mod/Protocol.cs" />
     <Compile Include="../Net/SnapshotParts.cs" Link="Mod/SnapshotParts.cs" />
     <Compile Include="../Net/TerritoryJson.cs" Link="Mod/TerritoryJson.cs" />

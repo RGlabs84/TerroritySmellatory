@@ -1,9 +1,14 @@
-<!-- README schema v2 -->
+<!-- README schema v3 -->
+<!-- README schema v3.1 -->
 # 🏰 TerroritySmellatory
 
-![TERRORITYSMELLATORY](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b)
-![VERSION](https://img.shields.io/badge/VERSION-0.5.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
-![SERVER AND CLIENT](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᛏ TERRORITYSMELLATORY · MARK THE GROUND, SET THE RULES](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
+![VERSION · 0.5.2](https://img.shields.io/badge/VERSION-0.5.2-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![SERVER + CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+
+| 🛡️ **16** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
+|:-:|:-:|:-:|:-:|
+| rules, each a switch per territory | levels: a continent down to a district | guards posted in each part, by default | saves the territories, sends them to all |
 
 > *The jarl drove his spear into the turf and said, "From the river to the ridge, mine." His neighbour laughed and built a hut on it. The trolls laughed and walked through it. Then the runes went up along the line, the guards took their posts, and nobody laughed again.*
 
@@ -15,11 +20,100 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 ---
 
-![NEW IN 0.5.0](https://img.shields.io/badge/NEW_IN_0.5.0-TERRITORY_GUARDS-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![ᛞ NEW IN 0.5.2 · GUARDS FIND DRY GROUND](https://img.shields.io/badge/NEW_IN_0.5.2-GUARDS_FIND_DRY_GROUND-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+
+**A guard whose post falls in the water now stands on the nearest dry ground.** Until now a territory drawn over a harbour or a lake could have its ring of guard posts in the water, and the server posted nobody there.
+
+| You | It |
+|---|---|
+| **draw a territory over a harbour or a lake** | a post that would stand under water is moved to the **nearest dry ground inside the same part**, still facing out from the middle, at least 2 m from the territory's other guards |
+| **already have posts on dry ground** | nothing moves: no guard you have now is taken away or re-posted |
+| **have a part with no dry ground free** | that post stays empty, as before |
+| **run the server** | it logs each move once: *post N would stand under water at (x, z): it stands on dry ground at (x, z) instead, D m off* |
+
+🔹 **Plays with 0.5.0 and 0.5.1** (the ServerSync floor is unchanged at 0.5.0). Only the server decides where guards stand, so updating the server is enough; players can update when they like. 🔹 The package now ships `plugins/TerroritySmellatory.pdb`, so an error in a player's log shows file and line numbers.
+
+---
+
+![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+
+| | If… | Then… |
+|---|---|---|
+| 🤝 | you play on a **server** | install it on the **server and every player**, and update them together. The server refuses older versions: an older admin panel would switch the newest rules off in any territory it saved. |
+| 🛑 | you turn off `RequireClientMod` | a player without the mod is not bound by any territory. Protections run in each player's own game. Leave it on unless that is acceptable. |
+| 🔨 | you are the **admin** marking territories | install [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/) with Server Devcommands, and turn devcommands on. Players do not need it, and the panel can mark a circle without it. |
+| ↩️ | you ever **roll the server back** | an older build enforces only the rules it knows and never saves over the newer territory file, so updating again finds it intact. A world with sub-territories should not go back to a build from before them. |
+
+---
+
+![ᛉ I · YOUR LAND, YOUR RULES](https://img.shields.io/badge/I-YOUR_LAND%2C_YOUR_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTUgNkwxIDJNNSA2TDkgMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
+
+**Every rule is a switch in the panel, and every rule can be different in every territory.**
+
+| Rule | What it does |
+|---|---|
+| 🔨 **Building** | only members may place, remove, repair or dig. It works exactly like a ward: red ghost, "private zone". |
+| 🚪 **Doors, chests & stations** | only members may use doors, chests, portals, signs, item and armour stands, fermenters, beehives and the rest of what a ward locks |
+| 🌾 **Harvesting** | only members may pick crops, berries and other pickables. Vanilla wards cannot do this. |
+| ⏱️ **Doors close by themselves** | a door or gate left open inside shuts after a few seconds, never in the face of a player standing next to it |
+| 🧱 **Buildings cannot be damaged** | no hit harms what players built: creatures, fire and every player, members and admins included. Take a piece down with the hammer instead. World pieces - black marble, grausten, ruins - can still be mined with a pickaxe or axe, by everyone or (with *Harvesting* on) members only. |
+| 👹 **No monster spawns** | no hostile world spawns, raid spawns, spawn points or nests. Deer, boars, birds and fish still spawn. |
+| 🔷 **Runic barrier** | monsters cannot walk in (chapter II) |
+| 🪓 **Guards** | armoured guards posted inside, who come when called (chapter III) |
+| ⚔️ **No raids** | a raid never picks a player standing inside |
+| 💀 **No skill loss on death** | dying inside does not lower your skills |
+| 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. |
+| ✨ **Sanctuary effect** | a status effect named after the territory: health, stamina and eitr regen multipliers, bonus carry weight and bonus armour |
+
+<details>
+<summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
+
+**Building, door and harvest protection bind everyone who is not a member.** The owner and members are never stopped by them, and neither are server admins while `AdminsBypassProtection` is on. *Buildings cannot be damaged* binds everyone; weather and support still apply.
+
+**Where territories overlap, the smaller one rules its own ground**, so a public market drawn inside a protected kingdom works without further setup. **Priority** lets the bigger one win when you want that instead. A territory marked inside another is its sub-territory, and that one always rules its own ground (chapter VI).
+
+**World pieces can be mined.** Pieces no player built (dvergr black marble, Ashlands grausten, ruins, anything baked into the world) take a pickaxe or axe hit inside *Buildings cannot be damaged*. Who may mine follows the territory's *Harvesting* rule. Everything a player built stays protected, and creatures, fire and other weapons still do nothing. `MineWorldPieces` turns this off, for a server whose towns are baked into the world: their pieces have no builder and count as world pieces. Ore veins and rocks were never stopped by the rule.
+
+**Doors close by themselves** is off by default. A door or gate left open inside shuts after `AutoCloseDelay`, unless a player is within `AutoClosePlayerClearance` of it; then it waits, and closes as soon as they step away. The server does the closing, so every player sees the door close, and it applies whoever opened the door, members included. Drawbridges and window shutters are left alone (`AutoCloseExcludedPrefabs`), and so are doors that need a key. Where territories overlap, the one that governs the door's spot decides. If you press Use on a door in the moment the server is closing it, the press is dropped: press again.
+
+**Owners and members** are picked on the panel's **Members** tab from the players online, or added while offline by their player id (`terr_whoami` prints yours).
+
+</details>
+
+---
+
+![ᛇ II · THE RUNIC BARRIER](https://img.shields.io/badge/II-THE_RUNIC_BARRIER-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTUgMUw4IDRNNSAxM0wyIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
+
+**Monsters stop at the edge, and the runes flare where they push.**
+
+| | |
+|---|---|
+| 🔷 **Runic barrier** | part of *No monster spawns*, on by default in a new territory. A hostile creature that reaches the edge is held outside it, and a blue rune shield flares where it pushes. |
+| 🐺 **Who passes** | tamed creatures and peaceful animals pass, and so do the territory's guards. Bosses are held like any monster. |
+| 🚪 **Already inside?** | a monster inside when the barrier goes up is set down just outside |
+| 🏹 **A wall for bodies** | arrows and spit still cross it |
+| 🧍 **Keep non-members out too** | players who are not members are held at the edge as well, with the same flare, and one already inside is set down outside. Off by default. |
+
+<details>
+<summary>📖 <b>Read the saga</b> — the order of the switches, and one barrier for many parts</summary>
+
+**The switches stack.** The barrier only exists while *No monster spawns* is on, and *Keep non-members out too* only while the barrier is. In the panel each is greyed while the one above it is off, and the server clears a barrier setting whose rule is off, so a hand-edited file cannot leave one switched on by itself.
+
+**Members and the owner always pass**, and so do admins while `AdminsBypassProtection` is on. Riding, sailing and sitting are left alone.
+
+**A combined territory has one barrier**, round all its ground. A town inside a barrier territory is not covered by the outer barrier: a visitor who logs in inside a public town, or arrives by portal, stays there, and an arena town inside a monster-free kingdom keeps its monsters. A thing in the town that walks out onto the barrier's ground is held at the town's edge, and one found on that ground is taken out by the nearest way out of the *outer* edge, never into the town.
+
+**The flare is worked out in each player's game**, with no network traffic. `BarrierEffects` turns the flare and its sound off for you; the barrier holds monsters out either way.
+
+</details>
+
+---
+
+![ᛊ III · THE GUARDS](https://img.shields.io/badge/III-THE_GUARDS-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNyAxTDIgNkw4IDhMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Armoured guards hold your territory, and come when you shout for them.** Switch on **Guards** (panel → **Rules** → **World**) and the server posts guards in a ring round the middle of each part of the territory, facing out. They hold their post, fight any monster that comes into their sight, and walk back to their post when it is over.
 
-<!-- screenshot slot (no public address yet): two guards with atgeirs posted at a territory's middle -->
+<!-- SCREENSHOT SLOT: two guards with atgeirs posted at a territory's middle (needs a public https:// address) -->
 
 | You | It |
 |---|---|
@@ -50,79 +144,7 @@ The guards are the town guards of ValtimaOnline - the same bodies, the same atge
 
 ---
 
-![BEFORE YOU INSTALL](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b)
-
-| | If… | Then… |
-|---|---|---|
-| 🤝 | you play on a **server** | install it on the **server and every player**, and update them together. The server refuses older versions: an older admin panel would switch the newest rules off in any territory it saved. |
-| 🛑 | you turn off **`RequireClientMod`** | a player without the mod is not bound by any territory. Protections run in each player's own game. Leave it on unless that is acceptable. |
-| 🔨 | you are the **admin** marking territories | install [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/) with Server Devcommands, and turn devcommands on. Players do not need it, and the panel can mark a circle without it. |
-| ↩️ | you ever **roll the server back** | an older build enforces only the rules it knows and never saves over the newer territory file, so updating again finds it intact. A world with sub-territories should not go back to a build from before them. |
-
----
-
-![I](https://img.shields.io/badge/I-YOUR_LAND%2C_YOUR_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b)
-
-**Every rule is a switch in the panel, and every rule can be different in every territory.**
-
-| Rule | What it does |
-|---|---|
-| 🔨 **Building** | only members may place, remove, repair or dig. It works exactly like a ward: red ghost, "private zone". |
-| 🚪 **Doors, chests & stations** | only members may use doors, chests, portals, signs, item and armour stands, fermenters, beehives and the rest of what a ward locks |
-| 🌾 **Harvesting** | only members may pick crops, berries and other pickables. Vanilla wards cannot do this. |
-| ⏱️ **Doors close by themselves** | a door or gate left open inside shuts after a few seconds, never in the face of a player standing next to it |
-| 🧱 **Buildings cannot be damaged** | no hit harms what players built: creatures, fire and every player, members and admins included. Take a piece down with the hammer instead. World pieces - black marble, grausten, ruins - can still be mined with a pickaxe or axe, by everyone or (with *Harvesting* on) members only. |
-| 👹 **No monster spawns** | no hostile world spawns, raid spawns, spawn points or nests. Deer, boars, birds and fish still spawn. |
-| 🔷 **Runic barrier** | monsters cannot walk in (chapter II) |
-| 🪓 **Guards** | armoured guards posted inside, who come when called (new, above) |
-| ⚔️ **No raids** | a raid never picks a player standing inside |
-| 💀 **No skill loss on death** | dying inside does not lower your skills |
-| 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. |
-| ✨ **Sanctuary effect** | a status effect named after the territory: health, stamina and eitr regen multipliers, bonus carry weight and bonus armour |
-
-<details>
-<summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
-
-**Building, door and harvest protection bind everyone who is not a member.** The owner and members are never stopped by them, and neither are server admins while `AdminsBypassProtection` is on. *Buildings cannot be damaged* binds everyone; weather and support still apply.
-
-**Where territories overlap, the smaller one rules its own ground**, so a public market drawn inside a protected kingdom works without further setup. **Priority** lets the bigger one win when you want that instead. A territory marked inside another is its sub-territory, and that one always rules its own ground (chapter V).
-
-**Doors close by themselves** is off by default. A door or gate left open inside shuts after `AutoCloseDelay`, unless a player is within `AutoClosePlayerClearance` of it; then it waits, and closes as soon as they step away. The server does the closing, so every player sees the door close, and it applies whoever opened the door, members included. Drawbridges and window shutters are left alone (`AutoCloseExcludedPrefabs`), and so are doors that need a key. Where territories overlap, the one that governs the door's spot decides. If you press Use on a door in the moment the server is closing it, the press is dropped: press again.
-
-**Owners and members** are picked on the panel's **Members** tab from the players online, or added while offline by their player id (`terr_whoami` prints yours).
-
-</details>
-
----
-
-![II](https://img.shields.io/badge/II-THE_RUNIC_BARRIER-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
-
-**Monsters stop at the edge, and the runes flare where they push.**
-
-| | |
-|---|---|
-| 🔷 **Runic barrier** | part of *No monster spawns*, on by default in a new territory. A hostile creature that reaches the edge is held outside it, and a blue rune shield flares where it pushes. |
-| 🐺 **Who passes** | tamed creatures and peaceful animals pass, and so do the territory's guards. Bosses are held like any monster. |
-| 🚪 **Already inside?** | a monster inside when the barrier goes up is set down just outside |
-| 🏹 **A wall for bodies** | arrows and spit still cross it |
-| 🧍 **Keep non-members out too** | players who are not members are held at the edge as well, with the same flare, and one already inside is set down outside. Off by default. |
-
-<details>
-<summary>📖 <b>Read the saga</b> — the order of the switches, and one barrier for many parts</summary>
-
-**The switches stack.** The barrier only exists while *No monster spawns* is on, and *Keep non-members out too* only while the barrier is. In the panel each is greyed while the one above it is off, and the server clears a barrier setting whose rule is off, so a hand-edited file cannot leave one switched on by itself.
-
-**Members and the owner always pass**, and so do admins while `AdminsBypassProtection` is on. Riding, sailing and sitting are left alone.
-
-**A combined territory has one barrier**, round all its ground. A town inside a barrier territory is not covered by the outer barrier: a visitor who logs in inside a public town, or arrives by portal, stays there, and an arena town inside a monster-free kingdom keeps its monsters. A thing in the town that walks out onto the barrier's ground is held at the town's edge, and one found on that ground is taken out by the nearest way out of the *outer* edge, never into the town.
-
-**The flare is worked out in each player's game**, with no network traffic. `BarrierEffects` turns the flare and its sound off for you; the barrier holds monsters out either way.
-
-</details>
-
----
-
-![III](https://img.shields.io/badge/III-BANNERS_%C2%B7_MAP_%C2%B7_BORDERS-5b2c83?style=for-the-badge&labelColor=1b1b1b)
+![ᚨ IV · BANNERS · MAP · BORDERS](https://img.shields.io/badge/IV-BANNERS_%C2%B7_MAP_%C2%B7_BORDERS-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgMUw4IDVNMyA1TDggOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Walking in feels like finding a new land.**
 
@@ -136,24 +158,24 @@ The guards are the town guards of ValtimaOnline - the same bodies, the same atge
 | 🧭 **The minimap's name** | while you are inside, its name replaces the biome name above the minimap, on one line |
 | 〰️ **Show its border** | players near the edge see where the border runs on the ground |
 
-<!-- screenshot slot (no public address yet): the epic entry banner over a territory, with the PvP notch -->
+<!-- SCREENSHOT SLOT: the epic entry banner over a territory, with the PvP notch (needs a public https:// address) -->
 
 <details>
 <summary>📖 <b>Read the saga</b> — no banner spam, and a map that keeps its fog</summary>
 
-**A banner never spams at an edge.** You count as inside until you are 3 m past the edge, re-entering within `BannerCooldownSeconds` is silent, and dying inside is not leaving. Prefer something quieter? `EntryBannerStyle = Simple` puts one line in the centre of the screen, and `EntrySound` plays the sound on every entry or never.
+**A banner never spams at an edge.** You count as inside until you are 3 m past the edge, re-entering within `BannerCooldownSeconds` is silent, and dying inside is not leaving. Prefer something quieter? `EntryBannerStyle` = `Simple` puts one line in the centre of the screen, and `EntrySound` plays the sound on every entry or never.
 
 **The map gives nothing away.** A territory is drawn only where you have uncovered the ground, by walking it or from another player's shared map. A territory half explored shows the explored half and fills in as you walk. `HideUnexploredTerritories` turns that off.
 
 **The minimap's name stays on one line**: shrunk to fit the label, and cut short with dots when even the smallest size is too wide.
 
-**Ground borders** show the stretch of border within `BorderRange` of you, along the outside edge only. A territory whose edges add up to more than 100 km draws no border on the ground; it keeps its name on the map.
+**Ground borders** show the stretch of border within `BorderRange` of you, along the outside edge only. A territory whose edges add up to more than 100 km draws no border on the ground; it keeps its name on the map. No border is drawn inside dungeons.
 
 </details>
 
 ---
 
-![IV](https://img.shields.io/badge/IV-ANY_SHAPE_YOU_CAN_BUILD-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
+![ᛜ V · ANY SHAPE YOU CAN BUILD](https://img.shields.io/badge/V-ANY_SHAPE_YOU_CAN_BUILD-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxTDkgN0w1IDEzTDEgN1oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 **Circles, squares and rectangles, combined into one territory.**
 
@@ -173,7 +195,7 @@ The territory you combine *into* keeps its name, rules and owner. The other's ow
 
 ---
 
-![V](https://img.shields.io/badge/V-A_CONTINENT_WITH_ITS_TOWNS-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᛒ VI · A CONTINENT WITH ITS TOWNS](https://img.shields.io/badge/VI-A_CONTINENT_WITH_ITS_TOWNS-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxVjEzTTMgMUw4IDRMMyA3TDggMTBMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **Mark the big land first, then the towns inside it. Each town says only what makes it different.**
 
@@ -205,7 +227,75 @@ The territory you combine *into* keeps its name, rules and owner. The other's ow
 
 ---
 
-![THE TOOLBOX](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_KEYS_%C2%B7_HOW--TO-1b1b1b?style=for-the-badge&labelColor=8b1e1e)
+![ᛃ THE LEDGER · WHAT THE DLL SHIPS WITH](https://img.shields.io/badge/THE_LEDGER-WHAT_THE_DLL_SHIPS_WITH-3d3d3d?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNCAyTDEgNUw0IDhNNiA2TDkgOUw2IDEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5NDk0OTQiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
+
+**Every default and range, read from the code at each build.** The page cannot drift from the DLL.
+
+| Where | Setting | Default | Range |
+|---|---|---|---|
+| Server | `RequireClientMod` | **on** |  |
+| Server | `AdminsBypassProtection` | **on** |  |
+| Server | `MineWorldPieces` | **on** |  |
+| Server | `MaxRadius` | **600 m** | 5 to 100000 m |
+| Server | `MaxTerritories` | **500** | 1 to 5000 |
+| Server | `MaxParts` | **16** | 1 to 64 |
+| Server | `GuardsPerPart` | **2** | 1 to 8 |
+| Server | `MaxGuardsPerTerritory` | **8** | 1 to 32 |
+| Server | `GuardCallRadius` | **80 m** | 10 to 400 m |
+| Server | `GuardCallCooldown` | **10 s** | 1 to 300 s |
+| Server | `GuardLingerSeconds` | **40 s** | 5 to 300 s |
+| Server | `AutoCloseDelay` | **10 s** | 1 to 600 s |
+| Server | `AutoClosePlayerClearance` | **3 m** | 0 to 30 m |
+
+<details>
+<summary>📜 <b>The whole ledger</b> — all 31 settings: 15 the server's, 16 yours</summary>
+
+🔒 **The server's**
+
+| Where | Setting | Default | Range |
+|---|---|---|---|
+| Server Sync | `LockConfiguration` | **on** |  |
+| Server | `RequireClientMod` | **on** |  |
+| Server | `AdminsBypassProtection` | **on** |  |
+| Server | `MineWorldPieces` | **on** |  |
+| Server | `MaxRadius` | **600 m** | 5 to 100000 m |
+| Server | `MaxTerritories` | **500** | 1 to 5000 |
+| Server | `MaxParts` | **16** | 1 to 64 |
+| Server | `AutoCloseDelay` | **10 s** | 1 to 600 s |
+| Server | `AutoClosePlayerClearance` | **3 m** | 0 to 30 m |
+| Server | `AutoCloseExcludedPrefabs` | **piece_drawbridge, piece_drawbridge_log, Morkhalla_Drawbridge, wood_window** |  |
+| Server | `GuardsPerPart` | **2** | 1 to 8 |
+| Server | `MaxGuardsPerTerritory` | **8** | 1 to 32 |
+| Server | `GuardCallRadius` | **80 m** | 10 to 400 m |
+| Server | `GuardCallCooldown` | **10 s** | 1 to 300 s |
+| Server | `GuardLingerSeconds` | **40 s** | 5 to 300 s |
+
+🖥️ **Yours alone**
+
+| Where | Setting | Default | Range |
+|---|---|---|---|
+| Client | `PanelKey` | **Home** |  |
+| Client | `ShowBorders` | **Always** |  |
+| Client | `BorderRange` | **60 m** | 10 to 500 m |
+| Client | `ShowOnMap` | **on** |  |
+| Client | `HideUnexploredTerritories` | **on** |  |
+| Client | `EnterLeaveBanners` | **on** |  |
+| Client | `EntryBannerStyle` | **Epic** |  |
+| Client | `EntrySound` | **FirstEntry** |  |
+| Client | `BannerCooldownSeconds` | **90 s** | 0 to 3600 s |
+| Client | `MinimapTerritoryName` | **on** |  |
+| Client | `BarrierEffects` | **on** |  |
+| Client | `PanelScale` | **1** | 0.7 to 2 |
+| Client | `GuardCallWords` | **guards** |  |
+| Infinity Hammer | `WriteHammerTool` | **on** |  |
+| Infinity Hammer | `InitialRadius` | **20 m** | 2 to 500 m |
+| Debug | `VerboseLogging` | **off** |  |
+
+</details>
+
+---
+
+![ᚠ THE TOOLBOX · QUICK START · KEYS · HOW-TO](https://img.shields.io/badge/THE_TOOLBOX-QUICK_START_%C2%B7_KEYS_%C2%B7_HOW--TO-1b1b1b?style=for-the-badge&labelColor=8b1e1e&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgNUw4IDFNMyA5TDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThjMzVhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
 **First ten minutes (admin):** press **Home** → **Rules**: a name, a colour, the rules, and **Guards** → **Place → Pick up the hammer to mark a new territory** → scroll to size it, place it → walk out and back in for the banner → type *guards* in chat.
 
@@ -291,52 +381,52 @@ If the file cannot be read, the server says exactly where it is broken (line and
 
 ---
 
-![MULTIPLAYER](https://img.shields.io/badge/MULTIPLAYER-THE_SERVER_DECIDES%2C_EVERY_GAME_ENFORCES-1f4e79?style=for-the-badge&labelColor=1b1b1b)
+![ᚷ MULTIPLAYER · THE SERVER DECIDES, EVERY GAME ENFORCES](https://img.shields.io/badge/MULTIPLAYER-THE_SERVER_DECIDES%2C_EVERY_GAME_ENFORCES-1f4e79?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxTDkgMTNNOSAxTDEgMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgzOWRiNSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
 | Run by the server, for everyone | Enforced in each player's own game | Needs it on the server and every player |
 |---|---|---|
 | saving territories · admin checks · raids · doors closing · posting the guards and answering their calls | building, door and harvest protection · spawns · the runic barrier · PvP · Sanctuary · banners · the map · ground borders | everything: the server sends every player the territories, and kicks a player without the mod (`RequireClientMod`) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.5.0: 0.5.0, 0.5.1 and 0.5.2 play together.
 
 ---
 
-![COMPATIBILITY](https://img.shields.io/badge/COMPATIBILITY-PLAYS_WELL_WITH_OTHERS-2e5e3a?style=for-the-badge&labelColor=1b1b1b)
+![ᛗ COMPATIBILITY · PLAYS WELL WITH OTHERS](https://img.shields.io/badge/COMPATIBILITY-PLAYS_WELL_WITH_OTHERS-2e5e3a?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxM1YxTDkgN005IDEzVjFMMSA3IiBmaWxsPSJub25lIiBzdHJva2U9IiM4Y2E2OTIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 | Mod | |
 |---|---|
 | **Infinity Hammer** (1.84 or newer) | Admins only, and only to *mark* territories, with Server Devcommands and World Edit Commands as it requires. Without it everything else still works. Its own default tools are kept beside the territory tools. |
 | **Better Continents** | Compatible. Nothing here assumes a world size, heights come from the game's own (Better Continents-patched) terrain, and a joining player gets the territories well after Better Continents' own download. |
-| **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. |
+| **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The two connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down): a whitelist must allow them. |
 
 Valheim 1.0, pure BepInEx, no Jotunn.
 
 ---
 
-![SETTINGS](https://img.shields.io/badge/SETTINGS-BEPINEX_CONFIG-b8860b?style=for-the-badge&labelColor=1b1b1b)
+![ᛚ SETTINGS · BEPINEX CONFIG](https://img.shields.io/badge/SETTINGS-BEPINEX_CONFIG-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDdiYzc4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
 
-All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Configuration Manager in game if you run it.
+All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Configuration Manager in game if you run it. Every default and range is in the Ledger above.
 
 <details>
 <summary>🔒 <b>Server-synced</b> — set on the server, locked for everyone else</summary>
 
 | Section | Setting | What it does |
 |---|---|---|
-| 0 - Server Sync | `LockConfiguration` | only admins change synced settings (on) |
-| 1 - Server | `RequireClientMod` | kick players without the mod (on). Protections run in each player's game, so a player without it is not bound by them. |
-| 1 - Server | `AdminsBypassProtection` | admins are never stopped by territory protections (on) |
-| 1 - Server | `MineWorldPieces` | world pieces no player built can be mined inside *Buildings cannot be damaged*, as *Harvesting* allows (on). Turn it off where towns are baked into the world. |
-| 1 - Server | `MaxRadius` | the largest radius or half-width a placement may have (600 m, up to 100 km) |
-| 1 - Server | `MaxTerritories` | territories per world (500) |
-| 1 - Server | `MaxParts` | the most parts one territory may have (16; 1 turns combining off) |
-| 1 - Server | `AutoCloseDelay` | seconds a door may stay open before *Doors close by themselves* shuts it (10) |
-| 1 - Server | `AutoClosePlayerClearance` | no door closes while a player is this close to it (3 m; 0 turns the check off) |
+| 0 - Server Sync | `LockConfiguration` | only admins change synced settings |
+| 1 - Server | `RequireClientMod` | kick players without the mod. Protections run in each player's game, so a player without it is not bound by them. |
+| 1 - Server | `AdminsBypassProtection` | admins are never stopped by territory protections |
+| 1 - Server | `MineWorldPieces` | world pieces no player built can be mined inside *Buildings cannot be damaged*, as *Harvesting* allows. Turn it off where towns are baked into the world. |
+| 1 - Server | `MaxRadius` | the largest radius or half-width a placement may have (up to 100 km) |
+| 1 - Server | `MaxTerritories` | territories per world |
+| 1 - Server | `MaxParts` | the most parts one territory may have (1 turns combining off) |
+| 1 - Server | `AutoCloseDelay` | seconds a door may stay open before *Doors close by themselves* shuts it |
+| 1 - Server | `AutoClosePlayerClearance` | no door closes while a player is this close to it (0 turns the check off) |
 | 1 - Server | `AutoCloseExcludedPrefabs` | doors never closed by themselves: the drawbridges and window shutters; add a modded door here to leave it open |
-| 1 - Server | `GuardsPerPart` | guards posted in each part of a territory with *Guards* (2, from 1 to 8) |
-| 1 - Server | `MaxGuardsPerTerritory` | the most guards in one territory, however many parts it has (8, from 1 to 32) |
-| 1 - Server | `GuardCallRadius` | how near a posted guard must be to answer a call before one appears beside the caller instead (80 m, from 10 to 400) |
-| 1 - Server | `GuardCallCooldown` | seconds before the same player can call the guards again (10, from 1 to 300) |
-| 1 - Server | `GuardLingerSeconds` | how long a guard who appeared for a call stays after the fight (40 s, from 5 to 300) |
+| 1 - Server | `GuardsPerPart` | guards posted in each part of a territory with *Guards* |
+| 1 - Server | `MaxGuardsPerTerritory` | the most guards in one territory, however many parts it has |
+| 1 - Server | `GuardCallRadius` | how near a posted guard must be to answer a call before one appears beside the caller instead |
+| 1 - Server | `GuardCallCooldown` | seconds before the same player can call the guards again |
+| 1 - Server | `GuardLingerSeconds` | how long a guard who appeared for a call stays after the fight |
 
 </details>
 
@@ -345,7 +435,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 | Section | Settings |
 |---|---|
-| **2 - Client** | `PanelKey` (Home) · `ShowBorders` (Off, PanelOnly, PanelOrBuilding, Always) · `BorderRange` · `ShowOnMap` · `HideUnexploredTerritories` · `EnterLeaveBanners` · `EntryBannerStyle` (Epic, Simple) · `EntrySound` (FirstEntry, EveryEntry, Off) · `BannerCooldownSeconds` · `MinimapTerritoryName` · `BarrierEffects` · `PanelScale` · `GuardCallWords` (guards; empty never calls) |
+| **2 - Client** | `PanelKey` · `ShowBorders` (Off, PanelOnly, PanelOrBuilding, Always) · `BorderRange` · `ShowOnMap` · `HideUnexploredTerritories` · `EnterLeaveBanners` · `EntryBannerStyle` (Epic, Simple) · `EntrySound` (FirstEntry, EveryEntry, Off) · `BannerCooldownSeconds` · `MinimapTerritoryName` · `BarrierEffects` · `PanelScale` · `GuardCallWords` (empty never calls) |
 | **3 - Infinity Hammer** | `WriteHammerTool` (keeps the hammer's tool file; delete its first line to take it over yourself) · `InitialRadius` (the Territory tool's starting size) |
 | **9 - Debug** | `VerboseLogging` |
 
@@ -353,7 +443,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 ---
 
-![CREDITS](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227)
+![ᛟ CREDITS · THANK YOU](https://img.shields.io/badge/CREDITS-THANK_YOU-1b1b1b?style=for-the-badge&labelColor=c9a227&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjFiMWIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
 **Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) `5.4.2360` · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) `13.0.4` · ServerSync is compiled in. **Admins:** [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/).
 
@@ -361,3 +451,26 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 - The guards are ported from ValtimaOnline's town guards; the panel wears Wubarrk's shared VikingOS frame.
 
 *Made by Wubarrk. Bug reports welcome on [Discord](https://discord.com/invite/GTTCnGS6Ym).* **License:** MIT: keep the copyright notice. Full text in `LICENSE.md`.
+
+<details>
+<summary>ᛟ <b>The runes on this page</b> — every banner is sealed with one</summary>
+
+| Rune | Means | Seals |
+|---|---|---|
+| ![ᛏ Tiwaz](https://img.shields.io/badge/-TIWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | Tyr, law and justice | the name: Tyr, law and the held line |
+| ![ᛞ Dagaz](https://img.shields.io/badge/-DAGAZ-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | dawn, a new day | what is new |
+| ![ᚾ Nauthiz](https://img.shields.io/badge/-NAUTHIZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | need, what must be | what you need to know first |
+| ![ᛉ Algiz](https://img.shields.io/badge/-ALGIZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTUgNkwxIDJNNSA2TDkgMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the elk, protection | the runic barrier |
+| ![ᛇ Eihwaz](https://img.shields.io/badge/-EIHWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTUgMUw4IDRNNSAxM0wyIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the yew, endurance |  |
+| ![ᛊ Sowilo](https://img.shields.io/badge/-SOWILO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNyAxTDIgNkw4IDhMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the sun, victory | the guards |
+| ![ᚨ Ansuz](https://img.shields.io/badge/-ANSUZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgMUw4IDVNMyA1TDggOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | Odin's word, a message | banners, map and borders |
+| ![ᛜ Ingwaz](https://img.shields.io/badge/-INGWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxTDkgN0w1IDEzTDEgN1oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UxY2I4OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | the seed, a thing complete | a continent and its towns |
+| ![ᛒ Berkano](https://img.shields.io/badge/-BERKANO-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxVjEzTTMgMUw4IDRMMyA3TDggMTBMMyAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the birch, growth |  |
+| ![ᛃ Jera](https://img.shields.io/badge/-JERA-3d3d3d?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNCAyTDEgNUw0IDhNNiA2TDkgOUw2IDEyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5NDk0OTQiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the harvest, the year's reckoning | the ledger of defaults |
+| ![ᚠ Fehu](https://img.shields.io/badge/-FEHU-1b1b1b?style=for-the-badge&labelColor=8b1e1e&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTTMgNUw4IDFNMyA5TDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThjMzVhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | cattle, wealth earned | the toolbox |
+| ![ᚷ Gebo](https://img.shields.io/badge/-GEBO-1f4e79?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxTDkgMTNNOSAxTDEgMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgzOWRiNSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | the gift, give and take | multiplayer |
+| ![ᛗ Mannaz](https://img.shields.io/badge/-MANNAZ-2e5e3a?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxM1YxTDkgN005IDEzVjFMMSA3IiBmaWxsPSJub25lIiBzdHJva2U9IiM4Y2E2OTIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | humankind, the folk | other mods |
+| ![ᛚ Laguz](https://img.shields.io/badge/-LAGUZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDdiYzc4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | water, the flow | the settings |
+| ![ᛟ Othala](https://img.shields.io/badge/-OTHALA-1b1b1b?style=for-the-badge&labelColor=c9a227&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjFiMWIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the homestead, heritage | the credits |
+
+</details>

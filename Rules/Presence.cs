@@ -147,7 +147,7 @@ namespace TerroritySmellatory
                 // says it with its notch instead.
                 if (step.EntryLine || !EntryBanner.Show(t, step.Stinger))
                     Centre(t.FillPlaceholders(string.IsNullOrEmpty(t.EnterMessage) ? "Entering {name}" : t.EnterMessage),
-                        BannerNotch.EntryLine(t.PvP, pvpNow));
+                        BannerNotch.EntryLine(WorldSettings.EffectivePvP(t), pvpNow));
             }
             catch (Exception ex)
             {
@@ -195,9 +195,13 @@ namespace TerroritySmellatory
         // The player's own choice is remembered once, when a territory takes over, and survives a respawn: the new
         // Player starts with PvP off (m_pvp is not saved) while the inventory toggle keeps what it showed, so the
         // first tick after the respawn hands the choice back, or holds the new body to the rule it spawned into.
+        //
+        // The rule is the territory's own when it sets one and the WORLD's otherwise (0.6.0, Core/WorldSettings.cs) - in open
+        // country too, where `now` is null. So this runs on every tick, territory or none, and "a territory takes over" above
+        // reads "a rule takes over": the player's own choice comes back when neither the ground nor the world forces anything.
         private static void ApplyPvP(Player player, Territory now)
         {
-            PvPRule rule = now?.PvP ?? PvPRule.Unchanged;
+            PvPRule rule = WorldSettings.EffectivePvP(now);
             Toggle toggle = InventoryGui.instance != null ? InventoryGui.instance.m_pvp : null;
 
             if (rule == PvPRule.Unchanged)
@@ -330,7 +334,8 @@ namespace TerroritySmellatory
 
                 // Last of the children, so it is drawn over the braids, and inside this try like the rest: a failure here
                 // destroys the half-built banner and the caller shows the centre line (which then carries the PvP line).
-                AddPvPNotch(title.transform.parent, t.PvP);
+                // The rule in force on its ground: its own, or the world's when it leaves PvP alone (0.6.0).
+                AddPvPNotch(title.transform.parent, WorldSettings.EffectivePvP(t));
 
                 // textWrappingMode, not enableWordWrapping: that one is obsolete in this TextMeshPro, and a warning.
                 title.textWrappingMode = TextWrappingModes.NoWrap;

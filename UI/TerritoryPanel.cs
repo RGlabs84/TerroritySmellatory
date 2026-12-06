@@ -559,6 +559,9 @@ namespace TerroritySmellatory
             {
                 GUILayout.Label("Open country", _head);
                 GUILayout.Label("No territory governs where you stand.", _hint);
+                // 0.6.0: open country has a rule of its own when the world forces PvP (Core/WorldSettings.cs).
+                string worldRule = WorldSettings.InheritedLine(PvPRule.Unchanged, WorldSettings.PvP);
+                if (worldRule != null) GUILayout.Label(worldRule, _wrap);
                 Territory near = TerritoryIndex.Nearest(player.transform.position, out float dist);
                 if (near != null)
                 {
@@ -606,6 +609,9 @@ namespace TerroritySmellatory
 
             GUILayout.Space(GiltFrameTheme.S(6f));
             List<string> lines = t.FeatureLines(TSConfig.AutoCloseDelay.Value).ToList();
+            // 0.6.0: a territory that leaves PvP alone is under the world's rule, and its card says so.
+            string worldRule = WorldSettings.InheritedLine(t.PvP, WorldSettings.PvP);
+            if (worldRule != null) lines.Add(worldRule);
             if (lines.Count == 0) GUILayout.Label("No rules - a named place only.", _hint);
             foreach (string line in lines) GUILayout.Label(line, _item);
         }
@@ -618,6 +624,9 @@ namespace TerroritySmellatory
         {
             Player player = Player.m_localPlayer;
             if (player == null) return;
+
+            // 0.6.0: the world's own rule comes first - it is what every territory below sits in.
+            DrawWorld();
 
             IReadOnlyList<Territory> all = TerritoryIndex.All;
             if (all.Count == 0)
@@ -670,6 +679,57 @@ namespace TerroritySmellatory
                 }
                 GUILayout.Space(GiltFrameTheme.S(4f));
             }
+        }
+
+        /// <summary>
+        /// The world's PvP rule (0.6.0, Core/WorldSettings.cs): for an admin the territory PvP row's three choices, lit on the rule
+        /// in force; for everyone else one line, and only when the world forces something. The rule shown is always the SERVER's -
+        /// a click changes nothing here, it asks the server, and the row follows when the next list arrives.
+        /// </summary>
+        /// <remarks>
+        /// CLICK TWICE, like Delete: one click here changes PvP for every player in the world at once. The lit choice is a
+        /// button too, so the row holds the same three controls whichever rule is in force (LAYOUT DISCIPLINE).
+        /// </remarks>
+        private static void DrawWorld()
+        {
+            if (!TerritoryClient.HasSnapshot) return;
+            PvPRule world = WorldSettings.PvP;
+
+            if (!IsAdminView)
+            {
+                if (world == PvPRule.Unchanged) return;
+                GUILayout.Label("This world: " + WorldSettings.DescribePvP(world) + ".", _wrap);
+                GUILayout.Space(GiltFrameTheme.S(8f));
+                return;
+            }
+
+            float room = _contentW - (LabelW + 3f * Gap);
+            float[] w = PanelMath.FitWidths(room, GiltFrameTheme.S(130f), _pvpMins);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("World PvP", _text, GUILayout.Width(LabelW));
+            GUILayout.Space(Gap);
+            WorldPvPButton(world, PvPRule.Unchanged, PvPChoose, w[0]);
+            GUILayout.Space(Gap);
+            WorldPvPButton(world, PvPRule.ForcedOff, PvPOff, w[1]);
+            GUILayout.Space(Gap);
+            WorldPvPButton(world, PvPRule.ForcedOn, PvPOn, w[2]);
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            GUILayout.Label("The rule of open country, and of every territory set to '" + PvPChoose + "'. A territory that forces PvP on or off keeps " +
+                            "its own rule: a safe haven is a territory set to '" + PvPOff + "'. Click twice to change it for everyone.", _hint);
+            GUILayout.Space(GiltFrameTheme.S(8f));
+        }
+
+        private static void WorldPvPButton(PvPRule world, PvPRule rule, string label, float width)
+        {
+            if (world == rule)
+            {
+                GUILayout.Button(label, _btnOnTight, GUILayout.Width(width));
+                return;
+            }
+            if (ConfirmButton("world pvp " + (int)rule, label, "sure?", _btnTight, _btnOnTight, GUILayout.Width(width)))
+                _pending = () => TerritoryClient.Send(RequestOp.SetWorldPvP, value: (int)rule);
         }
 
         private static List<Inheritance.TreeRow> _treeRows;
@@ -776,6 +836,9 @@ namespace TerroritySmellatory
 
             DrawPvP(t);
             GUILayout.Label("Forced: the inventory's PvP toggle locks while a player is inside, and their own choice returns when they leave.", _hint);
+            // 0.6.0: under a world rule, 'Players choose' is not the player's toggle - it is the world's rule left in force.
+            if (WorldSettings.PvP != PvPRule.Unchanged)
+                GUILayout.Label($"This world's rule is '{(WorldSettings.PvP == PvPRule.ForcedOn ? PvPOn : PvPOff)}' (All tab): '{PvPChoose}' leaves that in force here.", _hint);
 
             Flag(t, TerritoryFlags.Sanctuary, "Sanctuary effect", "A status effect naming the territory, with the bonuses below.");
             bool was = GUI.enabled;

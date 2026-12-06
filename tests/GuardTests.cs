@@ -39,7 +39,7 @@ namespace TerroritySmellatory.Tests
             Check(NetCount(json, "\"Guards\"") == 1, "written as a name, on the territory that has it and no other");
             TerritoryJson.FileData back = TerritoryJson.Read(json);
             Check(back.Territories[0].Has(GuardFlagBit) && !back.Territories[1].Has(GuardFlagBit), "and read back by name");
-            Check(back.Version == 6 && !back.FromNewerBuild, "in a version 6 file, which this build saves");
+            Check(back.Version == 7 && !back.FromNewerBuild, "in a version 7 file, which this build saves");
 
             var pkg = new ZPackage();
             Circle(3, 0f, 0f, 10f, GuardFlagBit).Write(pkg);

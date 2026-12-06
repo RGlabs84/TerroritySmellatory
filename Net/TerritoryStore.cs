@@ -63,6 +63,15 @@ namespace TerroritySmellatory
 
         public static long WorldUid => _worldUid;
 
+        /// <summary>
+        /// 0.6.0: the world's PvP rule (Core/WorldSettings.cs), kept in the same file as the territories and saved with them. The
+        /// server sends it with every territory list; like the list, a file that fails to read leaves the one in force as it was.
+        /// </summary>
+        public static PvPRule WorldPvP { get; private set; } = PvPRule.Unchanged;
+
+        /// <summary>Sets the world's PvP rule in memory. The caller saves, and puts the old one back if the save fails.</summary>
+        public static void SetWorldPvP(PvPRule rule) => WorldPvP = WorldSettings.Clean(rule);
+
         /// <summary>A world's file has been loaded (or found absent) this session: the list is the world's, not the empty one before it.</summary>
         public static bool IsLoaded => !string.IsNullOrEmpty(_worldName);
 
@@ -82,6 +91,7 @@ namespace TerroritySmellatory
         {
             Stale();
             _territories.Clear();
+            WorldPvP = PvPRule.Unchanged;
             _worldName = null;
             _worldUid = 0L;
             _nextId = 1;
@@ -109,6 +119,7 @@ namespace TerroritySmellatory
             {
                 Stale();
                 _territories.Clear();
+                WorldPvP = PvPRule.Unchanged;
                 _nextId = 1;
             }
             _worldName = worldName;
@@ -143,6 +154,7 @@ namespace TerroritySmellatory
                     // No file is no territories - on a reload too, when an admin has deleted it to start over.
                     Stale();
                     _territories.Clear();
+                    WorldPvP = PvPRule.Unchanged;
                     _nextId = 1;
                     Plugin.Log.LogInfo($"No territories yet for world '{worldName}' - they will be saved to {FilePath}.");
                     return true;
@@ -192,8 +204,10 @@ namespace TerroritySmellatory
             Stale();
             _territories.Clear();
             _territories.AddRange(loaded);
+            WorldPvP = file.WorldPvP;
             _nextId = Math.Max(file.NextId, maxId + 1);
             Plugin.Log.LogInfo($"Loaded {_territories.Count} territor{(_territories.Count == 1 ? "y" : "ies")} for world '{worldName}'.");
+            if (WorldPvP != PvPRule.Unchanged) Plugin.Log.LogInfo($"The world's PvP rule: {WorldSettings.DescribePvP(WorldPvP)}.");
             int inside = _territories.FindAll(t => t.ParentId > 0).Count;
             if (inside > 0) Plugin.Log.LogInfo($"{inside} of them {(inside == 1 ? "is a sub-territory" : "are sub-territories")} (inside another territory, following it for what they do not set).");
 
@@ -241,6 +255,7 @@ namespace TerroritySmellatory
                     WorldName = _worldName,
                     WorldUid = _worldUid,
                     NextId = _nextId,
+                    WorldPvP = WorldPvP,
                     Territories = new List<Territory>(_territories)
                 };
                 string json = TerritoryJson.Write(file);

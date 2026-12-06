@@ -32,7 +32,12 @@ namespace TerroritySmellatory
         // and moves up a level); this one takes them with it.
 
         /// <summary>TargetId and every territory inside it, at any depth, are deleted.</summary>
-        DeleteTree = 11
+        DeleteTree = 11,
+
+        // 0.6.0 - what holds for the whole world (Core/WorldSettings.cs).
+
+        /// <summary>The world's PvP rule becomes Request.Value (a PvPRule). No territory is named or carried.</summary>
+        SetWorldPvP = 12
     }
 
     // THE WIRE.
@@ -61,8 +66,11 @@ namespace TerroritySmellatory
     // behind `if (protocol >= N)`; an older reader stops early and loses nothing it knew about.
     internal static class Protocol
     {
-        /// <summary>2 (0.2.0): requests carry OtherId, Part and BaseRevision; territory records carry their extra parts.</summary>
-        internal const int Version = 2;
+        /// <summary>
+        /// 2 (0.2.0): requests carry OtherId, Part and BaseRevision; territory records carry their extra parts.
+        /// 3 (0.6.0): a snapshot ends with the world's PvP rule, and a request with Value.
+        /// </summary>
+        internal const int Version = 3;
 
         internal const string RpcSnapshot = "TerroritySmellatory_Snapshot";
         internal const string RpcRequest = "TerroritySmellatory_Request";
@@ -109,6 +117,9 @@ namespace TerroritySmellatory
             public bool AdminsBypass;
             public List<Territory> Territories = new List<Territory>();
             public List<TerritoryMember> OnlinePlayers = new List<TerritoryMember>();
+
+            /// <summary>Protocol 3: the world's PvP rule (Core/WorldSettings.cs). Unchanged from a server that sends none.</summary>
+            public PvPRule WorldPvP = PvPRule.Unchanged;
         }
 
         internal sealed class Request
@@ -132,6 +143,9 @@ namespace TerroritySmellatory
             /// a different part. The server refuses such a request instead of guessing.
             /// </summary>
             public int BaseRevision;
+
+            /// <summary>Protocol 3: the one number a request with no territory carries - for SetWorldPvP, the PvPRule asked for.</summary>
+            public int Value;
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -140,7 +154,7 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
 
         internal static ZPackage WriteSnapshot(long worldUid, int revision, bool youAreAdmin, bool adminsBypass,
-            IReadOnlyList<Territory> territories, IReadOnlyList<TerritoryMember> onlinePlayers)
+            IReadOnlyList<Territory> territories, IReadOnlyList<TerritoryMember> onlinePlayers, PvPRule worldPvP = PvPRule.Unchanged)
         {
             var pkg = new ZPackage();
             pkg.Write(Version);
@@ -164,6 +178,9 @@ namespace TerroritySmellatory
                 pkg.Write(onlinePlayers[i].Id);
                 pkg.Write(onlinePlayers[i].Name ?? "");
             }
+
+            // Protocol 3, appended: an older reader has stopped by here and loses nothing it knew about.
+            pkg.Write((int)worldPvP);
             return pkg;
         }
 
@@ -191,7 +208,9 @@ namespace TerroritySmellatory
             for (int i = 0; i < online; i++)
                 s.OnlinePlayers.Add(new TerritoryMember(pkg.ReadLong(), pkg.ReadString()));
 
-            // protocol >= 2 additions go here.
+            // Appended fields, each behind the protocol that added it. A value this build does not know (a later build's
+            // rule) leaves the players' own toggles alone rather than refusing the whole list.
+            if (s.Protocol >= 3) s.WorldPvP = WorldSettings.Clean((PvPRule)pkg.ReadInt());
             return s;
         }
 
@@ -200,7 +219,7 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
 
         internal static ZPackage WriteRequest(int requestId, RequestOp op, Territory record, int targetId, int otherId = 0, int part = 0,
-            int baseRevision = 0)
+            int baseRevision = 0, int value = 0)
         {
             var pkg = new ZPackage();
             pkg.Write(Version);
@@ -212,6 +231,7 @@ namespace TerroritySmellatory
             pkg.Write(otherId);
             pkg.Write(part);
             pkg.Write(baseRevision);
+            pkg.Write(value);
             return pkg;
         }
 
@@ -229,6 +249,7 @@ namespace TerroritySmellatory
                 r.Part = pkg.ReadInt();
                 r.BaseRevision = pkg.ReadInt();
             }
+            if (r.Protocol >= 3) r.Value = pkg.ReadInt();
             return r;
         }
 

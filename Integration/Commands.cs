@@ -59,6 +59,10 @@ namespace TerroritySmellatory
             new Terminal.ConsoleCommand("terr_reload", "Makes the server re-read its territory file from disk. Admins.",
                 args => { TerritoryClient.Send(RequestOp.Reload); });
 
+            new Terminal.ConsoleCommand("terr_world",
+                "[pvp <on | off | choose>] - shows the world's own rules, or sets the world's PvP rule: what holds in open country and in every territory that leaves PvP alone. A territory that forces PvP keeps its own rule. Admins set it.",
+                SetWorld);
+
             new Terminal.ConsoleCommand("terr_whoami",
                 "Shows your player id, what the server says about you, and what this game knows about territories.",
                 WhoAmI);
@@ -338,6 +342,27 @@ namespace TerroritySmellatory
             }
         }
 
+        /// <summary>terr_world: what the All tab's World PvP row shows and does, for the console. The server checks the sender and saves.</summary>
+        private static void SetWorld(Terminal.ConsoleEventArgs args)
+        {
+            if (args.Args.Length < 2)
+            {
+                TerritoryClient.Print(TerritoryClient.HasSnapshot || (ZNet.instance != null && ZNet.instance.IsServer())
+                    ? $"world PvP: {WorldSettings.PvP} - {WorldSettings.DescribePvP(WorldSettings.PvP)}"
+                    : "The server has not sent its territory list yet, and the world's rules come with it.");
+                TerritoryClient.Print("To change it: terr_world pvp <on | off | choose>   (admins)");
+                return;
+            }
+
+            if (args.Args.Length < 3 || !string.Equals(args.Args[1], "pvp", StringComparison.OrdinalIgnoreCase) ||
+                !WorldSettings.TryParsePvP(args.Args[2], out PvPRule rule))
+            {
+                TerritoryClient.Print("Usage: terr_world pvp <on | off | choose>   - on: PvP forced on everywhere; off: forced off everywhere; choose: each player's own toggle. Territories that force PvP keep their own rule.");
+                return;
+            }
+            TerritoryClient.Send(RequestOp.SetWorldPvP, value: (int)rule);
+        }
+
         private static void WhoAmI(Terminal.ConsoleEventArgs args)
         {
             Player player = Player.m_localPlayer;
@@ -357,6 +382,7 @@ namespace TerroritySmellatory
                     : "the server has not sent a territory list yet (it does once your character is in the world)");
 
             TerritoryClient.Print($"territories known: {TerritoryIndex.All.Count}, server revision {TerritoryClient.ServerRevision}");
+            TerritoryClient.Print($"world PvP: {WorldSettings.PvP} - {WorldSettings.DescribePvP(WorldSettings.PvP)}");
             Territory here = Presence.Current;
             string inside = here != null && here.IsSub
                 ? ", inside " + string.Join(" > ", Inheritance.Ancestors(TerritoryIndex.All, here.Id).Select(a => $"'{a.DisplayName}'"))
@@ -364,6 +390,9 @@ namespace TerroritySmellatory
             TerritoryClient.Print(here != null
                 ? $"standing in #{here.Id} '{here.DisplayName}'{inside} - you are {(player != null && here.IsMember(player.GetPlayerID()) ? "a member" : "not a member")}"
                 : "standing in open country");
+            PvPRule inForce = WorldSettings.EffectivePvP(here);
+            TerritoryClient.Print(inForce == PvPRule.Unchanged ? "PvP here: your own toggle"
+                : $"PvP here: forced {(inForce == PvPRule.ForcedOn ? "on" : "off")} by {(here != null && here.PvP != PvPRule.Unchanged ? "this territory" : "the world's rule")}");
             TerritoryClient.Print($"Infinity Hammer: {(InfinityHammerBridge.Installed ? "installed" : "not installed")}, tool file: {InfinityHammerBridge.ToolFilePath}");
 
             string armed = TerritoryPanel.ArmedAction;
