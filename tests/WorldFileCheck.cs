@@ -45,6 +45,9 @@ namespace TerroritySmellatory.Tests
         /// <summary>The file version that first has "worldPvp" (0.6.0).</summary>
         private const int WorldPvPVersion = 7;
 
+        /// <summary>The file version that first has the Capturable rule and the outpost keys (0.7.0).</summary>
+        private const int CapturableVersion = 8;
+
         internal enum Severity { Error, Warn, Note }
 
         internal sealed class Finding
@@ -207,6 +210,9 @@ namespace TerroritySmellatory.Tests
             if (file.Version < MapNameOnlyVersion && loaded.Any(t => t.Has(TerritoryFlags.MapNameOnly)))
                 r.Add(Severity.Note, "version", $"file version {file.Version} but it uses MapNameOnly (0.3.2): write \"version\": {MapNameOnlyVersion} or more, so a 0.3.1 server that is rolled back to refuses to save over it instead of dropping the flag");
 
+            if (file.Version < CapturableVersion && loaded.Any(t => t.Has(TerritoryFlags.Capturable)))
+                r.Add(Severity.Note, "version", $"file version {file.Version} but it has a Capturable outpost (0.7.0): write \"version\": {CapturableVersion} or more, so a 0.6.x server that is rolled back to refuses to save over it instead of dropping the rule and the holder");
+
             var dupNames = loaded.Where(t => !t.Name.StartsWith("Territory ", StringComparison.Ordinal)).GroupBy(t => t.Name).Where(g => g.Count() > 1).OrderByDescending(g => g.Count()).ToList();
             if (dupNames.Count > 0)
                 r.Add(Severity.Warn, "dup-name", $"{dupNames.Count} name(s) are shared by more than one territory ({string.Join(", ", dupNames.Take(6).Select(g => $"'{g.Key}' x{g.Count()}"))}{(dupNames.Count > 6 ? ", ..." : "")}): " +
@@ -339,7 +345,7 @@ namespace TerroritySmellatory.Tests
 
             TerritoryFlags dropped = before.Flags & ~after.Flags;
             if (dropped != 0)
-                r.Add(Severity.Warn, "flags-dropped", $"{who}: the server clears {dropped} on load - a rule whose prerequisite is off (the barrier needs NoMonsterSpawns, BarrierKeepsOutVisitors needs the barrier, MapNameOnly needs ShowOnMap)");
+                r.Add(Severity.Warn, "flags-dropped", $"{who}: the server clears {dropped} on load - a rule whose prerequisite is off (the barrier needs NoMonsterSpawns, BarrierKeepsOutVisitors needs the barrier, MapNameOnly needs ShowOnMap), or a rule an outpost can never have (a Capturable territory has neither StructureProtect nor BarrierKeepsOutVisitors)");
 
             bool clamped = Differs(before.HalfX, after.HalfX) || (before.Kind == TerritoryShapeKind.Rectangle && Differs(before.HalfZ, after.HalfZ));
             for (int i = 0; i < before.ExtraParts.Count && i < after.ExtraParts.Count && !clamped; i++)

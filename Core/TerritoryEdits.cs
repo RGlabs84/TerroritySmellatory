@@ -45,6 +45,8 @@ namespace TerroritySmellatory
                 foreach (Territory candidate in inForce)
                 {
                     if (!candidate.Ground.Contains(middle)) continue;
+                    // Nothing can sit inside an outpost (0.7.0): the next territory out is the one that holds it.
+                    if (candidate.IsCapturable) continue;
                     t.ParentId = candidate.Id;
                     break;
                 }
@@ -52,10 +54,18 @@ namespace TerroritySmellatory
 
             string bad = Inheritance.CheckParent(stored, 0, t.ParentId);
             if (bad != null) return bad;
-            if (!t.Sanitize(maxHalfExtent)) return "The territory's position or size was not a number.";
+
+            // A new record never brings an outpost's server-owned state with it: who holds it and when are the server's to say.
+            t.ClearCaptureState();
+            bool placed = t.IsCapturable && t.HasStandard;
+            if (!t.Sanitize(maxHalfExtent)) return WireText.Say("ts_wire_bad_position_size");
+            if (placed && !t.HasStandard) return OutsideStandard(t);   // Sanitize clears a point that is not on the ground; an admin is told instead of surprised
             Inheritance.Canonicalize(t);
             return null;
         }
+
+        /// <summary>The sentence for a capture point that is not on the outpost's ground.</summary>
+        private static string OutsideStandard(Territory t) => WireText.Say("ts_wire_point_outside", t.DisplayName);
 
         /// <summary>
         /// An Update request laid on a clone of the stored record: the admin's settings, parent and follow marks replace its own;
@@ -67,13 +77,28 @@ namespace TerroritySmellatory
         /// largest part already there is the floor.</param>
         internal static string Update(IReadOnlyList<Territory> stored, Territory existing, Territory incoming, float maxHalfExtent, out Territory updated)
         {
+            // Clone, then the admin's settings over it: CopySettingsFrom takes the capture point and the Capturable rule from the request and
+            // leaves who holds the outpost, when it was taken, when its holders were seen, founded and neutral-since exactly as stored.
             updated = existing.Clone();
             updated.CopySettingsFrom(incoming);
             if (incoming.ParentId < 0) updated.ParentId = existing.ParentId;
 
             string bad = Inheritance.CheckParent(stored, existing.Id, updated.ParentId);
             if (bad != null) return bad;
-            if (!updated.Sanitize(Mathf.Max(maxHalfExtent, updated.Ground.MaxHalfExtent))) return "The territory did not validate.";
+
+            // An outpost may sit inside another territory but nothing may sit inside it (rule 9).
+            if (updated.IsCapturable)
+            {
+                List<Territory> inside = Inheritance.ChildrenOf(stored, existing.Id);
+                if (inside.Count > 0)
+                    return inside.Count == 1
+                        ? WireText.Say("ts_wire_outpost_has_child", existing.DisplayName, inside[0].DisplayName)
+                        : WireText.Say("ts_wire_outpost_has_children", existing.DisplayName, inside.Count);
+            }
+
+            bool placed = updated.IsCapturable && updated.HasStandard;
+            if (!updated.Sanitize(Mathf.Max(maxHalfExtent, updated.Ground.MaxHalfExtent))) return WireText.Say("ts_wire_not_validate");
+            if (placed && !updated.HasStandard) return OutsideStandard(updated);
             Inheritance.Canonicalize(updated);
             if (string.IsNullOrEmpty(updated.Name)) updated.Name = $"Territory {updated.Id}";
             updated.Revision = existing.Revision + 1;
@@ -87,10 +112,11 @@ namespace TerroritySmellatory
         /// </summary>
         internal static string CombineRefusal(IReadOnlyList<Territory> stored, Territory into, Territory from)
         {
+            if (into.IsCapturable || from.IsCapturable) return OutpostGround;
             if (Inheritance.IsInside(stored, into.Id, from.Id))
-                return $"'{into.DisplayName}' is inside '{from.DisplayName}', so they cannot be combined - take it out of '{from.DisplayName}' first (Inside, on the Rules tab).";
+                return WireText.Say("ts_wire_combine_inside", into.DisplayName, from.DisplayName);
             if (Inheritance.IsInside(stored, from.Id, into.Id))
-                return $"'{from.DisplayName}' is inside '{into.DisplayName}', so they cannot be combined - take it out of '{into.DisplayName}' first (Inside, on the Rules tab).";
+                return WireText.Say("ts_wire_combine_inside", from.DisplayName, into.DisplayName);
             return null;
         }
 
@@ -99,12 +125,13 @@ namespace TerroritySmellatory
         internal static string Combine(Territory into, Territory from, int maxParts, out int membersJoined)
         {
             membersJoined = 0;
-            if (into == null || from == null) return "Combining needs two territories.";
-            if (ReferenceEquals(into, from) || (into.Id != 0 && into.Id == from.Id)) return $"'{into.DisplayName}' cannot be combined with itself.";
+            if (into == null || from == null) return WireText.Say("ts_wire_combine_two");
+            if (ReferenceEquals(into, from) || (into.Id != 0 && into.Id == from.Id)) return WireText.Say("ts_wire_combine_self", into.DisplayName);
+            if (into.IsCapturable || from.IsCapturable) return OutpostGround;
 
             int parts = into.PartCount + from.PartCount;
             if (parts > maxParts)
-                return $"Together they would be {parts} parts; a territory may have at most {maxParts} (server setting MaxParts).";
+                return WireText.Say("ts_wire_combine_parts", parts, maxParts);
 
             var joining = new List<TerritoryMember>();
             if (from.OwnerId != 0L) joining.Add(new TerritoryMember(from.OwnerId, from.OwnerName));
@@ -117,7 +144,7 @@ namespace TerroritySmellatory
                 add.Add(new TerritoryMember(m.Id, m.Name));
             }
             if (into.Members.Count + add.Count > Territory.MaxMembers)
-                return $"Together they would have {into.Members.Count + add.Count} members; a territory holds at most {Territory.MaxMembers}.";
+                return WireText.Say("ts_wire_combine_members", into.Members.Count + add.Count, Territory.MaxMembers);
 
             into.ExtraParts.Add(from.Shape);
             into.ExtraParts.AddRange(from.ExtraParts);
@@ -157,10 +184,16 @@ namespace TerroritySmellatory
             return Combine(into, groundOnly, maxParts, out membersJoined);
         }
 
+        /// <summary>
+        /// The one thing combining and splitting cannot do with an outpost (0.7.0): an outpost is ONE place with one capture circle and one holder,
+        /// and a combine would have to decide whose holder, whose lock and whose standard survive.
+        /// </summary>
+        private static string OutpostGround => WireText.Say("ts_wire_outpost_ground");
+
         internal static string AddPart(Territory t, TerritoryShape part, int maxParts)
         {
             if (t.PartCount + 1 > maxParts)
-                return $"'{t.DisplayName}' already has {t.PartCount} parts; a territory may have at most {maxParts} (server setting MaxParts).";
+                return WireText.Say("ts_wire_part_max", t.DisplayName, t.PartCount, maxParts);
             t.ExtraParts.Add(part);
             return null;
         }
@@ -170,15 +203,29 @@ namespace TerroritySmellatory
         {
             if (index < 0 || index >= t.PartCount) return NoSuchPart(t, index);
             t.SetPart(index, part);
+            KeepStandardOnGround(t);
             return null;
         }
 
         internal static string RemovePart(Territory t, int index)
         {
             if (index < 0 || index >= t.PartCount) return NoSuchPart(t, index);
-            if (t.PartCount < 2) return $"'{t.DisplayName}' has only the one part - delete the territory instead.";
+            if (t.PartCount < 2) return WireText.Say("ts_wire_part_only_one_delete", t.DisplayName);
             t.RemovePartAt(index);
+            KeepStandardOnGround(t);
             return null;
+        }
+
+        /// <summary>
+        /// An admin-placed capture point that the ground no longer holds (the part it was in was moved, shrunk or removed) goes back to the middle of
+        /// the first part, which is always on the ground. Nothing is refused: reshaping an outpost is allowed, and the point follows the ground.
+        /// </summary>
+        private static void KeepStandardOnGround(Territory t)
+        {
+            if (!t.HasStandard || t.StandardInside()) return;
+            t.HasStandard = false;
+            t.StandardX = 0f;
+            t.StandardZ = 0f;
         }
 
         /// <summary>
@@ -189,6 +236,11 @@ namespace TerroritySmellatory
         internal static Territory Split(Territory t, int index, out string error)
         {
             error = null;
+            if (t.IsCapturable)
+            {
+                error = OutpostGround;
+                return null;
+            }
             if (index < 0 || index >= t.PartCount)
             {
                 error = NoSuchPart(t, index);
@@ -196,7 +248,7 @@ namespace TerroritySmellatory
             }
             if (t.PartCount < 2)
             {
-                error = $"'{t.DisplayName}' has only the one part - there is nothing to split off.";
+                error = WireText.Say("ts_wire_part_only_one_split", t.DisplayName);
                 return null;
             }
 
@@ -213,7 +265,6 @@ namespace TerroritySmellatory
             return split;
         }
 
-        private static string NoSuchPart(Territory t, int index) =>
-            $"'{t.DisplayName}' has no part {index + 1} (it has {t.PartCount}).";
+        private static string NoSuchPart(Territory t, int index) => WireText.Say("ts_wire_part_none", t.DisplayName, index + 1, t.PartCount);
     }
 }

@@ -164,12 +164,14 @@ public class ZPackage
         m_writer.Write(array);
     }
 
+    public void Write(byte v) => m_writer.Write(v);
     public void Write(bool v) => m_writer.Write(v);
     public void Write(int v) => m_writer.Write(v);
     public void Write(long v) => m_writer.Write(v);
     public void Write(float v) => m_writer.Write(v);
     public void Write(string v) => m_writer.Write(v);
 
+    public byte ReadByte() => m_reader.ReadByte();
     public bool ReadBool() => m_reader.ReadBoolean();
     public int ReadInt() => m_reader.ReadInt32();
     public long ReadLong() => m_reader.ReadInt64();

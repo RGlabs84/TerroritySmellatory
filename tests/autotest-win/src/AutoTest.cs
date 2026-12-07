@@ -3,7 +3,11 @@
 // OnLocalRequest). Inert unless TS_AUTOTEST_OUT is set. Adapted from AwayFromHome's tools/afh-autotest (AutoTest.cs), itself
 // DvergrAllies' / Runic's / BCAutoTest's. Facts: libs-Tools/VALHEIM-CLIENT-TEST-DRIVER-FACTS.md.
 //
-// Phases: A boot (plugin and version), W into a world, P the world PvP rule (tests/autotest-win/src/PhaseP.cs), E the error lines.
+// Phases: A boot (plugin and version), W into a world, G the game's language is set to English for the run (and put back at the end),
+// P the world PvP rule (tests/autotest-win/src/PhaseP.cs), C capturable outposts (0.7.0, tests/autotest-win/src/PhaseC.cs: with the war-camp kit
+// installed, or without it - TS_AUTOTEST_KIT says which the runner set up), U the territory panel as a menus-schema-v2 window
+// (src/PhaseU.cs), L the ten languages and the player's override files (src/PhaseL.cs, 9L), E the error lines.
+// TS_AUTOTEST_ONLY (letters, like GMWAutoTest) picks the in-world phases: empty = P, C, U and L.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -27,7 +31,7 @@ namespace TerrAutoTest
         static readonly CultureInfo IC = CultureInfo.InvariantCulture;
 
         static readonly List<string> results = new List<string>();
-        static int pass, fail, warn, skip;
+        static int pass, fail, warn, skip, na;
         static string phase = "-";
         static bool finished;
         static float timeoutSeconds = 1200f;
@@ -73,7 +77,7 @@ namespace TerrAutoTest
 
         internal static void Result(string verdict, string name, string detail)
         {
-            switch (verdict) { case "PASS": pass++; break; case "FAIL": fail++; break; case "WARN": warn++; break; case "SKIP": skip++; break; }
+            switch (verdict) { case "PASS": pass++; break; case "FAIL": fail++; break; case "WARN": warn++; break; case "SKIP": skip++; break; case "NA": na++; break; }
             detail = (detail ?? "").Replace("\r", " ").Replace("\n", " | ").Replace("\t", " ");
             string line = $"{verdict}\t{phase}\t{name}\t{detail}";
             results.Add(line);
@@ -86,7 +90,7 @@ namespace TerrAutoTest
             catch { }
         }
         static string Pretty(string tsv) { var c = tsv.Split('\t'); return c.Length < 4 ? tsv : $"{c[0],-4}  {c[1]}  {c[2]}: {c[3]}"; }
-        static string Summary() => $"TerrAutoTest: {pass} pass, {fail} fail, {warn} warn, {skip} skip (phase {phase}, {(DateTime.UtcNow - startedUtc).TotalSeconds:0} s)";
+        static string Summary() => $"TerrAutoTest: {pass} pass, {fail} fail, {warn} warn, {skip} skip, {na} not assessed (phase {phase}, {(DateTime.UtcNow - startedUtc).TotalSeconds:0} s)";
         internal static void Check(bool ok, string name, string detail) => Result(ok ? "PASS" : "FAIL", name, detail);
 
         // ------------------------------------------------------------------------------------------ coroutine helpers
@@ -147,6 +151,7 @@ namespace TerrAutoTest
 
         // ------------------------------------------------------------------------------------------ main
         static bool inWorld;
+        static Vector3 startPos;
 
         IEnumerator Main()
         {
@@ -166,12 +171,88 @@ namespace TerrAutoTest
             yield return RunPhase("W", "into a single-player world", EnterWorld);
             if (inWorld && Player.m_localPlayer != null)
             {
-                yield return RunPhase("P", "0.6.0: the world's PvP rule - open country, a safe haven, a plain plot, the inventory toggle, the panel, a reload", PhaseP);
+                string only = Environment.GetEnvironmentVariable("TS_AUTOTEST_ONLY") ?? "";
+                var phases = new (string id, string title, Func<IEnumerator> body)[]
+                {
+                    ("P", "0.6.0: the world's PvP rule - open country, a safe haven, a plain plot, the inventory toggle, the panel, a reload", PhaseP),
+                    ("C", "0.7.0: capturable outposts - held, shielded, taken, founded, supplied, with or without the war-camp kit", PhaseC),
+                    ("U", "menus schema v2: the territory panel is one window - centred, kept on the screen, input gate, Esc, vanilla menus, drag, every tab", PhaseU),
+                    ("L", "9L: ten languages word every key as the repo's files say, the player's override files, the panel in every script", PhaseL),
+                };
+                bool anySelected = phases.Any(ph => only.Length == 0 || only.IndexOf(ph.id, StringComparison.OrdinalIgnoreCase) >= 0);
+                // 9L trap 5: P and C read English sentences, and the game may be in the owner's language. The game's own switch (Localization.SetLanguage)
+                // sets it to English for the run; the registry key it writes is one the runner exports before and puts back after.
+                if (anySelected) yield return RunPhase("G", "the game's language for the run", ForceEnglish);
+                foreach (var ph in phases)
+                {
+                    if (only.Length > 0 && only.IndexOf(ph.id, StringComparison.OrdinalIgnoreCase) < 0) { phase = ph.id; Result("SKIP", ph.title, "not selected"); continue; }
+                    yield return RunPhase(ph.id, ph.title, ph.body);
+                }
+                if (anySelected) yield return RunPhase("G", "the game's language put back", RestoreLanguage);
             }
-            else { phase = "P"; Result("SKIP", "the world's PvP rule", "not in a world (phase W failed)"); }
+            else { phase = "P"; Result("SKIP", "every in-world phase", "not in a world (phase W failed)"); }
             phase = "end";
             ReportErrors(0, "log over the whole run");
             yield return Quit();
+        }
+
+        // ------------------------------------------------------------------------------------------ the game's language
+        static string startLanguage;
+
+        /// <summary>English for the in-world phases, through the game's own settings path (Localization.SetLanguage). The owner's language is put back at the end.</summary>
+        IEnumerator ForceEnglish()
+        {
+            Localization loc = Localization.instance;
+            startLanguage = loc.GetSelectedLanguage();
+            if (startLanguage != "English")
+            {
+                loc.SetLanguage("English");
+                yield return Sec(0.6f);
+            }
+            Check(loc.GetSelectedLanguage() == "English" && TSLocalization.Language == "English",
+                "G1 the game is in English for the run (the checks compare the mod's English sentences)",
+                $"the game was in {startLanguage}; now {loc.GetSelectedLanguage()}, the mod's words are in {TSLocalization.Language}");
+        }
+
+        IEnumerator RestoreLanguage()
+        {
+            Localization loc = Localization.instance;
+            if (string.IsNullOrEmpty(startLanguage)) yield break;
+            if (loc.GetSelectedLanguage() != startLanguage)
+            {
+                loc.SetLanguage(startLanguage);
+                yield return Sec(0.6f);
+            }
+            Check(loc.GetSelectedLanguage() == startLanguage && TSLocalization.Language == startLanguage, "G2 the game's language is put back to what it was",
+                $"{loc.GetSelectedLanguage()} (it was {startLanguage}), the mod's words are in {TSLocalization.Language}");
+        }
+
+        // ------------------------------------------------------------------------------------------ work that needs an OnGUI pass
+        // A GUIStyle is measured and a window's state is read most safely inside OnGUI, so a phase hands the work to this plugin's own OnGUI and waits.
+        static Action guiJob;
+        static bool guiDone;
+        static Exception guiError;
+
+        void OnGUI()
+        {
+            Action job = guiJob;
+            if (job == null || Event.current == null || Event.current.type != EventType.Repaint) return;
+            guiJob = null;
+            try { job(); } catch (Exception e) { guiError = e; }
+            guiDone = true;
+        }
+
+        /// <summary>Runs <paramref name="job"/> in the next Repaint pass of OnGUI. Sets <see cref="guiRan"/> (false when no pass came within the time, or the job threw: <see cref="guiError"/>).</summary>
+        static bool guiRan;
+        static IEnumerator InGui(Action job, float timeout = 4f)
+        {
+            guiDone = false;
+            guiError = null;
+            guiJob = job;
+            float t0 = Time.realtimeSinceStartup;
+            while (!guiDone && Time.realtimeSinceStartup - t0 < timeout) yield return null;
+            guiJob = null;
+            guiRan = guiDone && guiError == null;
         }
 
         IEnumerator PhaseA()
@@ -264,6 +345,7 @@ namespace TerrAutoTest
             Player p = Player.m_localPlayer;
             p.SetGodMode(true);
             p.SetGhostMode(true);
+            startPos = p.transform.position;   // the world's start: where the phases look for open ground from, whatever an earlier phase did with the player
             inWorld = true;
         }
 
@@ -314,7 +396,9 @@ namespace TerrAutoTest
         internal static void Install() { if (installed) return; installed = true; BepInEx.Logging.Logger.Listeners.Add(new ErrorWatch()); }
         internal static int Mark() { lock (lines) return lines.Count; }
         internal static List<string> Since(int mark) { lock (lines) return lines.Skip(mark).ToList(); }
-        internal static bool MentionsMod(string line) => (line.IndexOf("TerroritySmellatory", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("territor", StringComparison.OrdinalIgnoreCase) >= 0) && line.IndexOf("Terr AutoTest", StringComparison.Ordinal) < 0;
+        // The kit's own errors count as ours too: phase C runs the two mods side by side, and a failure of either is a failure of the run.
+        internal static bool MentionsMod(string line) => (line.IndexOf("TerroritySmellatory", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("territor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                          line.IndexOf("GuildyMcWarface", StringComparison.OrdinalIgnoreCase) >= 0) && line.IndexOf("Terr AutoTest", StringComparison.Ordinal) < 0;
 
         public void LogEvent(object sender, LogEventArgs e)
         {

@@ -208,13 +208,64 @@ namespace TerroritySmellatory
         /// <summary>A guard is never seen called anything longer than this, however long its territory's name.</summary>
         internal const int MaxTitleTerritory = 32;
 
-        /// <summary>"guard of Hrafnborg"; just "guard" when the territory has no name to give.</summary>
-        internal static string Title(string territoryName)
+        /// <summary>"guard of Hrafnborg"; just "guard" when the territory has no name to give. English.</summary>
+        internal static string Title(string territoryName) => Title(territoryName, TSLocalization.RuleEnglish);
+
+        /// <summary>The same title in the player's language. The territory's name is cut to <see cref="MaxTitleTerritory"/> characters first, whatever the language.</summary>
+        internal static string Title(string territoryName, TextSay say)
         {
             string n = (territoryName ?? "").Trim();
-            if (n.Length == 0) return "guard";
+            if (n.Length == 0) return say("ts_guard_title");
             if (n.Length > MaxTitleTerritory) n = n.Substring(0, MaxTitleTerritory - 3).TrimEnd() + "...";
-            return "guard of " + n;
+            return say("ts_guard_title_of", n);
+        }
+
+        // ── what a guard says (0.7.0, 9L). A guard SPEAKS in each player's own language; what it writes into its ZDO for other games to show is still
+        // the English sentence (see AnswerKeyOf), so a 0.6.0 game reads it and a 0.7.0 game words it again for its own player.
+
+        /// <summary>The four answers a guard shouts when it is sent against a threat, as keys of TSLocalization.RulesRows.</summary>
+        internal static readonly string[] AnswerKeys =
+        {
+            "ts_guard_answer_coming", "ts_guard_answer_hold_on", "ts_guard_answer_stand_back", "ts_guard_answer_to_arms",
+        };
+
+        /// <summary>Which answer a seed picks. Any seed, negative included.</summary>
+        internal static string AnswerKey(int seed)
+        {
+            int n = AnswerKeys.Length;
+            return AnswerKeys[((seed % n) + n) % n];
+        }
+
+        /// <summary>
+        /// The answer an English sentence from a guard's ZDO is, or null when it is no answer this build knows (an older server's sentence, a
+        /// word of somebody's own): the one place the English on the wire is matched back to a key.
+        /// </summary>
+        internal static string AnswerKeyOf(string english)
+        {
+            if (string.IsNullOrEmpty(english)) return null;
+            foreach (string key in AnswerKeys)
+                if (string.Equals(TSLocalization.RuleEnglish(key), english, StringComparison.Ordinal)) return key;
+            return null;
+        }
+
+        /// <summary>
+        /// The five things a guard says when a player talks to it, in the player's language. <paramref name="seed"/> is any non-negative number
+        /// (it picks the line); the sixth line has two forms, with the call word and without. <paramref name="territory"/> and
+        /// <paramref name="callWord"/> are words of somebody's typing: the territory's name is clean already (Territory.CleanName), and the
+        /// call word has any '$' dropped here, because a guard's speech goes through the game's Localize.
+        /// </summary>
+        internal static string TalkLine(int seed, string territory, string callWord, TextSay say)
+        {
+            string place = string.IsNullOrEmpty(territory) ? say("ts_guard_these_lands") : territory;
+            string word = (callWord ?? "").Replace("$", "");
+            switch (Math.Abs(seed % 5))
+            {
+                case 0: return say("ts_guard_talk_quiet", place);
+                case 1: return say("ts_guard_talk_blade", place);
+                case 2: return word.Length > 0 ? say("ts_guard_talk_call", word) : say("ts_guard_talk_watching");
+                case 3: return say("ts_guard_talk_post");
+                default: return say("ts_guard_talk_woods");
+            }
         }
 
         /// <summary>

@@ -47,6 +47,11 @@ namespace TerroritySmellatory
     /// A territory with MapNameOnly (0.3.2) has no outline here at all, only its name - and, on the minimap, its entry in the
     /// biome label. That is how a continent is shown: an outline and a tint over a whole continent would wash the map in one
     /// colour. Its Area and Union graphics are kept out of sight (taken down, or never built) rather than ever drawn.
+    ///
+    /// OUTPOSTS (0.7.0): on the LARGE map a Capturable territory's name carries its holder on a second line, smaller, or "Unheld" (PanelMath.MapName).
+    /// The outline keeps the territory's own colour - the record holds no colour for a holder - and only the name changes. The text of each label is
+    /// kept and compared on every rebuild, so a holder change shows whatever the record's revision does, and a language switch rewords it. The
+    /// minimap's names stay the name alone: 188 units are too few for a second line; its biome label has the holder when it fits (MapBiomeLabel).
     /// </remarks>
     internal static class MapOverlay
     {
@@ -57,6 +62,9 @@ namespace TerroritySmellatory
 
             /// <summary>Its colour and Name only as last drawn (LookOf): a sub-territory takes both from its parent, whose edit leaves its own Revision as it was.</summary>
             public long Look = -1;
+
+            /// <summary>The text of its name label as last drawn (0.7.0: an outpost's holder is on it, and a language switch rewords it), so a change of either redraws it whatever the Revision says.</summary>
+            public string Name;
 
             /// <summary>Part 0: the whole ground of a one-part territory, and where the name sits on any.</summary>
             public TerritoryShape Shape;
@@ -92,6 +100,9 @@ namespace TerroritySmellatory
             /// <summary>Inside Clip, parent of every graphic: the explored-ground clip (ClipFor).</summary>
             public ExploredGate Gate;
             public int BuiltRevision = -1;
+
+            /// <summary>The words (TSLocalization.Generation) the names were last built in: the holder line says "Unheld" in the player's language.</summary>
+            public int BuiltWords = -1;
             public bool Visible;
 
             public Layer(bool large, float rim)
@@ -130,7 +141,7 @@ namespace TerroritySmellatory
                 return;
             }
 
-            if (layer.BuiltRevision != TerritoryIndex.LocalRevision) Rebuild(map, layer);
+            if (layer.BuiltRevision != TerritoryIndex.LocalRevision || layer.BuiltWords != TSLocalization.Generation) Rebuild(map, layer);
             SetVisible(layer, true);
             Position(map, layer);
         }
@@ -138,6 +149,7 @@ namespace TerroritySmellatory
         private static void Rebuild(Minimap map, Layer layer)
         {
             layer.BuiltRevision = TerritoryIndex.LocalRevision;
+            layer.BuiltWords = TSLocalization.Generation;
             var live = new HashSet<int>();
 
             foreach (Territory t in TerritoryIndex.All)
@@ -154,10 +166,14 @@ namespace TerroritySmellatory
                     layer.Entries[t.Id] = e;
                 }
                 long look = LookOf(t);
-                if (e.Revision == t.Revision && e.Look == look && SameGround(e, t)) continue;
+                // 0.7.0: on the large map an outpost's name carries its holder on a second line (or "Unheld"). The text is compared as well as the
+                // revision: a capture changes the record's revision, but the compare is what keeps a label right whatever changed it (and a language switch).
+                string label = PanelMath.MapName(t, layer.Large, TSLocalization.L);
+                if (e.Revision == t.Revision && e.Look == look && SameGround(e, t) && e.Name == label) continue;
 
                 e.Revision = t.Revision;
                 e.Look = look;
+                e.Name = label;
                 e.Shape = t.Shape;
                 if (e.Parts.Length != t.PartCount) e.Parts = new TerritoryShape[t.PartCount];
                 for (int i = 0; i < e.Parts.Length; i++) e.Parts[i] = t.GetPart(i);
@@ -190,7 +206,7 @@ namespace TerroritySmellatory
                 }
                 if (e.Text != null)
                 {
-                    e.Text.text = t.DisplayName;
+                    e.Text.text = label;
                     e.Text.color = new Color(Mathf.Lerp(c.r, 1f, 0.5f), Mathf.Lerp(c.g, 1f, 0.5f), Mathf.Lerp(c.b, 1f, 0.5f), 1f);
                 }
             }

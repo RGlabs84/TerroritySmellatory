@@ -125,8 +125,8 @@ namespace TerroritySmellatory
             bool fresh = _target == ZDOID.None;
             _target = target;
             _callUntil = Time.time + CallSeconds;
-            if (fresh) Shout(Lines.Answer(_name.Length + (int)(Time.time * 10f)));
-            Plugin.Debug($"[guards] {DisplayName} answers a call against {target}");
+            if (fresh) Shout(GuardMath.AnswerKey(_name.Length + (int)(Time.time * 10f)));
+            Plugin.Debug($"[guards] {LogName} answers a call against {target}");
         }
 
         private void EndCall()
@@ -174,7 +174,7 @@ namespace TerroritySmellatory
             }
             catch (Exception e)
             {
-                Plugin.Log.LogWarning($"[guards] {DisplayName}: {e.Message}");
+                Plugin.Log.LogWarning($"[guards] {LogName}: {e.Message}");
                 _target = ZDOID.None;
             }
         }
@@ -204,7 +204,7 @@ namespace TerroritySmellatory
 
         private void Vanish()
         {
-            Plugin.Debug($"[guards] {DisplayName} goes");
+            Plugin.Debug($"[guards] {LogName} goes");
             ZNetScene.instance.Destroy(gameObject);
         }
 
@@ -227,14 +227,19 @@ namespace TerroritySmellatory
             transform.position = to;
             Rigidbody body = GetComponent<Rigidbody>();
             if (body != null) body.position = to;
-            Plugin.Debug($"[guards] {DisplayName} stood on the floor over his post, {hit.point.y - ground:0.0} m above the ground");
+            Plugin.Debug($"[guards] {LogName} stood on the floor over his post, {hit.point.y - ground:0.0} m above the ground");
         }
 
-        // The owner says it at once and writes it into the ZDO; every other copy says it when it reads a new one
-        private void Shout(string words)
+        // The owner says it at once and writes it into the ZDO; every other copy says it when it reads a new one.
+        //
+        // WHAT IS WRITTEN IS ENGLISH (9L trap 2: text that travels between players' games). The owner SAYS the answer in its own player's language, but
+        // the ZDO carries the same English sentence as in 0.6.0 ("<count>|<words>"), so a 0.6.0 game still reads it. A game that knows the answers
+        // (GuardMath.AnswerKeyOf) words it again in its own player's language; a sentence it does not know is said as it was sent. The other way was
+        // to send the answer's number instead, which a 0.6.0 game would have shown as "2|3".
+        private void Shout(string key)
         {
-            Say(words);
-            string value = ++_shoutCount + "|" + words;
+            Say(TSLocalization.L(key));
+            string value = ++_shoutCount + "|" + TSLocalization.RuleEnglish(key);
             _nview.GetZDO().Set(ShoutKey, value);
             _shownShout = value;
         }
@@ -246,7 +251,10 @@ namespace TerroritySmellatory
             if (value == _shownShout) return;
             _shownShout = value;
             int bar = value.IndexOf('|');
-            if (bar >= 0 && bar + 1 < value.Length) Say(value.Substring(bar + 1));
+            if (bar < 0 || bar + 1 >= value.Length) return;
+            string words = value.Substring(bar + 1);
+            string key = GuardMath.AnswerKeyOf(words);
+            Say(key != null ? TSLocalization.L(key) : words);
         }
 
         private void Say(string text)
@@ -304,18 +312,22 @@ namespace TerroritySmellatory
 
         // ---- what a player sees and hears ---------------------------------------------------------------------------------------------
 
-        /// <summary>"Leif, guard of Hrafnborg" - the territory's name as this game knows it now, so a renamed territory's guards follow it.</summary>
-        internal string DisplayName
+        /// <summary>"Leif, guard of Hrafnborg" - the territory's name as this game knows it now, so a renamed territory's guards follow it. In the player's language.</summary>
+        internal string DisplayName => NameIn(TSLocalization.L);
+
+        /// <summary>The same in English, for the log (which stays English).</summary>
+        private string LogName => NameIn(TSLocalization.RuleEnglish);
+
+        private string NameIn(TextSay say)
         {
-            get
-            {
-                Territory t = _territory > 0 ? TerritoryIndex.Find(_territory) : null;
-                string title = GuardMath.Title(t != null ? t.DisplayName : "");
-                return _name.Length > 0 ? _name + ", " + title : char.ToUpperInvariant(title[0]) + title.Substring(1);
-            }
+            Territory t = _territory > 0 ? TerritoryIndex.Find(_territory) : null;
+            string title = GuardMath.Title(t != null ? t.NameFor(say) : "", say);
+            return _name.Length > 0 ? _name + ", " + title : char.ToUpperInvariant(title[0]) + title.Substring(1);
         }
 
-        internal string HoverText() => Localization.instance.Localize(DisplayName + "\n[<color=yellow><b>$KEY_Use</b></color>] Talk");
+        // The whole line goes through the game's Localize for $KEY_Use: the guard's name and its territory's are clean of '$' (GuardMath.LookFor's
+        // names are fixed, Territory.CleanName drops it from a territory's), and a translation has none, so nothing here can be read as a token.
+        internal string HoverText() => Localization.instance.Localize(DisplayName + "\n[<color=yellow><b>$KEY_Use</b></color>] " + TSLocalization.L("ts_guard_talk"));
 
         internal string HoverName() => DisplayName;
 
@@ -323,31 +335,10 @@ namespace TerroritySmellatory
         {
             if (hold) return false;
             Territory t = _territory > 0 ? TerritoryIndex.Find(_territory) : null;
-            Say(Lines.Talk(UnityEngine.Random.Range(0, 1 << 20), t != null ? t.DisplayName : "", GuardMath.FirstWord(TSConfig.GuardCallWords.Value)));
+            Say(GuardMath.TalkLine(UnityEngine.Random.Range(0, 1 << 20), t != null ? t.NameFor(TSLocalization.L) : "", GuardMath.FirstWord(TSConfig.GuardCallWords.Value), TSLocalization.L));
             return false;
         }
 
         public bool UseItem(Humanoid user, ItemDrop.ItemData item) => false;
-
-        private static class Lines
-        {
-            private static readonly string[] Answers = { "I'm coming!", "Hold on, I'll deal with it!", "Stand back!", "To arms!" };
-
-            internal static string Answer(int seed) => Answers[Math.Abs(seed) % Answers.Length];
-
-            internal static string Talk(int seed, string territory, string callWord)
-            {
-                string place = territory.Length > 0 ? territory : "these lands";
-                string[] lines =
-                {
-                    $"All quiet in {place}.",
-                    $"Keep your blade clean while you're in {place}.",
-                    callWord.Length > 0 ? $"Trouble on your heels? Shout \"{callWord}\" and we'll come." : "Trouble on your heels? We'll be watching.",
-                    "Nothing gets past this post.",
-                    "Mind the woods at night.",
-                };
-                return lines[seed % lines.Length];
-            }
-        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using SharedUI;
 using UnityEngine;
@@ -16,15 +17,20 @@ namespace TerroritySmellatory
     /// Drawn in the VikingOS window chrome (libs-Tools/SharedUI/GiltFrameTheme.cs, compiled in), the same
     /// frame as Njord's Harbourmaster and every other Wubarrk panel.
     ///
-    /// INPUT is not blocked here: StoreGui.IsVisible answers yes while the panel is open (the patch at the
-    /// bottom), and vanilla asks that in every place that decides whether the player may move, look,
-    /// swing, see a cursor or open the menu on Esc - Njord's proven trick, re-checked against 1.0.16's eight
-    /// callers. While a text field has focus the shared UIFocus token is raised too, so typing a name does
-    /// not also open the inventory or the map.
+    /// MENUS SCHEMA V2 (0.7.0; libs-Tools/IMPLEMENTATIONS/MENUS-SCHEMA-V2.md, 13 rules). The panel is a real window (UI/TSWindow.cs: Njord's NjordWindow,
+    /// which carries rules 1 to 7 and 10b: the gilt frame inside a GUI.Window, dragged by any empty part, its spot in the two Panel X / Y entries
+    /// written once, kept on the screen, never taller than the screen with the body in ONE scroll view, a Close button and a footer, floating
+    /// tooltips). Rule 8, option (a): while it is open the cursor is free and the player cannot move, look, swing or zoom (InputGate at the
+    /// bottom; the panel is no shop, so it no longer answers StoreGui.IsVisible, which 0.6.x did). Rule 8b: Esc closes the panel and only the panel
+    /// (Menu.Show is refused while it is open and on the frame Esc closed it). Rule 9: it closes under a vanilla menu, read live (TSWindow.VanillaMenuOpen).
+    /// Rule 10: it is the mod's only window (the capture bar is a readout). Rule 11: _pending runs in OnGUI after GUI.Window, on any event. Rule 12: it
+    /// closes when the player is gone, dead or in a cutscene (Tick). Rule 13: every string is a row of UI/PanelText.cs and every button and label
+    /// column is as wide as its words need. While a text field has focus the shared UIFocus token is raised too, so typing a name does not also open the
+    /// inventory or the map.
     ///
     /// LAYOUT DISCIPLINE: IMGUI lays out and then handles input in separate passes, and a control that
     /// appears or disappears between them throws. So anything that changes WHICH controls are drawn - tab,
-    /// edit target, member list - runs from _pending after the layout closes, and a flag that only changes
+    /// edit target, member list - runs from _pending after the window's layout (run in OnGUI after GUI.Window, on any event: rule 11), and a flag that only changes
     /// a label or a colour is applied at once; every section is always drawn, greyed out when it does not
     /// apply, never hidden. A list that is measured rather than stored (the Combine list's distances) is
     /// measured again only at a Layout event, so the event that follows it draws exactly the rows it counted;
@@ -59,6 +65,15 @@ namespace TerroritySmellatory
     /// A click that changes a followed row makes it the territory's own first (Touch); "own" is clicked to follow again.
     /// The Inside row and its picker follow LAYOUT DISCIPLINE: the picker opens and closes from _pending, and refused
     /// parents are listed, greyed, with the reason.
+    ///
+    /// OUTPOSTS (0.7.0): a Capturable territory is taken and held by whoever stands in its circle (Core/CaptureMath.cs; the server runs it). The Rules
+    /// tab has a section for it, drawn for every territory and greyed with its reason when it does not apply - never hidden - and the lines that
+    /// change with it (the PvP row, Buildings cannot be damaged, Keep non-members out too) keep their controls and swap their text. The standard
+    /// and the holder are the SERVER's (their buttons ask it, and need a saved outpost); the Capturable switch is part of the copy, like any
+    /// rule, and takes effect at Save. A sentence the panel gains in 0.7.0 comes through TSLocalization.L (9L); the older ones are English
+    /// still. The Here card words a status the server sends only to a player standing in the outpost, and shows it for five seconds after the
+    /// last one (PanelMath.FreshStatus); the lines it adds are ONE label whose text may be a blank, so the controls never depend on a status
+    /// arriving between the two passes.
     /// </remarks>
     internal static class TerritoryPanel
     {
@@ -120,14 +135,34 @@ namespace TerroritySmellatory
         internal static float HereRadius { get; private set; } = 20f;
 
         private static Tab _tab = Tab.Here;
-        private static Rect _rect;
-        private static Vector2 _scroll;
+        private static TSWindow _window;
+
+        /// <summary>The panel's one window (menus schema v2): its width and height follow the text scale, its spot is the two Panel X / Y entries.</summary>
+        private static TSWindow Win => _window ?? (_window = new TSWindow("Panel", () => Mathf.Min(GiltFrameTheme.S(660f), Screen.width - 40f),
+            () => GiltFrameTheme.S(740f), () => TSConfig.PanelX, () => TSConfig.PanelY));
+
+        /// <summary>The body's scroll position: the window keeps it (there is ONE scroll view, rule 5), the tabs put it back to the top.</summary>
+        private static Vector2 _scroll
+        {
+            get => Win.BodyScroll;
+            set => Win.BodyScroll = value;
+        }
         private static Action _pending;
         private static bool _typing;
         private static string _manualId = "";
         private static string _manualName = "";
         private static string _localNote = "";
         private static float _localNoteAt = -1000f;
+
+        /// <summary>The name typed in the outpost section's holder field (a guild's or a player's; the server finds which).</summary>
+        private static string _holderName = "";
+
+        /// <summary>Smoothbrain's Guilds is installed on THIS machine. Read once: plugins are loaded before any panel is drawn and never change.</summary>
+        private static bool? _guilds;
+        private static bool GuildsInstalled => _guilds ?? (_guilds = Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.guilds")).Value;
+
+        /// <summary>A 0.7.0 sentence in the player's language (9L). The older ones are English still; converting them is the next pass.</summary>
+        private static string L(string key, params string[] words) => TSLocalization.L(key, words);
 
         /// <summary>The list revision the copies being edited were last brought up to date with their parents at (Resync).</summary>
         private static int _syncedRevision = -1;
@@ -170,18 +205,14 @@ namespace TerroritySmellatory
         {
             if (Player.m_localPlayer == null) return;
             IsOpen = true;
-            _scroll = Vector2.zero;
-            _rect = default;
+            Win.Open();
             _pickerOpen = false;
             if (!IsAdminView && _tab > Tab.All) _tab = Tab.Here;
         }
 
-        /// <summary>The frame the panel closed on - see StoreGuiIsVisiblePatch.</summary>
-        internal static int ClosedFrame { get; private set; } = -10;
-
         internal static void Close()
         {
-            if (IsOpen) ClosedFrame = Time.frameCount;
+            if (IsOpen) Win.Closing();
             IsOpen = false;
             _typing = false;
             _pending = null;
@@ -198,14 +229,22 @@ namespace TerroritySmellatory
             KeepInStep();
 
             Player player = Player.m_localPlayer;
-            if (IsOpen && (player == null || ZNet.instance == null || player.IsDead()))
+
+            // Rule 12: closes when its target goes - the player is gone, dead, or in a cutscene. Rule 9: never under a vanilla window (the inventory,
+            // the pause menu, the map), read live: see TSWindow.VanillaMenuOpen. Both go through Close, which also lets go of the input gate.
+            if (IsOpen && (player == null || ZNet.instance == null || player.IsDead() || player.InCutscene() || TSWindow.VanillaMenuOpen()))
             {
                 Close();
                 return;
             }
 
             if (!_typing && player != null && TSConfig.PanelKey.Value.IsDown() && CanToggle()) Toggle();
-            else if (IsOpen && ZInput.GetKeyDown(KeyCode.Escape)) Close();   // the same read Menu.Update makes
+            else if (IsOpen && ZInput.GetKeyDown(KeyCode.Escape))   // the same read Menu.Update makes
+            {
+                // Rule 8b: Esc closes ours, not ours AND the pause menu. Menu.Update reads this same Esc, and which Update runs first is not fixed.
+                InputGate.ClosedByEscFrame = Time.frameCount;
+                Close();
+            }
 
             // Admin tabs follow the SERVER's word, which can change while the panel is open (adminlist.txt
             // edited, permissions reloaded). Moved here, in Update, never mid-OnGUI.
@@ -317,28 +356,30 @@ namespace TerroritySmellatory
 
         /// <summary>What the next placement does, to finish "the next placement ..."; null when nothing is armed.</summary>
         /// <remarks>The one line an admin checks before placing, so it says what the placement will really meet - a refusal included.</remarks>
-        internal static string ArmedAction
+        internal static string ArmedAction => ArmedActionText(TSLocalization.En);   // English: the console (terr_here) and the log stay English
+
+        /// <summary>The same, in the player's language, for the panel's Place tab.</summary>
+        internal static string ArmedActionIn(TextSay say) => ArmedActionText(say);
+
+        private static string ArmedActionText(TextSay say)
         {
-            get
+            int armedFor = AddPartTo != 0 ? AddPartTo : ReshapeId;
+            if (armedFor == 0) return null;
+            // Still armed for a territory that has gone: KeepInStep keeps it on purpose, and the server refuses it.
+            Territory live = TerritoryIndex.Find(armedFor);
+            if (live == null && TerritoryClient.HasSnapshot) return say("ts_panel_armed_gone", armedFor.ToString(CultureInfo.InvariantCulture));
+            if (AddPartTo != 0)
             {
-                int armedFor = AddPartTo != 0 ? AddPartTo : ReshapeId;
-                if (armedFor == 0) return null;
-                // Still armed for a territory that has gone: KeepInStep keeps it on purpose, and the server refuses it.
-                Territory live = TerritoryIndex.Find(armedFor);
-                if (live == null && TerritoryClient.HasSnapshot) return $"is refused: #{armedFor} no longer exists - Cancel";
-                if (AddPartTo != 0)
-                {
-                    // Adding ground outlasts placements, so it can outlast the room for them; MaxParts is the server's
-                    // (a synced setting), and the server refuses a part over it.
-                    int maxParts = Mathf.Max(1, TSConfig.MaxParts.Value);
-                    return live != null && live.PartCount >= maxParts
-                        ? $"is refused: {Named(AddPartTo)} has the most parts a territory may have here ({maxParts}) - Cancel"
-                        : $"adds ground to {Named(AddPartTo)}, as does every one after it until you Cancel";
-                }
-                return ArmedPartChanged
-                    ? $"moves nothing: the part picked in {Named(ReshapeId)} has changed - pick it again, or Cancel"
-                    : $"moves {ArmedPartName()}";
+                // Adding ground outlasts placements, so it can outlast the room for them; MaxParts is the server's
+                // (a synced setting), and the server refuses a part over it.
+                int maxParts = Mathf.Max(1, TSConfig.MaxParts.Value);
+                return live != null && live.PartCount >= maxParts
+                    ? say("ts_panel_armed_full", Named(AddPartTo, say), maxParts.ToString(CultureInfo.InvariantCulture))
+                    : say("ts_panel_armed_add", Named(AddPartTo, say));
             }
+            return ArmedPartChanged
+                ? say("ts_panel_armed_changed", Named(ReshapeId, say))
+                : say("ts_panel_armed_move", ArmedPartName(say));
         }
 
         /// <summary>A move is armed, but its part is no longer there as it was picked: a placement would move nothing.</summary>
@@ -346,20 +387,22 @@ namespace TerroritySmellatory
         private static bool ArmedPartChanged => ReshapeId != 0 && ArmedPartIndex() < 0;
 
         /// <summary>"part 2 of 'Harbour' (#5)", or "'Harbour' (#5)" for a territory of one part.</summary>
-        private static string ArmedPartName()
+        private static string ArmedPartName(TextSay say = null)
         {
+            say = say ?? TSLocalization.L;
             Territory live = TerritoryIndex.Find(ReshapeId);
             int index = ArmedPartIndex();
             // A part that has changed keeps the number it was picked by, even with one part left: without it, the
             // name would read as moving the whole territory.
-            if (index >= 0 && (live == null || live.PartCount < 2)) return Named(ReshapeId);
-            return $"part {(index >= 0 ? index : ReshapePart) + 1} of {Named(ReshapeId)}";
+            if (index >= 0 && (live == null || live.PartCount < 2)) return Named(ReshapeId, say);
+            return say("ts_panel_part_of", ((index >= 0 ? index : ReshapePart) + 1).ToString(CultureInfo.InvariantCulture), Named(ReshapeId, say));
         }
 
-        private static string Named(int id)
+        private static string Named(int id, TextSay say = null)
         {
+            say = say ?? TSLocalization.L;
             Territory t = TerritoryIndex.Find(id);
-            return t != null ? $"'{t.DisplayName}' (#{id})" : $"#{id}";
+            return t != null ? say("ts_panel_named", t.NameFor(say), id.ToString(CultureInfo.InvariantCulture)) : "#" + id.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>A marked area arrived: add it to, or move a part of, the armed territory - or create one from the draft.</summary>
@@ -387,8 +430,9 @@ namespace TerroritySmellatory
                     // Moved or removed since it was picked: moving whatever now has its number would be a guess. It
                     // stays armed, so the placement after this one is refused too rather than marking a new
                     // territory - until the part is picked again, or Cancel.
-                    MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, "That part has changed - pick it again, or Cancel");
-                    TerritoryClient.Print($"Nothing moved: {ArmedPartName()} has changed since it was picked. Pick it again on the panel's Place tab, or Cancel there.");
+                    MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, L("ts_panel_msg_part_changed"));
+                    // The console and the log stay English (9L: only what a player reads on screen is worded).
+                    TerritoryClient.Print($"Nothing moved: {ArmedPartName(TSLocalization.En)} has changed since it was picked. Pick it again on the panel's Place tab, or Cancel there.");
                     return;
                 }
                 // Used up by this placement - unless the territory has gone, when it is sent all the same, the server
@@ -452,55 +496,42 @@ namespace TerroritySmellatory
             _localNoteAt = Time.realtimeSinceStartup;
         }
 
+        /// <summary>
+        /// What the server last said about outpost <paramref name="territoryId"/> to this player standing in it, if it said so within the last few seconds.
+        /// On Time.time, the clock Rules/CaptureClient.cs stamps CaptureView.StatusAt with and Rules/CaptureHud.cs ages it by.
+        /// </summary>
+        private static CaptureStatus StatusFor(int territoryId) =>
+            PanelMath.FreshStatus(CaptureView.Status, CaptureView.StatusAt, Time.time, territoryId);
+
         // ─────────────────────────────────────────────────────────────
         // DRAW
         // ─────────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Draws the window. The window's callback runs AFTER this returns (rule 10b), so a Close click is read from the pass before, and what the
+        /// controls queue in <see cref="_pending"/> is run here, after GUI.Window and on ANY event - never Repaint-only, which would change the control
+        /// list between a Layout and the Repaint that follows it (rule 11).
+        /// </summary>
         internal static void OnGUI()
         {
             if (!IsOpen) return;
 
             GiltFrameTheme.EnsureBuilt(GiltFrameTheme.Gold, TSConfig.PanelScale.Value);
             EnsureStyles();
+            InputGate.EnforceFreeCursor();
 
-            float w = Mathf.Min(GiltFrameTheme.S(660f), Screen.width - 40f);
-            float h = Mathf.Min(GiltFrameTheme.S(740f), Screen.height - 40f);
-            if (_rect.width != w || _rect.height != h)
-                _rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-
-            GiltFrameTheme.DrawWindow(_rect, "Territories");
-            Rect body = GiltFrameTheme.Body(_rect);
-            GUIStyle bar = GUI.skin.verticalScrollbar;
-            _contentW = Mathf.Floor(body.width) - (bar.fixedWidth + bar.margin.left) - 4f;   // 4 px of doubt: a row one pixel too wide is a sideways scroll bar
-
-            GUILayout.BeginArea(body);
-            GUILayout.BeginVertical();
-
-            DrawTabs();
-            GUILayout.Space(GiltFrameTheme.S(6f));
-
-            _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.ExpandHeight(true));
-            switch (_tab)
-            {
-                case Tab.Here: DrawHere(); break;
-                case Tab.All: DrawAll(); break;
-                case Tab.Rules: DrawRules(); break;
-                case Tab.Members: DrawMembers(); break;
-                case Tab.Place: DrawPlace(); break;
-            }
-            GUILayout.EndScrollView();
-
-            DrawStatus();
-
-            GUILayout.EndVertical();
-            GUILayout.EndArea();
-
-            GUI.Label(GiltFrameTheme.FooterLine(_rect), $"{TSConfig.PanelKey.Value} or Esc closes.", GiltFrameTheme.Footer);
+            bool closeClicked = Win.Draw(L("ts_panel_title"), DrawHeader, DrawBody, DrawStatus, L("ts_panel_footer", TSConfig.PanelKey.Value.ToString()));
 
             // A focused text field owns the keyboard; read here, acted on from Update next frame.
             _typing = GUIUtility.keyboardControl != 0;
 
-            // Everything that changes which controls exist runs only now, after the layout has closed.
+            if (closeClicked)
+            {
+                Close();
+                return;
+            }
+
+            // Everything that changes which controls exist runs only now, after the window has been asked for, before its callback lays out.
             if (_pending != null)
             {
                 Action action = _pending;
@@ -510,24 +541,50 @@ namespace TerroritySmellatory
             }
         }
 
+        /// <summary>The window's fixed header: the tabs. It also measures what a row may use of the body's width, once per pass.</summary>
+        private static void DrawHeader()
+        {
+            Rect body = GiltFrameTheme.Body(new Rect(0f, 0f, Win.Rect.width, Win.Rect.height));
+            GUIStyle bar = GUI.skin.verticalScrollbar;
+            _contentW = Mathf.Floor(body.width) - (bar.fixedWidth + bar.margin.left) - 4f;   // 4 px of doubt: a row one pixel too wide is a sideways scroll bar
+
+            DrawTabs();
+            GUILayout.Space(GiltFrameTheme.S(6f));
+        }
+
+        /// <summary>The body: the open tab, inside the window's one scroll view.</summary>
+        private static void DrawBody()
+        {
+            switch (_tab)
+            {
+                case Tab.Here: DrawHere(); break;
+                case Tab.All: DrawAll(); break;
+                case Tab.Rules: DrawRules(); break;
+                case Tab.Members: DrawMembers(); break;
+                case Tab.Place: DrawPlace(); break;
+            }
+        }
+
         private static void DrawTabs()
         {
             GUILayout.BeginHorizontal();
-            TabButton(Tab.Here, "Here", first: true);
-            TabButton(Tab.All, "All");
+            TabButton(Tab.Here, "ts_panel_tab_here", "ts_panel_tab_here_tip", first: true);
+            TabButton(Tab.All, "ts_panel_tab_all", "ts_panel_tab_all_tip");
             if (IsAdminView)
             {
-                TabButton(Tab.Rules, "Rules");
-                TabButton(Tab.Members, "Members");
-                TabButton(Tab.Place, "Place");
+                TabButton(Tab.Rules, "ts_panel_tab_rules", "ts_panel_tab_rules_tip");
+                TabButton(Tab.Members, "ts_panel_tab_members", "ts_panel_tab_members_tip");
+                TabButton(Tab.Place, "ts_panel_tab_place", "ts_panel_tab_place_tip");
             }
             GUILayout.EndHorizontal();
         }
 
-        private static void TabButton(Tab tab, string label, bool first = false)
+        /// <param name="key">The tab's name.</param>
+        /// <param name="tipKey">Its tooltip (rule 7: a control with no hint under it carries one).</param>
+        private static void TabButton(Tab tab, string key, string tipKey, bool first = false)
         {
             if (!first) GUILayout.Space(Gap);
-            if (GUILayout.Button(label, _tab == tab ? _btnOn : _btn))
+            if (GUILayout.Button(new GUIContent(L(key), L(tipKey)), _tab == tab ? _btnOn : _btn))
             {
                 Tab to = tab;
                 _pending = () =>
@@ -549,24 +606,24 @@ namespace TerroritySmellatory
 
             if (!TerritoryClient.HasSnapshot)
             {
-                GUILayout.Label("Waiting for the server's territory list.", _hint);
-                GUILayout.Label("It arrives once your character is in the world. If it never does, the server may not be running TerroritySmellatory.", _hint);
+                GUILayout.Label(L("ts_panel_wait_list"), _hint);
+                GUILayout.Label(L("ts_panel_wait_list2"), _hint);
                 return;
             }
 
             Territory t = Presence.Current;
             if (t == null)
             {
-                GUILayout.Label("Open country", _head);
-                GUILayout.Label("No territory governs where you stand.", _hint);
+                GUILayout.Label(L("ts_panel_open_country"), _head);
+                GUILayout.Label(L("ts_panel_open_country_hint"), _hint);
                 // 0.6.0: open country has a rule of its own when the world forces PvP (Core/WorldSettings.cs).
-                string worldRule = WorldSettings.InheritedLine(PvPRule.Unchanged, WorldSettings.PvP);
+                string worldRule = WorldSettings.InheritedLine(PvPRule.Unchanged, WorldSettings.PvP, TSLocalization.L);
                 if (worldRule != null) GUILayout.Label(worldRule, _wrap);
                 Territory near = TerritoryIndex.Nearest(player.transform.position, out float dist);
                 if (near != null)
                 {
                     GUILayout.Space(GiltFrameTheme.S(6f));
-                    GUILayout.Label($"Nearest: {near.DisplayName}, {dist:0} m away.", _wrap);
+                    GUILayout.Label(L("ts_panel_nearest", near.NameFor(TSLocalization.L), dist.ToString("0", CultureInfo.InvariantCulture)), _wrap);
                 }
                 return;
             }
@@ -576,7 +633,7 @@ namespace TerroritySmellatory
             if (IsAdminView)
             {
                 GUILayout.Space(GiltFrameTheme.S(10f));
-                if (GUILayout.Button($"Edit '{t.DisplayName}'", _act))
+                if (GUILayout.Button(new GUIContent(L("ts_panel_edit_named", t.NameFor(TSLocalization.L)), L("ts_panel_edit_tip")), _act))
                 {
                     Territory pick = t;
                     int part = t.Ground.PartAt(player.transform.position);
@@ -590,29 +647,39 @@ namespace TerroritySmellatory
             GUILayout.BeginHorizontal();
             Swatch(t.Color);
             GUILayout.Space(Gap);
-            GUILayout.Label(t.DisplayName, _head);
+            GUILayout.Label(t.NameFor(TSLocalization.L), _head);
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
-            GUILayout.Label($"{t.Ground.Describe()}, #{t.Id}", _hintCard);
-            string inside = PanelMath.InsideChain(TerritoryIndex.All, t);
-            if (inside.Length > 0) GUILayout.Label($"Inside: {inside}", _hintCard);
-            GUILayout.Label($"Owner: {(string.IsNullOrEmpty(t.OwnerName) ? "none" : t.OwnerName)}", _wrap);
-            GUILayout.Label($"Members: {(t.Members.Count == 0 ? "none" : string.Join(", ", t.Members.Select(m => m.Name)))}", _wrap);
+            GUILayout.Label(L("ts_panel_card_ground", t.Ground.Describe(TSLocalization.L), t.Id.ToString(CultureInfo.InvariantCulture)), _hintCard);
+            string inside = PanelMath.InsideChain(TerritoryIndex.All, t, TSLocalization.L);
+            if (inside.Length > 0) GUILayout.Label(L("ts_panel_card_inside", inside), _hintCard);
+            // 0.7.0: an outpost is taken, not owned: its holder stands where the owner does.
+            GUILayout.Label(t.IsCapturable ? PanelMath.CardHolderLine(t, TSLocalization.L) : L("ts_panel_card_owner", string.IsNullOrEmpty(t.OwnerName) ? L("ts_panel_none") : t.OwnerName), _wrap);
+            GUILayout.Label(L("ts_panel_card_members", t.Members.Count == 0 ? L("ts_panel_none") : string.Join(", ", t.Members.Select(m => m.Name))), _wrap);
 
             long me = player.GetPlayerID();
-            string standing = me == t.OwnerId ? "You own this territory."
-                : t.IsMember(me) ? "You are a member."
-                : TerritoryClient.Bypass ? "You are not a member - as an admin, its protections do not stop you."
-                : "You are a visitor: its protections apply to you.";
+            string standing = me == t.OwnerId ? L("ts_panel_standing_owner")
+                : PanelMath.HoldsOutpost(t, me) ? L("ts_panel_standing_holder")
+                : t.IsMember(me) ? L("ts_panel_standing_member")
+                : TerritoryClient.Bypass ? L("ts_panel_standing_admin")
+                : L("ts_panel_standing_visitor");
             GUILayout.Label(standing, _status);
 
+            // What the server says is happening at the outpost, the lock's time left, who founded it: ONE label, drawn for every outpost whether
+            // or not a status has arrived (a blank when there is nothing), so a status landing between the two passes changes its words, not the controls.
+            if (t.IsCapturable)
+            {
+                string outpost = PanelMath.CardOutpostText(t, StatusFor(t.Id), DateTime.UtcNow.Ticks, TSConfig.CaptureLockMinutes.Value, TSLocalization.L);
+                GUILayout.Label(outpost.Length > 0 ? outpost : " ", _wrap);
+            }
+
             GUILayout.Space(GiltFrameTheme.S(6f));
-            List<string> lines = t.FeatureLines(TSConfig.AutoCloseDelay.Value).ToList();
+            List<string> lines = PanelMath.CardFeatureLines(t, TSConfig.AutoCloseDelay.Value, TSLocalization.L);
             // 0.6.0: a territory that leaves PvP alone is under the world's rule, and its card says so.
-            string worldRule = WorldSettings.InheritedLine(t.PvP, WorldSettings.PvP);
+            string worldRule = WorldSettings.InheritedLine(t.PvP, WorldSettings.PvP, TSLocalization.L);
             if (worldRule != null) lines.Add(worldRule);
-            if (lines.Count == 0) GUILayout.Label("No rules - a named place only.", _hint);
+            if (lines.Count == 0) GUILayout.Label(L("ts_panel_no_rules"), _hint);
             foreach (string line in lines) GUILayout.Label(line, _item);
         }
 
@@ -631,7 +698,7 @@ namespace TerroritySmellatory
             IReadOnlyList<Territory> all = TerritoryIndex.All;
             if (all.Count == 0)
             {
-                GUILayout.Label(TerritoryClient.HasSnapshot ? "This world has no territories yet." : "Waiting for the server's territory list.", _hint);
+                GUILayout.Label(TerritoryClient.HasSnapshot ? L("ts_panel_no_territories") : L("ts_panel_wait_list"), _hint);
                 return;
             }
 
@@ -648,14 +715,15 @@ namespace TerroritySmellatory
                 if (indent > 0f) GUILayout.Space(indent);
                 Swatch(t.Color);
                 GUILayout.Space(Gap);
-                GUILayout.Label(t.DisplayName, _head, GUILayout.MinWidth(0f));
+                GUILayout.Label(t.NameFor(TSLocalization.L), _head, GUILayout.MinWidth(0f));
                 GUILayout.FlexibleSpace();
                 float d = t.Ground.DistanceOutside(me);
-                GUILayout.Label(d <= 0f ? "you are here" : $"{d:0} m", _key);
+                GUILayout.Label(d <= 0f ? L("ts_panel_you_are_here") : L("ts_panel_dist_m", d.ToString("0", CultureInfo.InvariantCulture)), _key);
                 if (IsAdminView)
                 {
                     GUILayout.Space(Gap);
-                    if (GUILayout.Button("Edit", _btn, GUILayout.Width(GiltFrameTheme.S(70f))))
+                    string edit = L("ts_panel_edit");
+                    if (GUILayout.Button(new GUIContent(edit, L("ts_panel_edit_tip")), _btn, GUILayout.Width(BtnW(_btn, edit, 70f))))
                     {
                         Territory pick = t;
                         _pending = () => BeginEdit(pick, -1);
@@ -663,9 +731,9 @@ namespace TerroritySmellatory
                 }
                 GUILayout.EndHorizontal();
 
-                string owner = string.IsNullOrEmpty(t.OwnerName) ? "no owner" : "owner " + t.OwnerName;
-                string within = _treeParents[i] != null ? $" - inside {_treeParents[i]}" : "";
-                string line = $"#{t.Id} - {t.Ground.Describe()}{within} - {owner} - {t.Members.Count} member(s)";
+                // 0.7.0: an outpost's line says who holds it and, while its lock lasts, for how long; the lock is counted from when it was taken
+                // and the synced length, on this game's clock (the server's own may differ by a little, so the answer is in minutes).
+                string line = PanelMath.AllLine(t, _treeParents[i], DateTime.UtcNow.Ticks, TSConfig.CaptureLockMinutes.Value, TSLocalization.L);
                 if (indent > 0f)
                 {
                     GUILayout.BeginHorizontal();
@@ -698,7 +766,7 @@ namespace TerroritySmellatory
             if (!IsAdminView)
             {
                 if (world == PvPRule.Unchanged) return;
-                GUILayout.Label("This world: " + WorldSettings.DescribePvP(world) + ".", _wrap);
+                GUILayout.Label(L("ts_panel_world_line", WorldSettings.DescribePvP(world, TSLocalization.L)), _wrap);
                 GUILayout.Space(GiltFrameTheme.S(8f));
                 return;
             }
@@ -707,7 +775,7 @@ namespace TerroritySmellatory
             float[] w = PanelMath.FitWidths(room, GiltFrameTheme.S(130f), _pvpMins);
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label("World PvP", _text, GUILayout.Width(LabelW));
+            GUILayout.Label(L("ts_panel_world_pvp"), _text, GUILayout.Width(LabelW));
             GUILayout.Space(Gap);
             WorldPvPButton(world, PvPRule.Unchanged, PvPChoose, w[0]);
             GUILayout.Space(Gap);
@@ -716,8 +784,7 @@ namespace TerroritySmellatory
             WorldPvPButton(world, PvPRule.ForcedOn, PvPOn, w[2]);
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            GUILayout.Label("The rule of open country, and of every territory set to '" + PvPChoose + "'. A territory that forces PvP on or off keeps " +
-                            "its own rule: a safe haven is a territory set to '" + PvPOff + "'. Click twice to change it for everyone.", _hint);
+            GUILayout.Label(L("ts_panel_world_pvp_hint", PvPChoose, PvPOff), _hint);
             GUILayout.Space(GiltFrameTheme.S(8f));
         }
 
@@ -728,13 +795,13 @@ namespace TerroritySmellatory
                 GUILayout.Button(label, _btnOnTight, GUILayout.Width(width));
                 return;
             }
-            if (ConfirmButton("world pvp " + (int)rule, label, "sure?", _btnTight, _btnOnTight, GUILayout.Width(width)))
+            if (ConfirmButton("world pvp " + (int)rule, label, L("ts_panel_sure"), _btnTight, _btnOnTight, GUILayout.Width(width)))
                 _pending = () => TerritoryClient.Send(RequestOp.SetWorldPvP, value: (int)rule);
         }
 
         private static List<Inheritance.TreeRow> _treeRows;
         private static List<string> _treeParents;
-        private static int _treeRevision = -1;
+        private static int _treeRevision = -1, _treeWords = -1;
 
         /// <summary>
         /// The All tab's rows in tree order, and beside each the name of the territory it sits in (null for a top-level one).
@@ -744,15 +811,17 @@ namespace TerroritySmellatory
         private static List<Inheritance.TreeRow> TreeRows(IReadOnlyList<Territory> all)
         {
             bool layout = Event.current != null && Event.current.type == EventType.Layout;
-            if (_treeRows == null || (_treeRevision != TerritoryIndex.LocalRevision && layout))
+            // Rebuilt too when the language changes: an unnamed territory's name ("Territory 7") is a sentence of the player's language.
+            if (_treeRows == null || ((_treeRevision != TerritoryIndex.LocalRevision || _treeWords != TSLocalization.Generation) && layout))
             {
                 _treeRows = Inheritance.TreeOrder(all, PanelMath.ByNameThenId);
                 var names = new Dictionary<int, string>(all.Count);
-                foreach (Territory t in all) names[t.Id] = t.DisplayName;
+                foreach (Territory t in all) names[t.Id] = t.NameFor(TSLocalization.L);
                 _treeParents = new List<string>(_treeRows.Count);
                 foreach (Inheritance.TreeRow row in _treeRows)
                     _treeParents.Add(row.Territory.ParentId > 0 && names.TryGetValue(row.Territory.ParentId, out string parentName) ? parentName : null);
                 _treeRevision = TerritoryIndex.LocalRevision;
+                _treeWords = TSLocalization.Generation;
             }
             return _treeRows;
         }
@@ -770,6 +839,7 @@ namespace TerroritySmellatory
             _confirmKey = "";
             _pickerOpen = false;
             _pickNote = "";
+            _holderName = "";
             _hasHighlight = part >= 0 && part < live.PartCount;
             if (_hasHighlight)
             {
@@ -787,6 +857,7 @@ namespace TerroritySmellatory
             _confirmKey = "";
             _pickerOpen = false;
             _pickNote = "";
+            _holderName = "";
             _hasHighlight = false;
             _scroll = Vector2.zero;
         }
@@ -799,112 +870,232 @@ namespace TerroritySmellatory
             Territory t = Target;
             DrawEditingBanner();
 
-            GUILayout.Label("Name", _key);
+            GUILayout.Label(L("ts_panel_lbl_name"), _key);
             t.Name = Territory.CleanName(GUILayout.TextField(t.Name ?? "", Territory.MaxNameLength, _field), Territory.MaxNameLength, trim: false);
-            if (string.IsNullOrEmpty(t.Name)) GUILayout.Label(_editing == null ? "Left empty, the server names it 'Territory <id>'." : " ", _hint);
+            if (string.IsNullOrEmpty(t.Name)) GUILayout.Label(_editing == null ? L("ts_panel_name_empty") : " ", _hint);
 
             DrawInside(t);
 
             GUILayout.Space(GiltFrameTheme.S(6f));
             DrawColour(t);
 
-            t.Priority = Mathf.RoundToInt(Stepper("Priority", t.Priority, 1f, -1000f, 1000f, "0",
-                "Where territories overlap, higher priority rules; on a tie the smaller one does. A sub-territory always rules its own ground over the one it is inside.",
+            t.Priority = Mathf.RoundToInt(Stepper(L("ts_panel_lbl_priority"), t.Priority, 1f, -1000f, 1000f, "0", L("ts_panel_priority_hint"),
                 mark: Mark.Of(t, TerritoryFollow.Priority)));
 
-            Section("Protection - applies to everyone who is not a member");
-            Flag(t, TerritoryFlags.BuildProtect, "Building", "Placing, removing, repairing and digging.");
-            Flag(t, TerritoryFlags.AccessProtect, "Doors, chests & stations", "Everything a ward locks: doors, chests, portals, signs, stands, fermenters, beehives...");
-            Flag(t, TerritoryFlags.HarvestProtect, "Harvesting", "Crops, berries, mushrooms and other pickables, and mining world pieces (black marble, grausten, ruins) where buildings cannot be damaged.");
+            Section(L("ts_panel_sec_protection"));
+            Flag(t, TerritoryFlags.BuildProtect, L("ts_panel_rule_build"), L("ts_panel_rule_build_hint"));
+            Flag(t, TerritoryFlags.AccessProtect, L("ts_panel_rule_access"), L("ts_panel_rule_access_hint"));
+            Flag(t, TerritoryFlags.HarvestProtect, L("ts_panel_rule_harvest"), L("ts_panel_rule_harvest_hint"));
 
             // Not under Protection: that section's heading says "who is not a member", and a door closes whoever opened it.
             // It is the first row of World so it sits just below the doors rule it goes with.
-            Section("World");
-            Flag(t, TerritoryFlags.AutoCloseDoors, "Doors close by themselves", DoorHint());
-            Flag(t, TerritoryFlags.StructureProtect, "Buildings cannot be damaged", "No hit harms what players built: creatures, fire and every player, members and admins included. Take a piece down with the hammer instead. Weather and support still apply. World pieces (black marble, grausten, ruins) can still be mined, as Harvesting allows.");
-            Flag(t, TerritoryFlags.NoMonsterSpawns, "No monster spawns", "World spawns, raid spawns, spawn points and nests. Animals still spawn.");
+            Section(L("ts_panel_sec_world"));
+            Flag(t, TerritoryFlags.AutoCloseDoors, L("ts_panel_rule_doors"), DoorHint());
+            Flag(t, TerritoryFlags.StructureProtect, L("ts_panel_rule_structure"), L("ts_panel_rule_structure_hint"),
+                OutpostWhy(t, "ts_panel_locked_structure"));
+            Flag(t, TerritoryFlags.NoMonsterSpawns, L("ts_panel_rule_nospawn"), L("ts_panel_rule_nospawn_hint"));
             // Two steps in, each under the label above it and each greyed - never hidden - while what it needs is off.
-            SubFlag(t, TerritoryFlags.RunicBarrier, Applies(t, TerritoryFlags.NoMonsterSpawns), 1, "Runic barrier",
-                "Monsters cannot walk in: they are held at the edge, and the barrier flares blue where they push. Tamed creatures and peaceful animals pass.");
-            SubFlag(t, TerritoryFlags.BarrierKeepsOutVisitors, Applies(t, TerritoryFlags.NoMonsterSpawns) && Applies(t, TerritoryFlags.RunicBarrier), 2, "Keep non-members out too",
-                "Players who are not members are held at the edge as well. Members and admins pass.");
-            Flag(t, TerritoryFlags.NoRaids, "No raids", "A raid never picks a player standing here.");
-            Flag(t, TerritoryFlags.Guards, "Guards", GuardHint());
+            SubFlag(t, TerritoryFlags.RunicBarrier, Applies(t, TerritoryFlags.NoMonsterSpawns), 1, L("ts_panel_rule_barrier"),
+                L("ts_panel_rule_barrier_hint"));
+            SubFlag(t, TerritoryFlags.BarrierKeepsOutVisitors, Applies(t, TerritoryFlags.NoMonsterSpawns) && Applies(t, TerritoryFlags.RunicBarrier), 2, L("ts_panel_rule_visitors"),
+                L("ts_panel_rule_visitors_hint"), OutpostWhy(t, "ts_panel_locked_visitors"));
+            Flag(t, TerritoryFlags.NoRaids, L("ts_panel_rule_raids"), L("ts_panel_rule_raids_hint"));
+            Flag(t, TerritoryFlags.Guards, L("ts_panel_rule_guards"), GuardHint());
 
-            Section("Players inside");
-            Flag(t, TerritoryFlags.NoSkillLoss, "No skill loss on death", null);
+            Section(L("ts_panel_sec_players"));
+            Flag(t, TerritoryFlags.NoSkillLoss, L("ts_panel_rule_skill"), null);
 
             DrawPvP(t);
-            GUILayout.Label("Forced: the inventory's PvP toggle locks while a player is inside, and their own choice returns when they leave.", _hint);
+            // On an outpost the same label says why the row is locked: the line stays, its words change.
+            GUILayout.Label(t.IsCapturable ? L("ts_panel_pvp_outpost") : L("ts_panel_pvp_hint"), _hint);
             // 0.6.0: under a world rule, 'Players choose' is not the player's toggle - it is the world's rule left in force.
             if (WorldSettings.PvP != PvPRule.Unchanged)
-                GUILayout.Label($"This world's rule is '{(WorldSettings.PvP == PvPRule.ForcedOn ? PvPOn : PvPOff)}' (All tab): '{PvPChoose}' leaves that in force here.", _hint);
+                GUILayout.Label(L("ts_panel_pvp_world_hint", WorldSettings.PvP == PvPRule.ForcedOn ? PvPOn : PvPOff, PvPChoose), _hint);
 
-            Flag(t, TerritoryFlags.Sanctuary, "Sanctuary effect", "A status effect naming the territory, with the bonuses below.");
+            Flag(t, TerritoryFlags.Sanctuary, L("ts_panel_rule_sanct"), L("ts_panel_rule_sanct_hint"));
             bool was = GUI.enabled;
             GUI.enabled = was && Applies(t, TerritoryFlags.Sanctuary);
             // The five numbers are ONE group: touching any of them makes all five the territory's own.
             Mark values = Mark.Of(t, TerritoryFollow.SanctuaryValues);
-            t.HealthRegen = Stepper("Health regen", t.HealthRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
-            t.StaminaRegen = Stepper("Stamina regen", t.StaminaRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
-            t.EitrRegen = Stepper("Eitr regen", t.EitrRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
-            t.CarryBonus = Stepper("Carry weight", t.CarryBonus, 25f, 0f, 1000f, "+0", null, indent: true, mark: values);
-            t.ArmorBonus = Stepper("Armour", t.ArmorBonus, 5f, 0f, 200f, "+0", null, indent: true, mark: values);
+            t.HealthRegen = Stepper(L("ts_panel_lbl_health"), t.HealthRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
+            t.StaminaRegen = Stepper(L("ts_panel_lbl_stamina"), t.StaminaRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
+            t.EitrRegen = Stepper(L("ts_panel_lbl_eitr"), t.EitrRegen, 0.25f, 0.25f, 5f, "x0.##", null, indent: true, mark: values);
+            t.CarryBonus = Stepper(L("ts_panel_lbl_carry"), t.CarryBonus, 25f, 0f, 1000f, "+0", null, indent: true, mark: values);
+            t.ArmorBonus = Stepper(L("ts_panel_lbl_armour"), t.ArmorBonus, 5f, 0f, 200f, "+0", null, indent: true, mark: values);
             GUI.enabled = was;
 
-            Section("Messages & map");
-            Flag(t, TerritoryFlags.Announce, "Entry / exit banner", "{name} and {owner} are filled in. A PvP change shows on the banner's second line.");
+            Section(L("ts_panel_sec_messages"));
+            Flag(t, TerritoryFlags.Announce, L("ts_panel_rule_announce"), L("ts_panel_rule_announce_hint"));
             GUI.enabled = was && Applies(t, TerritoryFlags.Announce);
-            GUILayout.Label("On entry (empty: \"Entering {name}\")", _hintFlag);
+            GUILayout.Label(L("ts_panel_on_entry"), _hintFlag);
             t.EnterMessage = IndentedField(t.EnterMessage, Mark.Of(t, TerritoryFollow.EnterText));
-            GUILayout.Label("On exit (empty: \"Leaving {name}\")", _hintFlag);
+            GUILayout.Label(L("ts_panel_on_exit"), _hintFlag);
             t.LeaveMessage = IndentedField(t.LeaveMessage, Mark.Of(t, TerritoryFollow.LeaveText));
             GUI.enabled = was;
-            Flag(t, TerritoryFlags.ShowOnMap, "Show on the map", "Its outline and name on the large map and the minimap.");
-            SubFlag(t, TerritoryFlags.MapNameOnly, Applies(t, TerritoryFlags.ShowOnMap), 1, "Name only",
-                "Just its name on the maps and in the minimap's biome label, with no outline or tint. For a continent or a region, which would colour the whole map.");
-            Flag(t, TerritoryFlags.ShowBorder, "Show its border on the ground", "Players near the edge see where it runs. Off keeps it hidden from all but admins with this panel open.");
+            Flag(t, TerritoryFlags.ShowOnMap, L("ts_panel_rule_map"), L("ts_panel_rule_map_hint"));
+            SubFlag(t, TerritoryFlags.MapNameOnly, Applies(t, TerritoryFlags.ShowOnMap), 1, L("ts_panel_rule_nameonly"),
+                L("ts_panel_rule_nameonly_hint"));
+            Flag(t, TerritoryFlags.ShowBorder, L("ts_panel_rule_border"), L("ts_panel_rule_border_hint"));
+
+            DrawOutpost(t);
 
             GUILayout.Space(GiltFrameTheme.S(12f));
             DrawRuleActions();
         }
 
-        // The hint quotes the server's own settings (synced to every client), so it is rebuilt only when they change.
+        // The hint quotes the server's own settings (synced to every client), so it is rebuilt only when they change, or the language does.
         private static string _doorHint;
         private static float _doorHintDelay = -1f, _doorHintClearance = -1f;
+        private static int _doorHintWords = -1;
 
         private static string DoorHint()
         {
             float delay = TSConfig.AutoCloseDelay.Value, clearance = TSConfig.AutoClosePlayerClearance.Value;
-            if (_doorHint == null || delay != _doorHintDelay || clearance != _doorHintClearance)
+            if (_doorHint == null || delay != _doorHintDelay || clearance != _doorHintClearance || _doorHintWords != TSLocalization.Generation)
             {
                 _doorHintDelay = delay;
                 _doorHintClearance = clearance;
-                string near = clearance > 0f ? $", unless a player is within {clearance.ToString("0.#", CultureInfo.InvariantCulture)} m" : "";
-                _doorHint = $"A door or gate left open shuts after {delay.ToString("0.#", CultureInfo.InvariantCulture)} s{near}, whoever opened it. Drawbridges and window shutters are left alone. Times are set by the server.";
+                _doorHintWords = TSLocalization.Generation;
+                string seconds = delay.ToString("0.#", CultureInfo.InvariantCulture);
+                _doorHint = clearance > 0f
+                    ? L("ts_panel_hint_doors_near", seconds, clearance.ToString("0.#", CultureInfo.InvariantCulture))
+                    : L("ts_panel_hint_doors", seconds);
             }
             return _doorHint;
         }
 
-        // Like the door hint: it quotes the server's synced numbers, so it is rebuilt only when they change.
+        // Like the door hint: it quotes the server's synced numbers, so it is rebuilt only when they change, or the language does.
         private static string _guardHint;
-        private static int _guardHintPer = -1, _guardHintMax = -1;
+        private static int _guardHintPer = -1, _guardHintMax = -1, _guardHintWords2 = -1;
         private static string _guardHintWords;
 
         private static string GuardHint()
         {
             int per = TSConfig.GuardsPerPart.Value, max = TSConfig.MaxGuardsPerTerritory.Value;
             string words = TSConfig.GuardCallWords.Value ?? "";
-            if (_guardHint == null || per != _guardHintPer || max != _guardHintMax || words != _guardHintWords)
+            if (_guardHint == null || per != _guardHintPer || max != _guardHintMax || words != _guardHintWords || _guardHintWords2 != TSLocalization.Generation)
             {
                 _guardHintPer = per;
                 _guardHintMax = max;
                 _guardHintWords = words;
+                _guardHintWords2 = TSLocalization.Generation;
                 string call = GuardMath.FirstWord(words);
-                _guardHint = $"Guards posted round its middle ({per} a part, at most {max}). They fight monsters that come into sight, cannot be hurt and never turn on a player." +
-                             (call.Length > 0 ? $" Type \"{call}\" in chat inside and the nearest comes to fight what is after you." : "");
+                _guardHint = L("ts_panel_hint_guards", per.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture)) +
+                             (call.Length > 0 ? " " + L("ts_panel_hint_guards_call", call) : "");
             }
             return _guardHint;
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // CAPTURABLE OUTPOST (0.7.0) - the Rules tab's section for it
+        // ─────────────────────────────────────────────────────────────
+
+        /// <summary>The reason a rule is off on an outpost, or null on any other territory (what Flag and SubFlag take as <c>lockedWhy</c>).</summary>
+        private static string OutpostWhy(Territory t, string key) => t.IsCapturable ? L(key) : null;
+
+        /// <summary>
+        /// The Capturable switch, where the capture point is and the two buttons that move it, who holds the outpost and the two that change that.
+        /// </summary>
+        /// <remarks>
+        /// ALWAYS DRAWN, every control and every line, whatever the territory is (LAYOUT DISCIPLINE): what does not apply is greyed and says why in the
+        /// line under it. The one line that is not drawn for everybody is the Guilds note, and it depends on a thing that cannot change while the panel
+        /// is open (which plugins are loaded).
+        ///
+        /// THE SWITCH is part of the copy, like any rule, and takes effect at Save. THE STANDARD AND THE HOLDER are not: they are requests to the
+        /// server (RequestOp.SetStandard, SetHolder), which only act on an outpost it already holds as one, so they wait for a saved Capturable
+        /// (PanelMath.OpsOf) and the server's own record, not the copy, is what they show. The holder's name is sent as a guild's or as a player's,
+        /// never both (the server refuses both): PanelMath.HolderTarget reads what was typed as the console's terr_holder does.
+        /// </remarks>
+        private static void DrawOutpost(Territory t)
+        {
+            bool draft = _editing == null;
+            Territory live = EditingLive;
+            Territory shown = live ?? t;
+            PanelMath.OutpostOps ops = PanelMath.OpsOf(t, live, draft);
+            bool ready = ops == PanelMath.OutpostOps.Ready;
+            string opsWhy = PanelMath.OpsWhy(ops, TSLocalization.L);
+
+            Player player = Player.m_localPlayer;
+            Vector3 here = player != null ? player.transform.position : Vector3.zero;
+            bool was = GUI.enabled;
+
+            Section(L("ts_panel_sec_outpost"));
+
+            // THE SWITCH. No marks cell: Capturable is never followed from a parent.
+            string lockWhy = PanelMath.SwitchLockWhy(TerritoryIndex.All, t, TSLocalization.L);
+            GUILayout.BeginHorizontal();
+            GUI.enabled = was && lockWhy == null;
+            if (RuleButton(t.IsCapturable, default)) PanelMath.ToggleCapturable(t, FreshDraft(), TerritoryIndex.Find);
+            GUILayout.Space(Gap);
+            GUILayout.Label(L("ts_panel_cap_label"), _text);
+            GUILayout.EndHorizontal();
+            GUI.enabled = was;
+            GUILayout.Label(lockWhy ?? L("ts_panel_cap_hint"), _hintFlag);
+            if (!GuildsInstalled) GUILayout.Label(L("ts_panel_cap_noguilds"), _hintFlag);
+
+            // THE CAPTURE POINT. The line says where it is and how far from the admin; the buttons ask the server.
+            GUI.enabled = was && t.IsCapturable;
+            GUILayout.Label(PanelMath.StandardLine(shown, draft, here.x, here.z, TSLocalization.L), _wrap);
+
+            string placeWhy = ready ? PanelMath.StandardPlaceWhy(live, here.x, here.y, here.z, TSLocalization.L) : null;
+            GUILayout.BeginHorizontal();
+            GUI.enabled = was && ready && placeWhy == null && player != null;
+            if (GUILayout.Button(L("ts_panel_std_here"), _act, GUILayout.MinWidth(0f)))
+            {
+                int id = t.Id;
+                float x = here.x, z = here.z;
+                _pending = () => TerritoryClient.Send(RequestOp.SetStandard, PanelMath.StandardRequest(id, true, x, z), id);
+            }
+            GUILayout.Space(Gap);
+            GUI.enabled = was && ready && live.HasStandard;
+            if (GUILayout.Button(L("ts_panel_std_middle"), _act, GUILayout.MinWidth(0f)))
+            {
+                int id = t.Id;
+                _pending = () => TerritoryClient.Send(RequestOp.SetStandard, PanelMath.StandardRequest(id, false, 0f, 0f), id);
+            }
+            GUILayout.EndHorizontal();
+            GUI.enabled = was && t.IsCapturable;
+            GUILayout.Label(opsWhy ?? placeWhy ?? L("ts_panel_std_hint"), _hint);
+
+            // THE HOLDER. Who holds it now (the server's record), a name to give it to, and a way to make it neutral.
+            GUILayout.Space(GiltFrameTheme.S(4f));
+            string holderText = PanelMath.RulesOutpostText(shown, StatusFor(shown.Id), DateTime.UtcNow.Ticks, TSConfig.CaptureLockMinutes.Value, TSLocalization.L);
+            GUILayout.Label(holderText, _wrap);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(L("ts_panel_holder_label"), _text, GUILayout.Width(LabelW));
+            GUILayout.Space(Gap);
+            GUI.enabled = was && ready;
+            _holderName = Territory.CleanName(GUILayout.TextField(_holderName ?? "", Territory.MaxNameLength, _field, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true)), Territory.MaxNameLength, trim: false);
+            // A caption over the empty field, drawn as a plain label (no control of its own), as IndentedField does for a followed text.
+            if (_holderName.Length == 0) GUI.Label(GUILayoutUtility.GetLastRect(), L("ts_panel_holder_ph"), _fieldHint);
+            GUILayout.Space(Gap);
+            string setFace = L("ts_panel_holder_set");
+            GUI.enabled = was && ready && PanelMath.HolderTarget(_holderName, TerritoryClient.OnlinePlayers, out _, out _);
+            if (GUILayout.Button(setFace, _btn, GUILayout.Width(Mathf.Max(GiltFrameTheme.S(130f), FaceW(_btn, setFace)))))
+            {
+                int id = t.Id;
+                string typed = _holderName;
+                _pending = () =>
+                {
+                    Territory request = PanelMath.HolderRequest(id, typed, TerritoryClient.OnlinePlayers);
+                    if (request == null) return;
+                    TerritoryClient.Send(RequestOp.SetHolder, request, id);
+                    _holderName = "";
+                };
+            }
+            GUILayout.EndHorizontal();
+
+            // One click would make an outpost neutral for every player: click twice, like Delete.
+            GUI.enabled = was && ready && live.IsHeld;
+            if (ConfirmButton($"clear holder {t.Id}", L("ts_panel_holder_clear"), L("ts_panel_holder_clear_armed"), _act, _actMain, GUILayout.MinWidth(0f)))
+            {
+                int id = t.Id;
+                _pending = () => TerritoryClient.Send(RequestOp.SetHolder, PanelMath.ClearHolderRequest(id), id);
+            }
+            GUI.enabled = was && t.IsCapturable;
+            GUILayout.Label(opsWhy ?? L("ts_panel_holder_hint"), _hint);
+            GUI.enabled = was;
         }
 
         private static void DrawEditingBanner()
@@ -912,21 +1103,22 @@ namespace TerroritySmellatory
             GUILayout.BeginHorizontal();
             if (_editing == null)
             {
-                GUILayout.Label("The next territory you mark", _head);
+                GUILayout.Label(L("ts_panel_banner_next"), _head);
                 GUILayout.FlexibleSpace();
             }
             else
             {
                 Territory shown = EditingLive ?? _editing;
-                string ground = shown.PartCount > 1 ? $"{shown.PartCount} parts" : shown.Shape.Describe();
-                GUILayout.Label($"Editing #{_editing.Id} - {ground}", _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+                string ground = shown.PartCount > 1 ? L("ts_panel_n_parts", shown.PartCount.ToString(CultureInfo.InvariantCulture)) : shown.Shape.Describe(TSLocalization.L);
+                GUILayout.Label(L("ts_panel_banner_editing", _editing.Id.ToString(CultureInfo.InvariantCulture), ground), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
                 GUILayout.Space(Gap);
-                if (GUILayout.Button("Back to new", _btn, GUILayout.Width(GiltFrameTheme.S(130f))))
+                string back = L("ts_panel_back_new");
+                if (GUILayout.Button(new GUIContent(back, L("ts_panel_back_new_tip")), _btn, GUILayout.Width(BtnW(_btn, back, 130f))))
                     _pending = EndEdit;
             }
             GUILayout.EndHorizontal();
             if (_editing != null && EditingLive == null)
-                GUILayout.Label("This territory no longer exists on the server.", _hint);
+                GUILayout.Label(L("ts_panel_ops_gone"), _hint);
             GUILayout.Space(GiltFrameTheme.S(4f));
         }
 
@@ -947,13 +1139,13 @@ namespace TerroritySmellatory
             GUILayout.BeginHorizontal();
             if (_editing == null)
             {
-                if (GUILayout.Button("Mark it with the hammer", _actMain)) _pending = StartNewTerritory;
+                if (GUILayout.Button(L("ts_panel_mark_hammer"), _actMain, GUILayout.MinWidth(0f))) _pending = StartNewTerritory;
                 GUILayout.Space(Gap);
-                if (GUILayout.Button("Reset these rules", _act)) _pending = ResetDraft;
+                if (GUILayout.Button(L("ts_panel_reset_rules"), _act, GUILayout.MinWidth(0f))) _pending = ResetDraft;
             }
             else
             {
-                if (GUILayout.Button("Save changes", _actMain))
+                if (GUILayout.Button(L("ts_panel_save"), _actMain, GUILayout.MinWidth(0f)))
                 {
                     Territory send = _editing.Clone();
                     _pending = () => TerritoryClient.Send(RequestOp.Update, send, send.Id);
@@ -963,7 +1155,7 @@ namespace TerroritySmellatory
                 // stayed open): a move armed for it could only be refused. Greyed, not hidden (LAYOUT DISCIPLINE).
                 bool was = GUI.enabled;
                 GUI.enabled = was && EditingLive != null;
-                if (GUILayout.Button("Move / reshape", _act))
+                if (GUILayout.Button(L("ts_panel_move_reshape"), _act, GUILayout.MinWidth(0f)))
                 {
                     // One part moves as it always did. Several: moving "the territory" would move part 1 and leave
                     // the rest behind, so the Place tab's Ground list asks which.
@@ -987,7 +1179,7 @@ namespace TerroritySmellatory
                 if (inside == 0)
                 {
                     GUILayout.Space(Gap);
-                    if (ConfirmButton($"delete {id}", "Delete", "Click again to delete", _act, _actMain))
+                    if (ConfirmButton($"delete {id}", L("ts_panel_delete"), L("ts_panel_click_delete"), _act, _actMain, GUILayout.MinWidth(0f)))
                     {
                         _pending = () =>
                         {
@@ -1004,7 +1196,7 @@ namespace TerroritySmellatory
             // whole tree (DeleteTree).
             if (_editing != null && inside > 0)
             {
-                if (ConfirmButton($"delete {id}", PanelMath.DeleteKeepsLabel(inside), "Click again to delete", _act, _actMain, GUILayout.MinWidth(0f)))
+                if (ConfirmButton($"delete {id}", PanelMath.DeleteKeepsLabel(inside, TSLocalization.L), L("ts_panel_click_delete"), _act, _actMain, GUILayout.MinWidth(0f)))
                 {
                     _pending = () =>
                     {
@@ -1012,7 +1204,7 @@ namespace TerroritySmellatory
                         EndEdit();
                     };
                 }
-                if (ConfirmButton($"delete tree {id}", $"Delete with everything inside ({inside})", $"Click again to delete all {inside + 1}", _act, _actMain, GUILayout.MinWidth(0f)))
+                if (ConfirmButton($"delete tree {id}", L("ts_panel_delete_tree", inside.ToString(CultureInfo.InvariantCulture)), L("ts_panel_delete_tree_armed", (inside + 1).ToString(CultureInfo.InvariantCulture)), _act, _actMain, GUILayout.MinWidth(0f)))
                 {
                     _pending = () =>
                     {
@@ -1023,10 +1215,10 @@ namespace TerroritySmellatory
             }
 
             if (_editing == null)
-                GUILayout.Label("Members and owner are on the Members tab; they are marked along with these rules.", _hint);
+                GUILayout.Label(L("ts_panel_actions_draft_hint"), _hint);
             else
-                GUILayout.Label("Nothing changes for players until you Save. Move / reshape keeps these rules and asks the hammer for new ground; a territory of several parts is moved part by part on the Place tab."
-                    + (inside > 0 ? $" Delete leaves the {PanelMath.Plural(inside, "territory", "territories")} inside it standing, each with the rules it had, one level up; Delete with everything inside removes them too." : ""), _hint);
+                GUILayout.Label(L("ts_panel_actions_edit_hint")
+                    + (inside > 0 ? " " + (inside == 1 ? L("ts_panel_actions_inside_one") : L("ts_panel_actions_inside_many", inside.ToString(CultureInfo.InvariantCulture))) : ""), _hint);
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -1047,25 +1239,27 @@ namespace TerroritySmellatory
             bool unknown = people.Unknown;
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label(unknown ? "Owner: follows" : $"Owner: {(t.OwnerId == 0L ? "none" : $"{t.OwnerName} ({t.OwnerId})")}", _text);
+            GUILayout.Label(L("ts_panel_card_owner", unknown ? L("ts_panel_mark_follows") : t.OwnerId == 0L ? L("ts_panel_none") : $"{t.OwnerName} ({t.OwnerId})"), _text);
             GUILayout.FlexibleSpace();
             GUI.enabled = !followed && t.OwnerId != 0L;
-            if (GUILayout.Button("Clear owner", _btn, GUILayout.Width(GiltFrameTheme.S(130f))))
+            string clearOwner = L("ts_panel_clear_owner");
+            if (GUILayout.Button(new GUIContent(clearOwner, L("ts_panel_clear_owner_tip")), _btn, GUILayout.Width(BtnW(_btn, clearOwner, 130f))))
                 _pending = () => { OwnPeople(Target); Target.OwnerId = 0L; Target.OwnerName = ""; };
             GUI.enabled = true;
             GUILayout.EndHorizontal();
-            GUILayout.Label("The owner is a member like any other - the territory is simply said to be theirs.", _hint);
+            GUILayout.Label(L("ts_panel_owner_hint"), _hint);
 
-            Section(unknown ? "Members (follow)" : $"Members ({t.Members.Count})");
-            if (unknown) GUILayout.Label("Its members are those of the territory it is marked in.", _hint);
-            else if (t.Members.Count == 0) GUILayout.Label("No members yet.", _hint);
+            Section(unknown ? L("ts_panel_sec_members_follow") : L("ts_panel_sec_members", t.Members.Count.ToString(CultureInfo.InvariantCulture)));
+            if (unknown) GUILayout.Label(L("ts_panel_members_follow_hint"), _hint);
+            else if (t.Members.Count == 0) GUILayout.Label(L("ts_panel_no_members"), _hint);
             foreach (TerritoryMember m in t.Members)
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label($"{m.Name}  ({m.Id})", _text);
                 GUILayout.FlexibleSpace();
                 GUI.enabled = !followed;
-                if (GUILayout.Button("Remove", _btn, GUILayout.Width(GiltFrameTheme.S(100f))))
+                string remove = L("ts_panel_remove");
+                if (GUILayout.Button(new GUIContent(remove, L("ts_panel_remove_member_tip")), _btn, GUILayout.Width(BtnW(_btn, remove, 100f))))
                 {
                     long id = m.Id;
                     _pending = () => { OwnPeople(Target); Target.Members.RemoveAll(x => x.Id == id); };
@@ -1074,18 +1268,19 @@ namespace TerroritySmellatory
                 GUILayout.EndHorizontal();
             }
 
-            Section("Online now");
+            Section(L("ts_panel_sec_online"));
             List<TerritoryMember> online = TerritoryClient.OnlinePlayers;
-            if (online.Count == 0) GUILayout.Label("The server has not sent the player list (it does for admins).", _hint);
+            if (online.Count == 0) GUILayout.Label(L("ts_panel_online_none"), _hint);
             foreach (TerritoryMember p in online)
             {
                 bool isOwner = p.Id == t.OwnerId;
                 bool isMember = t.Members.Exists(x => x.Id == p.Id);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(p.Name + (isOwner ? "  (owner)" : isMember ? "  (member)" : ""), _text);
+                GUILayout.Label(p.Name + (isOwner ? "  " + L("ts_panel_suffix_owner") : isMember ? "  " + L("ts_panel_suffix_member") : ""), _text);
                 GUILayout.FlexibleSpace();
                 GUI.enabled = !followed && !isOwner;
-                if (GUILayout.Button("Make owner", _btn, GUILayout.Width(GiltFrameTheme.S(120f))))
+                string makeOwner = L("ts_panel_make_owner");
+                if (GUILayout.Button(new GUIContent(makeOwner, L("ts_panel_make_owner_tip")), _btn, GUILayout.Width(BtnW(_btn, makeOwner, 120f))))
                 {
                     TerritoryMember pick = p;
                     _pending = () =>
@@ -1098,7 +1293,8 @@ namespace TerroritySmellatory
                 }
                 GUI.enabled = !followed && !isOwner && !isMember;
                 GUILayout.Space(Gap);
-                if (GUILayout.Button("Add", _btn, GUILayout.Width(GiltFrameTheme.S(80f))))
+                string add = L("ts_panel_add");
+                if (GUILayout.Button(new GUIContent(add, L("ts_panel_add_member_tip")), _btn, GUILayout.Width(BtnW(_btn, add, 80f))))
                 {
                     TerritoryMember pick = p;
                     _pending = () => AddMember(pick.Id, pick.Name);
@@ -1107,19 +1303,20 @@ namespace TerroritySmellatory
                 GUILayout.EndHorizontal();
             }
 
-            Section("Someone who is offline");
+            Section(L("ts_panel_sec_offline"));
             GUI.enabled = !followed;
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Player id", _text, GUILayout.Width(GiltFrameTheme.S(90f)));
+            string idLabel = L("ts_panel_lbl_player_id"), nameLabel = L("ts_panel_lbl_name");
+            GUILayout.Label(idLabel, _text, GUILayout.Width(LblW(idLabel, 90f)));
             GUILayout.Space(Gap);
             _manualId = GUILayout.TextField(_manualId, 20, _field, GUILayout.Width(GiltFrameTheme.S(190f)));
             GUILayout.Space(Gap * 2f);
-            GUILayout.Label("Name", _text, GUILayout.Width(GiltFrameTheme.S(60f)));
+            GUILayout.Label(nameLabel, _text, GUILayout.Width(LblW(nameLabel, 60f)));
             GUILayout.Space(Gap);
-            _manualName = GUILayout.TextField(_manualName, 32, _field);
+            _manualName = GUILayout.TextField(_manualName, 32, _field, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
             GUILayout.EndHorizontal();
             GUILayout.Space(GiltFrameTheme.S(4f));
-            if (GUILayout.Button("Add by id", _act))
+            if (GUILayout.Button(L("ts_panel_add_by_id"), _act, GUILayout.MinWidth(0f)))
             {
                 string idText = _manualId;
                 string name = _manualName;
@@ -1127,7 +1324,7 @@ namespace TerroritySmellatory
                 {
                     if (!long.TryParse(idText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) || id == 0L)
                     {
-                        Note("A player id is a whole number - they can read theirs with terr_whoami.");
+                        Note(L("ts_panel_note_id_number"));
                         return;
                     }
                     AddMember(id, string.IsNullOrEmpty(name.Trim()) ? id.ToString(CultureInfo.InvariantCulture) : name.Trim());
@@ -1136,12 +1333,12 @@ namespace TerroritySmellatory
                 };
             }
             GUI.enabled = true;
-            GUILayout.Label("The id is the player's character id (terr_whoami prints it), the same number a ward keeps in its permitted list.", _hint);
+            GUILayout.Label(L("ts_panel_id_hint"), _hint);
 
             if (_editing != null)
             {
                 GUILayout.Space(GiltFrameTheme.S(10f));
-                if (GUILayout.Button("Save changes", _actMain))
+                if (GUILayout.Button(L("ts_panel_save"), _actMain, GUILayout.MinWidth(0f)))
                 {
                     Territory send = _editing.Clone();
                     _pending = () => TerritoryClient.Send(RequestOp.Update, send, send.Id);
@@ -1161,26 +1358,26 @@ namespace TerroritySmellatory
             bool follows = people.Follows;
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label(PanelMath.PeopleCaption(t, parent, follows), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+            GUILayout.Label(PanelMath.PeopleCaption(t, parent, follows, TSLocalization.L), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
             MarkCell(people, "people follow");
             GUILayout.EndHorizontal();
 
             if (follows)
             {
-                if (GUILayout.Button("Set its own list", _act, GUILayout.MinWidth(0f))) _pending = SetOwnPeople;
+                if (GUILayout.Button(L("ts_panel_people_set_own"), _act, GUILayout.MinWidth(0f))) _pending = SetOwnPeople;
             }
             else
             {
                 bool was = GUI.enabled;
                 GUI.enabled = was && CanPull(t);
-                if (ConfirmButton("people follow", $"Follow {PanelMath.ParentName(t, parent)}", "Click again to follow - this list is dropped", _act, _actMain, GUILayout.MinWidth(0f)))
+                if (ConfirmButton("people follow", L("ts_panel_people_follow_btn", PanelMath.ParentName(t, parent, TSLocalization.L)), L("ts_panel_people_follow_armed"), _act, _actMain, GUILayout.MinWidth(0f)))
                 {
                     Mark pull = people;
                     _pending = () => PullMark(pull);
                 }
                 GUI.enabled = was;
             }
-            GUILayout.Label(PanelMath.PeopleHint(t, parent, follows), _hint);
+            GUILayout.Label(PanelMath.PeopleHint(t, parent, follows, TSLocalization.L), _hint);
             GUILayout.Space(GiltFrameTheme.S(4f));
         }
 
@@ -1202,7 +1399,7 @@ namespace TerroritySmellatory
             if (id == 0L || id == t.OwnerId || t.Members.Exists(x => x.Id == id)) return;
             if (t.Members.Count >= Territory.MaxMembers)
             {
-                Note($"A territory holds at most {Territory.MaxMembers} members.");
+                Note(L("ts_panel_note_max_members", Territory.MaxMembers.ToString(CultureInfo.InvariantCulture)));
                 return;
             }
             OwnPeople(t);
@@ -1222,52 +1419,53 @@ namespace TerroritySmellatory
             else DrawPlaceNew();
 
             GUILayout.Space(GiltFrameTheme.S(12f));
-            GUILayout.Label("Console: terr_here [radius], terr_list, terr_delete <id>, terr_combine <into> <from>, terr_reload, terr_whoami.", _hint);
+            GUILayout.Label(L("ts_panel_place_console"), _hint);
         }
 
         /// <summary>What the next placement will do - always drawn, so the tab never jumps when it is armed or disarmed.</summary>
         private static void DrawArmedLine()
         {
-            string action = ArmedAction;
+            string action = ArmedActionIn(TSLocalization.L);
             bool armed = action != null;
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label(armed ? "Armed" : "Not armed", armed ? _head : _key);
+            GUILayout.Label(armed ? L("ts_panel_armed") : L("ts_panel_not_armed"), armed ? _head : _key);
             GUILayout.FlexibleSpace();
             bool was = GUI.enabled;
             GUI.enabled = was && armed;
-            if (GUILayout.Button("Cancel", _btn, GUILayout.Width(RowButtonW))) _pending = Disarm;
+            string cancel = L("ts_panel_cancel");
+            if (GUILayout.Button(new GUIContent(cancel, L("ts_panel_cancel_tip")), _btn, GUILayout.Width(BtnW(_btn, cancel, 100f)))) _pending = Disarm;
             GUI.enabled = was;
             GUILayout.EndHorizontal();
 
-            string text = armed ? $"The next placement {action}."
-                : _editing == null ? $"The next placement marks a new territory with the rules on the Rules tab, {PanelMath.PlacedWhere(NewDraft, ParentRecord(NewDraft))}."
-                : $"The next placement marks a new territory, with the rules for new ones - not #{_editing.Id}'s.";
+            string text = armed ? L("ts_panel_next_action", action)
+                : _editing == null ? L("ts_panel_next_new", PanelMath.PlacedWhere(NewDraft, ParentRecord(NewDraft), TSLocalization.L))
+                : L("ts_panel_next_other", _editing.Id.ToString(CultureInfo.InvariantCulture));
             GUILayout.Label(text, armed ? _wrap : _hint);
         }
 
         private static void DrawPlaceNew()
         {
-            GUILayout.Label("With Infinity Hammer", _head);
-            GUILayout.Label("The Territory tool shows the area on the ground. Scroll to resize, use the hammer's shape key for circle / square / rectangle, rotate as you would a piece, then place. The rules on the Rules and Members tabs go with it.", _hint);
+            GUILayout.Label(L("ts_panel_hammer_head"), _head);
+            GUILayout.Label(L("ts_panel_hammer_hint"), _hint);
             bool was = GUI.enabled;
             GUI.enabled = was && InfinityHammerBridge.Installed;
-            if (GUILayout.Button("Pick up the hammer to mark a new territory", _actMain)) _pending = StartNewTerritory;
+            if (GUILayout.Button(L("ts_panel_hammer_pick"), _actMain, GUILayout.MinWidth(0f))) _pending = StartNewTerritory;
             GUI.enabled = was;
-            if (!InfinityHammerBridge.Installed) GUILayout.Label("Infinity Hammer is not installed on this machine.", _hint);
+            if (!InfinityHammerBridge.Installed) GUILayout.Label(L("ts_panel_ih_missing"), _hint);
 
             GUILayout.Space(GiltFrameTheme.S(8f));
-            GUILayout.Label("Fixing a bad placement, or joining two territories: aim at a territory with one of these and place.", _hint);
+            GUILayout.Label(L("ts_panel_fix_hint"), _hint);
             DrawToolButtons(withCombine: true);
-            GUILayout.Label("Remove asks you to place a second time on the same territory, so a stray click cannot delete one.", _hint);
-            GUILayout.Label($"Combine: place inside the territory to keep, then inside another within {Commands.CombineSeconds:0} s - that one joins it.", _hint);
+            GUILayout.Label(L("ts_panel_remove_hint"), _hint);
+            GUILayout.Label(L("ts_panel_combine_hint", Commands.CombineSeconds.ToString("0", CultureInfo.InvariantCulture)), _hint);
 
             GUILayout.Space(GiltFrameTheme.S(12f));
-            GUILayout.Label("Without the hammer", _head);
-            HereRadius = Stepper("Radius", HereRadius, 5f, 5f, Mathf.Max(5f, TSConfig.MaxHalfExtent.Value), "0 m", "A circle centred where you stand.");
-            string circle = AddPartTo != 0 ? $"Add a circle here to {Named(AddPartTo)}"
-                : ReshapeId != 0 ? $"Move {ArmedPartName()} to a circle here"
-                : "Mark a circle here";
+            GUILayout.Label(L("ts_panel_nohammer_head"), _head);
+            HereRadius = Stepper(L("ts_panel_lbl_radius"), HereRadius, 5f, 5f, Mathf.Max(5f, TSConfig.MaxHalfExtent.Value), "0 m", L("ts_panel_radius_hint"));
+            string circle = AddPartTo != 0 ? L("ts_panel_circle_add_to", Named(AddPartTo))
+                : ReshapeId != 0 ? L("ts_panel_circle_move", ArmedPartName())
+                : L("ts_panel_circle_mark");
             // Greyed while the armed move's part has changed: it would move nothing. MinWidth 0, because the face
             // can carry a territory's name, and a long one is clipped rather than widening the tab (LAYOUT, below).
             GUI.enabled = was && !ArmedPartChanged;
@@ -1276,8 +1474,8 @@ namespace TerroritySmellatory
 
             // The Ground section belongs to a territory being edited; drawn here all the same, empty, so it is
             // found - and so this tab has the same sections whatever is being edited.
-            Section("Ground");
-            GUILayout.Label("A territory being edited shows its parts here: add ground to give it any shape, move or split off a part, or join another territory into it. Pick one with Edit on the All tab, or with the hammer's Territory edit.", _hint);
+            Section(L("ts_panel_sec_ground"));
+            GUILayout.Label(L("ts_panel_ground_hint_draft"), _hint);
         }
 
         private static void DrawPlaceEditing()
@@ -1288,11 +1486,11 @@ namespace TerroritySmellatory
             bool was = GUI.enabled;
 
             // GROUND
-            Section("Ground");
+            Section(L("ts_panel_sec_ground"));
             int parts = shown.PartCount;
-            if (live == null) GUILayout.Label("This territory no longer exists on the server.", _hint);
-            else if (parts == 1) GUILayout.Label("Add ground to give it any shape: each part is a circle, square or rectangle, and together they are one territory with one set of rules.", _hint);
-            else GUILayout.Label($"{parts} parts, one territory: one set of rules, one banner, one outline.", _hint);
+            if (live == null) GUILayout.Label(L("ts_panel_ops_gone"), _hint);
+            else if (parts == 1) GUILayout.Label(L("ts_panel_ground_one_hint"), _hint);
+            else GUILayout.Label(L("ts_panel_ground_many_hint", parts.ToString(CultureInfo.InvariantCulture)), _hint);
 
             GUI.enabled = was && live != null;
             for (int i = 0; i < parts; i++) DrawPartRow(shown, i);
@@ -1300,52 +1498,52 @@ namespace TerroritySmellatory
             GUILayout.Space(GiltFrameTheme.S(4f));
             bool room = parts < maxParts;
             GUI.enabled = was && live != null && room && InfinityHammerBridge.Installed;
-            if (GUILayout.Button("Add ground with the hammer", _act)) _pending = () => StartAddGround(shown);
+            if (GUILayout.Button(L("ts_panel_add_ground"), _act, GUILayout.MinWidth(0f))) _pending = () => StartAddGround(shown);
 
             GUI.enabled = was && live != null;
-            HereRadius = Stepper("Radius", HereRadius, 5f, 5f, Mathf.Max(5f, TSConfig.MaxHalfExtent.Value), "0 m", null);
+            HereRadius = Stepper(L("ts_panel_lbl_radius"), HereRadius, 5f, 5f, Mathf.Max(5f, TSConfig.MaxHalfExtent.Value), "0 m", null);
             // The one circle button here follows the arming, as "Mark a circle here" does: while Move is armed for
             // one of these parts (the hammer out, the panel opened again), it moves that part to where you stand -
             // greyed once that part has changed, as it would move nothing; otherwise it adds a part. MinWidth 0
             // as there: the face can carry the name.
             bool moving = ReshapeId == shown.Id;
             GUI.enabled = was && live != null && (moving ? !ArmedPartChanged : room);
-            if (GUILayout.Button(moving ? $"Move {ArmedPartName()} to a circle here" : "Add a circle here", _act, GUILayout.MinWidth(0f)))
+            if (GUILayout.Button(moving ? L("ts_panel_circle_move", ArmedPartName()) : L("ts_panel_add_circle"), _act, GUILayout.MinWidth(0f)))
             {
                 int id = shown.Id;
                 _pending = moving ? (Action)PlaceCircleHere : () => AddCircleHere(id);
             }
             GUI.enabled = was;
             GUILayout.Label(room
-                ? "Add ground: every Territory tool placement becomes a new part, until you Cancel. Add a circle here adds one centred where you stand."
-                : $"It has the most parts a territory may have here ({maxParts}, the server's MaxParts).", _hint);
-            GUILayout.Label("Move picks up the hammer for that part. Split off makes a part a territory of its own, with these rules; Remove drops it. Both ask for a second click.", _hint);
+                ? L("ts_panel_ground_add_hint")
+                : L("ts_panel_ground_max_hint", maxParts.ToString(CultureInfo.InvariantCulture)), _hint);
+            GUILayout.Label(L("ts_panel_part_buttons_hint"), _hint);
 
             // COMBINE
-            Section("Combine");
+            Section(L("ts_panel_sec_combine"));
             GUILayout.Label(maxParts < 2
-                ? "Combining is off on this server (MaxParts is 1)."
-                : "Join into this: its ground becomes part of this territory, its owner and members join this one's members, and its own name and rules are dropped. Territories inside it keep their rules and move inside this one. Click twice.", _hint);
+                ? L("ts_panel_combine_off")
+                : L("ts_panel_combine_help"), _hint);
             if (live != null)
             {
                 List<Neighbour> near = NeighboursOf(live);
                 int count = Math.Min(near.Count, NeighboursShown);
-                if (near.Count == 0) GUILayout.Label("There is no other territory to join.", _hint);
+                if (near.Count == 0) GUILayout.Label(L("ts_panel_no_neighbours"), _hint);
                 for (int i = 0; i < count; i++) DrawNeighbour(live, near[i], maxParts);
                 if (near.Count > count)
-                    GUILayout.Label($"...and {near.Count - count} more, further away. The hammer tool below, or terr_combine, reaches any of them.", _hint);
+                    GUILayout.Label(L("ts_panel_more_neighbours", (near.Count - count).ToString(CultureInfo.InvariantCulture)), _hint);
             }
             GUILayout.Space(GiltFrameTheme.S(4f));
             GUI.enabled = was && InfinityHammerBridge.Installed && maxParts > 1;
-            if (GUILayout.Button("Hammer: combine two territories", _act)) _pending = StartCombineTool;
+            if (GUILayout.Button(L("ts_panel_hammer_combine"), _act, GUILayout.MinWidth(0f))) _pending = StartCombineTool;
             GUI.enabled = was;
-            GUILayout.Label($"Place it inside the territory to keep, then inside another within {Commands.CombineSeconds:0} s: that one joins it.", _hint);
+            GUILayout.Label(L("ts_panel_combine_place_hint", Commands.CombineSeconds.ToString("0", CultureInfo.InvariantCulture)), _hint);
 
             // THE OTHER TOOLS
-            Section("More hammer tools");
+            Section(L("ts_panel_sec_more_tools"));
             DrawToolButtons(withCombine: false);
-            GUILayout.Label("Remove asks you to place a second time on the same territory, so a stray click cannot delete one.", _hint);
-            if (!InfinityHammerBridge.Installed) GUILayout.Label("Infinity Hammer is not installed on this machine.", _hint);
+            GUILayout.Label(L("ts_panel_remove_hint"), _hint);
+            if (!InfinityHammerBridge.Installed) GUILayout.Label(L("ts_panel_ih_missing"), _hint);
         }
 
         /// <summary>"Part 2 - 20 x 60 m at (x, z)"  [Move] [Split off] [Remove], lit when it is the part the admin was found in.</summary>
@@ -1357,11 +1555,12 @@ namespace TerroritySmellatory
             bool was = GUI.enabled;
 
             GUILayout.BeginHorizontal(lit ? _rowLit : _rowPlain);
-            GUILayout.Label($"Part {i + 1} - {PanelMath.PartSummary(part)}", lit ? _partLit : _part, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+            GUILayout.Label(L("ts_panel_part_row", (i + 1).ToString(CultureInfo.InvariantCulture), PanelMath.PartSummary(part, TSLocalization.L)), lit ? _partLit : _part, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
             GUILayout.Space(Gap);
 
             GUI.enabled = was && InfinityHammerBridge.Installed;
-            if (GUILayout.Button("Move", _btn, GUILayout.Width(GiltFrameTheme.S(70f))))
+            string move = L("ts_panel_move");
+            if (GUILayout.Button(move, _btn, GUILayout.Width(BtnW(_btn, move, 70f))))
             {
                 Territory pick = t;
                 int index = i;
@@ -1375,14 +1574,14 @@ namespace TerroritySmellatory
             // and the server then refuses it rather than take whichever part has this number now.
             GUILayout.Space(Gap);
             GUI.enabled = was && several;
-            if (ConfirmButton($"split {t.Id} {i}", "Split off", "Click again", _btn, _btnOn, GUILayout.Width(RowButtonW)))
+            if (ConfirmButton($"split {t.Id} {i}", L("ts_panel_split_off"), L("ts_panel_click_again"), _btn, _btnOn, GUILayout.Width(ConfirmW(_btn, L("ts_panel_split_off"), L("ts_panel_click_again"), 100f))))
             {
                 int id = t.Id, index = i, seen = t.Revision;
                 _pending = () => TerritoryClient.Send(RequestOp.SplitPart, null, id, part: index, baseRevision: seen);
             }
 
             GUILayout.Space(Gap);
-            if (ConfirmButton($"remove {t.Id} {i}", "Remove", "Click again", _btn, _btnOn, GUILayout.Width(RowButtonW)))
+            if (ConfirmButton($"remove {t.Id} {i}", L("ts_panel_remove"), L("ts_panel_click_again"), _btn, _btnOn, GUILayout.Width(ConfirmW(_btn, L("ts_panel_remove"), L("ts_panel_click_again"), 100f))))
             {
                 int id = t.Id, index = i, seen = t.Revision;
                 _pending = () => TerritoryClient.Send(RequestOp.RemovePart, null, id, part: index, baseRevision: seen);
@@ -1403,12 +1602,13 @@ namespace TerroritySmellatory
             GUILayout.BeginHorizontal();
             Swatch(other.Color);
             GUILayout.Space(Gap);
-            GUILayout.Label(other.DisplayName, _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+            GUILayout.Label(other.NameFor(TSLocalization.L), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
             GUILayout.Space(Gap);
-            GUILayout.Label(PanelMath.Where(n.Gap), _key, GUILayout.Width(GiltFrameTheme.S(110f)));
+            string where = PanelMath.Where(n.Gap, TSLocalization.L);
+            GUILayout.Label(where, _key, GUILayout.Width(LblW(where, 110f)));
             GUILayout.Space(Gap);
             GUI.enabled = was && together <= maxParts && unrelated == null;
-            if (ConfirmButton($"join {live.Id} {other.Id}", "Join into this", "Click again", _btn, _btnOn, GUILayout.Width(GiltFrameTheme.S(130f))))
+            if (ConfirmButton($"join {live.Id} {other.Id}", L("ts_panel_join_into"), L("ts_panel_click_again"), _btn, _btnOn, GUILayout.Width(ConfirmW(_btn, L("ts_panel_join_into"), L("ts_panel_click_again"), 130f))))
             {
                 int into = live.Id, from = other.Id;
                 _pending = () => TerritoryClient.Send(RequestOp.Combine, null, into, from);
@@ -1416,10 +1616,9 @@ namespace TerroritySmellatory
             GUI.enabled = was;
             GUILayout.EndHorizontal();
 
-            string owner = string.IsNullOrEmpty(other.OwnerName) ? "no owner" : "owner " + other.OwnerName;
-            string line = $"#{other.Id} - {other.Ground.Describe()} - {owner} - {other.Members.Count} member(s)";
-            if (together > maxParts && maxParts > 1) line += $" - together {together} parts, over the limit of {maxParts}";
-            if (unrelated != null) line += " - " + unrelated;
+            string line = PanelMath.AllLine(other, null, DateTime.UtcNow.Ticks, TSConfig.CaptureLockMinutes.Value, TSLocalization.L);
+            if (together > maxParts && maxParts > 1) line += " - " + L("ts_panel_together", together.ToString(CultureInfo.InvariantCulture), maxParts.ToString(CultureInfo.InvariantCulture));
+            if (unrelated != null) line += " - " + TSLocalization.FromWire(unrelated);   // the server's own sentence, worded in this player's language
             GUILayout.Label(line, _hintCard);
             GUILayout.Space(GiltFrameTheme.S(4f));
         }
@@ -1430,18 +1629,16 @@ namespace TerroritySmellatory
             bool was = GUI.enabled;
             GUI.enabled = was && InfinityHammerBridge.Installed;
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Hammer: remove a territory", _act, GUILayout.Width(ToolW))) _pending = StartRemoveTool;
+            if (GUILayout.Button(L("ts_panel_hammer_remove"), _act, GUILayout.MinWidth(0f))) _pending = StartRemoveTool;
             GUILayout.Space(Gap);
-            if (GUILayout.Button("Hammer: edit a territory", _act, GUILayout.Width(ToolW))) _pending = StartEditTool;
-            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(L("ts_panel_hammer_edit"), _act, GUILayout.MinWidth(0f))) _pending = StartEditTool;
             GUILayout.EndHorizontal();
 
             if (withCombine)
             {
                 GUI.enabled = was && InfinityHammerBridge.Installed && TSConfig.MaxParts.Value > 1;
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Hammer: combine two territories", _act, GUILayout.Width(ToolW))) _pending = StartCombineTool;
-                GUILayout.FlexibleSpace();
+                if (GUILayout.Button(L("ts_panel_hammer_combine"), _act, GUILayout.MinWidth(0f))) _pending = StartCombineTool;
                 GUILayout.EndHorizontal();
             }
             GUI.enabled = was;
@@ -1498,7 +1695,7 @@ namespace TerroritySmellatory
             if (!InfinityHammerBridge.SelectPlace(out string why))
             {
                 Disarm();
-                Note(why);
+                Note(PanelMath.HammerWhy(why, TSLocalization.L));
                 return;
             }
             Close();
@@ -1508,7 +1705,7 @@ namespace TerroritySmellatory
         private static void StartNewTerritory()
         {
             Disarm();
-            StartHammer("Place the Territory tool to mark the territory");
+            StartHammer(L("ts_panel_msg_place_new"));
         }
 
         private static void StartMovePart(Territory t, int part)
@@ -1517,8 +1714,8 @@ namespace TerroritySmellatory
             if (part < 0 || part >= live.PartCount) return;
             ArmReshape(live, part);
             StartHammer(live.PartCount > 1
-                ? $"Place the Territory tool to move part {part + 1} of '{live.DisplayName}'"
-                : $"Place the Territory tool to move '{live.DisplayName}'");
+                ? L("ts_panel_msg_move_part", (part + 1).ToString(CultureInfo.InvariantCulture), live.NameFor(TSLocalization.L))
+                : L("ts_panel_msg_move", live.NameFor(TSLocalization.L)));
         }
 
         private static void StartAddGround(Territory t)
@@ -1526,40 +1723,40 @@ namespace TerroritySmellatory
             // Says "each", not "the": this arming outlasts a placement (SubmitPlacement), and the admin must know
             // to end it before the tool marks new territories again.
             ArmAddPart(t);
-            StartHammer($"Each Territory tool placement adds ground to '{t.DisplayName}' - Cancel on the Place tab when done");
+            StartHammer(L("ts_panel_msg_add_ground", t.NameFor(TSLocalization.L)));
         }
 
         private static void StartRemoveTool()
         {
             if (!InfinityHammerBridge.SelectRemove(out string why))
             {
-                Note(why);
+                Note(PanelMath.HammerWhy(why, TSLocalization.L));
                 return;
             }
             Close();
-            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, "Place inside a territory, twice, to remove it");
+            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, L("ts_panel_msg_remove"));
         }
 
         private static void StartEditTool()
         {
             if (!InfinityHammerBridge.SelectEdit(out string why))
             {
-                Note(why);
+                Note(PanelMath.HammerWhy(why, TSLocalization.L));
                 return;
             }
             Close();
-            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, "Place inside a territory to edit it");
+            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, L("ts_panel_msg_edit"));
         }
 
         private static void StartCombineTool()
         {
             if (!InfinityHammerBridge.SelectCombine(out string why))
             {
-                Note(why);
+                Note(PanelMath.HammerWhy(why, TSLocalization.L));
                 return;
             }
             Close();
-            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, "Place inside the territory to keep, then inside the one to join into it");
+            MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, L("ts_panel_msg_combine"));
         }
 
         /// <summary>The 'Territory edit' hammer tool's landing: the panel, open on that territory's rules.</summary>
@@ -1575,14 +1772,33 @@ namespace TerroritySmellatory
         // SHARED
         // ─────────────────────────────────────────────────────────────
 
+        private static string _wireFrom, _wireShown;
+        private static int _wireWords = -1;
+
+        /// <summary>The server's English answer in this player's language, made once per answer and language (the status line asks every frame).</summary>
+        private static string WireAnswer(string english)
+        {
+            if (english != _wireFrom || _wireWords != TSLocalization.Generation)
+            {
+                _wireFrom = english;
+                _wireWords = TSLocalization.Generation;
+                _wireShown = TSLocalization.FromWire(english);
+            }
+            return _wireShown;
+        }
+
         private static void DrawStatus()
         {
             float now = Time.realtimeSinceStartup;
             string text = null;
             if (now - _localNoteAt < 12f) text = _localNote;
-            else if (now - TerritoryClient.LastResultAt < 20f) text = (TerritoryClient.LastResultOk ? "" : "Refused: ") + TerritoryClient.LastResult;
+            else if (now - TerritoryClient.LastResultAt < 20f)
+            {
+                // The server answers in English; this game words the answer in its player's language (Net/WireText.cs, TSLocalization.FromWire).
+                string answer = WireAnswer(TerritoryClient.LastResult);
+                text = TerritoryClient.LastResultOk ? answer : L("ts_panel_refused", answer);
+            }
 
-            GUILayout.Space(GiltFrameTheme.S(4f));
             GUILayout.Label(text ?? " ", _status);
         }
 
@@ -1614,17 +1830,26 @@ namespace TerroritySmellatory
         }
 
         /// <summary>[ON/off] Label, with its hint beneath the label - and, on a territory with a parent, the marks column at the right.</summary>
-        private static void Flag(Territory t, TerritoryFlags flag, string label, string hint)
+        /// <param name="lockedWhy">
+        /// 0.7.0: a rule an outpost can never carry. Not null, the row is greyed and reads "off", the marks cell is greyed, and the hint line says why
+        /// instead of what the rule does: the same controls whatever the territory is (LAYOUT DISCIPLINE), only their state and words change.
+        /// </param>
+        private static void Flag(Territory t, TerritoryFlags flag, string label, string hint, string lockedWhy = null)
         {
             Mark mark = Mark.Of(t, flag);
-            bool on = t.Has(flag);
+            bool locked = lockedWhy != null;
+            bool on = !locked && t.Has(flag);
+            bool was = GUI.enabled;
+            GUI.enabled = was && !locked;
             GUILayout.BeginHorizontal();
-            if (RuleButton(on, mark)) ToggleRule(t, flag);   // PanelMath.ToggleRule: own, switch, and the rules that need it cleaned
+            if (RuleButton(on, locked ? default : mark)) ToggleRule(t, flag);   // PanelMath.ToggleRule: own, switch, and the rules that need it cleaned
             GUILayout.Space(Gap);
             RowLabel(label, mark);
-            MarkCell(mark);
+            MarkCell(mark, locked: locked);
             GUILayout.EndHorizontal();
-            if (hint != null) GUILayout.Label(hint, _hintFlag);
+            string shown = locked ? lockedWhy : hint;
+            if (shown != null) GUILayout.Label(shown, _hintFlag);
+            GUI.enabled = was;
         }
 
         /// <summary>
@@ -1635,32 +1860,37 @@ namespace TerroritySmellatory
         /// false (LAYOUT DISCIPLINE): the set of controls is the same whatever the flags say. Cleared by the rule at
         /// the click, not left for the server, so a greyed row always reads "off".
         /// </summary>
-        private static void SubFlag(Territory t, TerritoryFlags flag, bool applies, int depth, string label, string hint)
+        private static void SubFlag(Territory t, TerritoryFlags flag, bool applies, int depth, string label, string hint, string lockedWhy = null)
         {
             Mark mark = Mark.Of(t, flag);
+            bool locked = lockedWhy != null;   // 0.7.0: see Flag
             bool was = GUI.enabled;
-            GUI.enabled = was && applies;
-            bool on = applies && t.Has(flag);
+            GUI.enabled = was && applies && !locked;
+            bool on = applies && !locked && t.Has(flag);
             GUILayout.BeginHorizontal();
             GUILayout.Space(depth * (FlagW + Gap));
-            if (RuleButton(on, mark)) ToggleRule(t, flag);
+            if (RuleButton(on, locked ? default : mark)) ToggleRule(t, flag);
             GUILayout.Space(Gap);
             RowLabel(label, mark);
-            MarkCell(mark);
+            MarkCell(mark, locked: locked);
             GUILayout.EndHorizontal();
-            GUILayout.Label(hint, depth == 1 ? _hintSub : _hintSubSub);
+            GUILayout.Label(locked ? lockedWhy : hint, depth == 1 ? _hintSub : _hintSubSub);
             GUI.enabled = was;
         }
 
-        private static void PvPButton(Territory t, PvPRule rule, string label, Mark mark, float width)
+        private static void PvPButton(Territory t, PvPRule rule, string label, Mark mark, float width, bool locked)
         {
             // None is lit while the rule follows a parent that is not known yet: any lit one would be a value nobody has.
-            bool lit = t.PvP == rule && !mark.Unknown;
+            // 0.7.0: on an outpost the row is locked on Forced on - lit, and all three greyed - whatever the copy says.
+            bool lit = locked ? rule == PvPRule.ForcedOn : t.PvP == rule && !mark.Unknown;
+            bool was = GUI.enabled;
+            GUI.enabled = was && !locked;
             if (GUILayout.Button(label, lit ? _btnOnTight : _btnTight, GUILayout.Width(width)))
             {
                 Touch(mark);
                 t.PvP = rule;
             }
+            GUI.enabled = was;
         }
 
         /// <summary>
@@ -1671,23 +1901,27 @@ namespace TerroritySmellatory
         private static void DrawPvP(Territory t)
         {
             Mark mark = Mark.Of(t, TerritoryFollow.PvP);
+            bool locked = t.IsCapturable;   // 0.7.0: an outpost is always a war zone
             float room = _contentW - (LabelW + 3f * Gap + (mark.Shown ? Gap + MarkW : 0f));
             float[] w = PanelMath.FitWidths(room, GiltFrameTheme.S(130f), _pvpMins);
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label("PvP", _text, GUILayout.Width(LabelW));
+            GUILayout.Label(L("ts_panel_lbl_pvp"), _text, GUILayout.Width(LabelW));
             GUILayout.Space(Gap);
-            PvPButton(t, PvPRule.Unchanged, PvPChoose, mark, w[0]);
+            PvPButton(t, PvPRule.Unchanged, PvPChoose, mark, w[0], locked);
             GUILayout.Space(Gap);
-            PvPButton(t, PvPRule.ForcedOff, PvPOff, mark, w[1]);
+            PvPButton(t, PvPRule.ForcedOff, PvPOff, mark, w[1], locked);
             GUILayout.Space(Gap);
-            PvPButton(t, PvPRule.ForcedOn, PvPOn, mark, w[2]);
+            PvPButton(t, PvPRule.ForcedOn, PvPOn, mark, w[2], locked);
             GUILayout.FlexibleSpace();
-            MarkCell(mark);
+            MarkCell(mark, locked: locked);
             GUILayout.EndHorizontal();
         }
 
-        private const string PvPChoose = "Players choose", PvPOff = "Forced off", PvPOn = "Forced on";
+        // The three faces of the PvP row (and of the world's): words, so they follow the language like every other.
+        private static string PvPChoose => L("ts_panel_pvp_choose");
+        private static string PvPOff => L("ts_panel_pvp_off");
+        private static string PvPOn => L("ts_panel_pvp_on");
 
         /// <summary>
         /// Label [-] value [+]. The label fills the label column, so every stepper's buttons line up with the
@@ -1700,14 +1934,14 @@ namespace TerroritySmellatory
             if (indent) GUILayout.Space(lead);
             GUILayout.Label(label, _text, GUILayout.Width(LabelW - lead));
             GUILayout.Space(Gap);
-            if (GUILayout.Button("-", _btn, GUILayout.Width(NudgeW)))
+            if (GUILayout.Button(new GUIContent("-", L("ts_panel_stepper_less")), _btn, GUILayout.Width(NudgeW)))
             {
                 Touch(mark);
                 value -= step;
             }
             // A number that follows a parent nobody knows yet is not shown: it would be a guess.
-            GUILayout.Label(mark.Unknown ? PanelMath.MarkFollows : value.ToString(format, CultureInfo.InvariantCulture), _number, GUILayout.Width(ValueW));
-            if (GUILayout.Button("+", _btn, GUILayout.Width(NudgeW)))
+            GUILayout.Label(mark.Unknown ? MarkFollowsWord : value.ToString(format, CultureInfo.InvariantCulture), _number, GUILayout.Width(ValueW));
+            if (GUILayout.Button(new GUIContent("+", L("ts_panel_stepper_more")), _btn, GUILayout.Width(NudgeW)))
             {
                 Touch(mark);
                 value += step;
@@ -1731,7 +1965,7 @@ namespace TerroritySmellatory
             // MinWidth 0: a text field's least width is its text's, so 160 typed characters would push the row past the panel -
             // and the marks column off its edge. It takes whatever room there is and scrolls its text inside.
             string text = GUILayout.TextField(shown, Territory.MaxMessageLength, _field, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
-            if (mark.Unknown && text.Length == 0) GUI.Label(GUILayoutUtility.GetLastRect(), "follows the territory it is marked in", _fieldHint);
+            if (mark.Unknown && text.Length == 0) GUI.Label(GUILayoutUtility.GetLastRect(), L("ts_panel_follows_field"), _fieldHint);
             bool edited = text != shown;
             if (edited) Touch(mark);
             MarkCell(mark);
@@ -1809,22 +2043,23 @@ namespace TerroritySmellatory
         /// a mark flips. "own" is the click that follows again; a row greyed because the rule it needs is off still offers it.
         /// </summary>
         /// <param name="confirmKey">When set, following again is click-twice under this key (a list of people is too much to drop by mistake).</param>
-        private static void MarkCell(Mark m, string confirmKey = null)
+        /// <param name="locked">0.7.0: the setting is one an outpost cannot have a say in (its PvP, the rules it can never carry): the cell is greyed, and never clicked.</param>
+        private static void MarkCell(Mark m, string confirmKey = null, bool locked = false)
         {
             if (!m.Shown) return;
             GUILayout.Space(Gap);
             bool was = GUI.enabled;
-            GUI.enabled = true;
+            GUI.enabled = !locked;
             if (m.Follows)
             {
-                GUILayout.Button(PanelMath.MarkFollows, _markFollows, GUILayout.Width(MarkW));
+                GUILayout.Button(new GUIContent(MarkFollowsWord, L("ts_panel_mark_follows_tip")), _markFollows, GUILayout.Width(MarkW));
             }
             else
             {
-                GUI.enabled = CanPull(m.T);
+                GUI.enabled = !locked && CanPull(m.T);
                 bool clicked = confirmKey == null
-                    ? GUILayout.Button(PanelMath.MarkOwn, _markOwn, GUILayout.Width(MarkW))
-                    : ConfirmButton(confirmKey, PanelMath.MarkOwn, "sure?", _markOwn, _markOwn, GUILayout.Width(MarkW));
+                    ? GUILayout.Button(new GUIContent(MarkOwnWord, L("ts_panel_mark_own_tip")), _markOwn, GUILayout.Width(MarkW))
+                    : ConfirmButton(confirmKey, MarkOwnWord, L("ts_panel_sure"), _markOwn, _markOwn, GUILayout.Width(MarkW));
                 if (clicked)
                 {
                     Mark pull = m;
@@ -1847,8 +2082,8 @@ namespace TerroritySmellatory
         /// <summary>The ON / off button of a rule row; "follows" while the rule follows a parent nobody knows yet, so it never shows a value that may be wrong.</summary>
         private static bool RuleButton(bool on, Mark mark)
         {
-            if (mark.Unknown) return GUILayout.Button(PanelMath.MarkFollows, _btnTight, GUILayout.Width(FlagW));
-            return GUILayout.Button(on ? "ON" : "off", on ? _btnOn : _btn, GUILayout.Width(FlagW));
+            if (mark.Unknown) return GUILayout.Button(MarkFollowsWord, _btnTight, GUILayout.Width(FlagW));
+            return GUILayout.Button(on ? L("ts_panel_on") : L("ts_panel_off"), on ? _btnOn : _btn, GUILayout.Width(FlagW));
         }
 
         /// <summary>The colour row: eight chips that share what is left after the label and the marks column.</summary>
@@ -1859,7 +2094,7 @@ namespace TerroritySmellatory
             float chip = PanelMath.FitWidths(room, GiltFrameTheme.S(34f), _chipMins)[0];
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Colour", _text, GUILayout.Width(LabelW));
+            GUILayout.Label(L("ts_panel_lbl_colour"), _text, GUILayout.Width(LabelW));
             for (int i = 0; i < Palette.Length; i++)
             {
                 Color32 c = Palette[i];
@@ -1892,7 +2127,7 @@ namespace TerroritySmellatory
             if (NewDraft.ParentId > 0 && TerritoryIndex.Find(NewDraft.ParentId) == null)
             {
                 PutInside(NewDraft, Territory.AutoParent);
-                Note("The territory it was to be marked inside has gone: it is Automatic again.");
+                Note(L("ts_panel_note_parent_gone"));
             }
             if (NewDraft.ParentId > 0) Resync(NewDraft);
 
@@ -1919,7 +2154,6 @@ namespace TerroritySmellatory
         private static void TogglePicker()
         {
             _pickerOpen = !_pickerOpen;
-            _pickScroll = Vector2.zero;
             _pickNote = "";
             // Controls come and go below the Inside row, and a text field's focus is its control id.
             GUIUtility.keyboardControl = 0;
@@ -1930,12 +2164,14 @@ namespace TerroritySmellatory
             Territory t = Target;
             Territory source = PullSource(t);
             if (source != null) Inheritance.PullAll(t, source);
+            // 0.7.0: PullAll marks everything followed, the PvP and the two rules an outpost can never have included; the server strips those marks
+            // and forces PvP on, and the copy says the same before it is saved.
+            if (t.IsCapturable) PanelMath.MakeOutpost(t);
         }
 
         // -- the Inside row and its picker --
 
         private static bool _pickerOpen;
-        private static Vector2 _pickScroll;
         private static string _pickNote = "";
         private static List<PanelMath.PickRow> _pickRows;
         private static int _pickRowsFor = -1, _pickRowsRevision = -1;
@@ -1966,11 +2202,11 @@ namespace TerroritySmellatory
         {
             GUILayout.Space(GiltFrameTheme.S(6f));
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Inside", _text, GUILayout.Width(LabelW));
+            GUILayout.Label(L("ts_panel_lbl_inside"), _text, GUILayout.Width(LabelW));
             GUILayout.Space(Gap);
-            GUILayout.Label(PanelMath.ParentLine(t, ParentRecord(t)), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+            GUILayout.Label(PanelMath.ParentLine(t, ParentRecord(t), TSLocalization.L), _head, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
             GUILayout.Space(Gap);
-            if (GUILayout.Button(_pickerOpen ? "Close" : "Change", _btn, GUILayout.Width(ChangeW)))
+            if (GUILayout.Button(new GUIContent(_pickerOpen ? L("ts_panel_close") : L("ts_panel_change"), L("ts_panel_inside_tip")), _btn, GUILayout.Width(ChangeW)))
                 _pending = TogglePicker;
             GUILayout.EndHorizontal();
 
@@ -1979,25 +2215,26 @@ namespace TerroritySmellatory
         }
 
         /// <summary>
-        /// A short scrolling list of every territory in tree order, a step in per level, the current choice lit. The ones the
+        /// The list of every territory in tree order, a step in per level, the current choice lit. The ones the
         /// server would refuse as this territory's parent (itself, its own sub-territories, too deep) are greyed with the
         /// reason on the row and in full under the list when clicked - never left out. Opens and closes from _pending.
+        /// It has no scroll view of its own (menus schema v2, rule 5 and checklist step 4): it is part of the body, which scrolls, so two
+        /// scroll views never fight over the wheel.
         /// </summary>
         private static void DrawPicker(Territory t)
         {
             bool draft = _editing == null;
             List<PanelMath.PickRow> rows = PickerRows(draft ? 0 : t.Id);
 
-            _pickScroll = GUILayout.BeginScrollView(_pickScroll, GUILayout.Height(PickerH));
-            if (draft) PickerEntry("Automatic: inside whatever it is marked in", 0, t.ParentId < 0, null, Territory.AutoParent);
-            PickerEntry("Nothing (top level)", 0, t.ParentId == 0, null, 0);
+            if (draft) PickerEntry(L("ts_panel_parent_auto"), 0, t.ParentId < 0, null, Territory.AutoParent);
+            PickerEntry(L("ts_panel_parent_none"), 0, t.ParentId == 0, null, 0);
             for (int i = 0; i < rows.Count; i++)
             {
                 PanelMath.PickRow row = rows[i];
-                string face = $"{row.Territory.DisplayName} (#{row.Territory.Id})" + (row.Tag != null ? " - " + row.Tag : "");
+                string face = L("ts_panel_parent_named", row.Territory.NameFor(TSLocalization.L), row.Territory.Id.ToString(CultureInfo.InvariantCulture))
+                    + (row.Tag != null ? " - " + PanelMath.TagWord(row.Tag, TSLocalization.L) : "");
                 PickerEntry(face, row.Depth, t.ParentId == row.Territory.Id, row.Refusal, row.Territory.Id);
             }
-            GUILayout.EndScrollView();
             GUILayout.Label(string.IsNullOrEmpty(_pickNote) ? " " : _pickNote, _hint);
         }
 
@@ -2009,7 +2246,8 @@ namespace TerroritySmellatory
             {
                 if (refusal != null)
                 {
-                    string why = refusal;
+                    // The server's own sentence (Core/Inheritance.cs), worded in this player's language.
+                    string why = TSLocalization.FromWire(refusal);
                     _pending = () => _pickNote = why;
                 }
                 else
@@ -2028,14 +2266,14 @@ namespace TerroritySmellatory
         private static void DrawFollowAll(Territory t)
         {
             Territory parent = ParentRecord(t);
-            string name = PanelMath.ParentName(t, parent);
+            string name = PanelMath.ParentName(t, parent, TSLocalization.L);
             bool was = GUI.enabled;
             GUI.enabled = was && CanPull(t) && !PanelMath.AllFollow(t);
-            if (ConfirmButton("follow all", $"Follow all of {name}", "Click again to follow everything", _act, _actMain, GUILayout.MinWidth(0f)))
+            if (ConfirmButton("follow all", L("ts_panel_follow_all", name), L("ts_panel_follow_all_armed"), _act, _actMain, GUILayout.MinWidth(0f)))
                 _pending = FollowAll;
             GUI.enabled = was;
 
-            GUILayout.Label(PanelMath.MarksHint(t, parent), _hint);
+            GUILayout.Label(PanelMath.MarksHint(t, parent, TSLocalization.L), _hint);
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -2080,12 +2318,19 @@ namespace TerroritySmellatory
         // the Inside picker's rows, and the empty-field caption of a followed text.
         private static GUIStyle _btnTight, _btnOnTight, _markFollows, _markOwn, _pick, _pickOn, _pickDim, _fieldHint;
         private static float[] _pvpMins, _chipMins;
+        private static int _stylesWords = -1;
 
         private static float Gap => GiltFrameTheme.S(8f);
-        private static float LabelW => GiltFrameTheme.S(160f);
-        private static float FlagW => GiltFrameTheme.S(64f);
+        /// <summary>
+        /// The label column: wide enough for the longest row label in the player's language (measured when the styles are made, and again when the
+        /// language changes), never narrower than it always was. The five Sanctuary numbers start a step in, so their labels count a step more.
+        /// </summary>
+        private static float LabelW { get; set; }
+
+        /// <summary>The ON / off button: wide enough for both faces in the player's language, never narrower than it always was.</summary>
+        private static float FlagW { get; set; }
         private static float NudgeW => GiltFrameTheme.S(34f);
-        private static float ValueW => GiltFrameTheme.S(80f);
+        private static float ValueW { get; set; }
         private static float SwatchW => GiltFrameTheme.S(14f);
 
         /// <summary>The Inside row's button: its two faces, "Change" and "Close", and no more, so the row's text has the room.</summary>
@@ -2094,9 +2339,6 @@ namespace TerroritySmellatory
         /// <summary>One step of indentation per level in the All tab's tree and the Inside picker.</summary>
         private static float IndentW => GiltFrameTheme.S(16f);
 
-        /// <summary>The Inside picker's height: about six rows, then it scrolls.</summary>
-        private static float PickerH => GiltFrameTheme.S(190f);
-
         /// <summary>
         /// The marks column: ONE width in every row, wide enough for "follows" in the dim font and for the "own" button (with
         /// its click-twice "sure?"), measured with the styles when they are made, so a larger or smaller text scale keeps
@@ -2104,11 +2346,30 @@ namespace TerroritySmellatory
         /// </summary>
         private static float MarkW { get; set; }
 
-        /// <summary>A row's own small button: wide enough for "Click again" in the button font.</summary>
-        private static float RowButtonW => GiltFrameTheme.S(100f);
+        private static string MarkFollowsWord => PanelMath.MarkFollows(TSLocalization.L);
+        private static string MarkOwnWord => PanelMath.MarkOwn(TSLocalization.L);
 
-        /// <summary>A hammer tool button: the longest label, "Hammer: combine two territories", with room to spare; two fit a row.</summary>
-        private static float ToolW => GiltFrameTheme.S(250f);
+        // WIDTHS THAT FOLLOW THE WORDS (menus schema v2, rule 13). A button, label or column whose face a player's language can make longer is as wide as its
+        // face needs - measured with its own style, as FaceW does - and never narrower than the English design number: a number that only fits English
+        // would clip German or Russian. Measured faces are remembered per style until the styles are made again, so a frame costs a lookup.
+        private static readonly Dictionary<GUIStyle, Dictionary<string, float>> _faceWidths = new Dictionary<GUIStyle, Dictionary<string, float>>();
+
+        private static float Measured(GUIStyle style, string face)
+        {
+            if (!_faceWidths.TryGetValue(style, out Dictionary<string, float> known)) _faceWidths[style] = known = new Dictionary<string, float>();
+            if (!known.TryGetValue(face, out float width)) known[face] = width = FaceW(style, face);
+            return width;
+        }
+
+        /// <summary>A button's width: its face and the style's padding, or <paramref name="design"/> (scaled) when that is more.</summary>
+        private static float BtnW(GUIStyle style, string face, float design) => Mathf.Max(GiltFrameTheme.S(design), Measured(style, face));
+
+        /// <summary>A click-twice button's width: the wider of its two faces, so it keeps its size when it is armed.</summary>
+        private static float ConfirmW(GUIStyle style, string face, string armedFace, float design) =>
+            Mathf.Max(GiltFrameTheme.S(design), Mathf.Max(Measured(style, face), Measured(style, armedFace)));
+
+        /// <summary>A label's width in a fixed column: its text in the label style, or <paramref name="design"/> (scaled) when that is more.</summary>
+        private static float LblW(string face, float design) => Mathf.Max(GiltFrameTheme.S(design), Measured(_text, face));
 
         /// <summary>One line of controls: the tallest of a button, a field and a label.</summary>
         private static float RowH { get; set; }
@@ -2118,8 +2379,10 @@ namespace TerroritySmellatory
 
         private static void EnsureStyles()
         {
-            if (_btn != null && ReferenceEquals(_themeButton, GiltFrameTheme.Button)) return;
+            if (_btn != null && ReferenceEquals(_themeButton, GiltFrameTheme.Button) && _stylesWords == TSLocalization.Generation) return;
             _themeButton = GiltFrameTheme.Button;
+            _stylesWords = TSLocalization.Generation;
+            _faceWidths.Clear();
 
             var sample = new GUIContent("Ag");
             RowH = Mathf.Ceil(Mathf.Max(GiltFrameTheme.Button.CalcHeight(sample, 200f),
@@ -2163,10 +2426,6 @@ namespace TerroritySmellatory
             _item = Wrapped(GiltFrameTheme.Value, SwatchW + Gap);
             _status = Wrapped(GiltFrameTheme.Key, 0f);
             _hint = Wrapped(GiltFrameTheme.Note, 0f);
-            _hintFlag = Wrapped(GiltFrameTheme.Note, FlagW + Gap);
-            // A flag under a flag (SubFlag): its hint starts under its own label, one step in per level.
-            _hintSub = Wrapped(GiltFrameTheme.Note, 2f * (FlagW + Gap));
-            _hintSubSub = Wrapped(GiltFrameTheme.Note, 3f * (FlagW + Gap));
             _hintCard = Wrapped(GiltFrameTheme.Note, SwatchW + Gap);
 
             // 0.4.0. A button face that must fit a width it is given keeps its padding small: the theme's 12 px a side leaves
@@ -2211,12 +2470,29 @@ namespace TerroritySmellatory
             _fieldHint.wordWrap = false;
             _fieldHint.padding = new RectOffset(GiltFrameTheme.Field.padding.left, 0, 0, 0);
 
-            MarkW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(52f), 2f + Mathf.Max(FaceW(_markFollows, PanelMath.MarkFollows),
-                Mathf.Max(FaceW(_markOwn, PanelMath.MarkOwn), FaceW(_markOwn, "sure?")))));
-            ChangeW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(64f), 2f + Mathf.Max(FaceW(_btn, "Change"), FaceW(_btn, "Close"))));
+            MarkW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(52f), 2f + Mathf.Max(FaceW(_markFollows, MarkFollowsWord),
+                Mathf.Max(FaceW(_markOwn, MarkOwnWord), FaceW(_markOwn, L("ts_panel_sure"))))));
+            ChangeW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(64f), 2f + Mathf.Max(FaceW(_btn, L("ts_panel_change")), FaceW(_btn, L("ts_panel_close")))));
+            FlagW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(64f), 2f + Mathf.Max(FaceW(_btn, L("ts_panel_on")), Mathf.Max(FaceW(_btn, L("ts_panel_off")), FaceW(_btnTight, MarkFollowsWord)))));
+            ValueW = Mathf.Ceil(Mathf.Max(GiltFrameTheme.S(80f), 2f + FaceW(_number, MarkFollowsWord)));
             _pvpMins = new[] { FaceW(_btnTight, PvPChoose), FaceW(_btnTight, PvPOff), FaceW(_btnTight, PvPOn) };
             _chipMins = new float[Palette.Length];
             for (int i = 0; i < _chipMins.Length; i++) _chipMins[i] = GiltFrameTheme.S(14f);
+
+            // A hint under a flag starts under the flag's own label, so it needs the width of the ON / off button, which is only known now (the
+            // faces are the player's language's). A flag under a flag (SubFlag): one step in per level.
+            _hintFlag = Wrapped(GiltFrameTheme.Note, FlagW + Gap);
+            _hintSub = Wrapped(GiltFrameTheme.Note, 2f * (FlagW + Gap));
+            _hintSubSub = Wrapped(GiltFrameTheme.Note, 3f * (FlagW + Gap));
+
+            // The label column: the widest row label in the player's language, never under the English design width. The five Sanctuary numbers
+            // start a step in, so each of their labels counts a step more. Capped, so a very long word is clipped rather than eats the row.
+            float widest = GiltFrameTheme.S(160f);
+            foreach (string key in new[] { "ts_panel_lbl_priority", "ts_panel_lbl_pvp", "ts_panel_world_pvp", "ts_panel_lbl_colour", "ts_panel_lbl_inside", "ts_panel_holder_label", "ts_panel_lbl_radius" })
+                widest = Mathf.Max(widest, FaceW(_text, L(key)));
+            foreach (string key in new[] { "ts_panel_lbl_health", "ts_panel_lbl_stamina", "ts_panel_lbl_eitr", "ts_panel_lbl_carry", "ts_panel_lbl_armour" })
+                widest = Mathf.Max(widest, FaceW(_text, L(key)) + FlagW + Gap);
+            LabelW = Mathf.Ceil(Mathf.Min(widest, GiltFrameTheme.S(300f)));
         }
 
         /// <summary>How wide a face needs its button to be: the text and the style's padding.</summary>
@@ -2252,21 +2528,79 @@ namespace TerroritySmellatory
     }
 
     /// <summary>
-    /// Makes the panel count as an open shop, so vanilla's own eight StoreGui.IsVisible checks stop movement,
-    /// mouse look, attacks and the Esc menu, and free the cursor. Njord's Harbourmaster trick.
+    /// Menus schema v2, rule 8 option (a) (Let It Grow 0.4.1's GuiInputPatches, as Sailwright and Fatty carry it): the panel is not a shop, so it no
+    /// longer pretends to be StoreGui (0.7.0 and before answered StoreGui.IsVisible with true, and kept the answer one frame past the close). While
+    /// it is open the cursor is free and shown, the player neither moves, looks, swings nor uses the hotbar, and the mouse wheel does not zoom the
+    /// camera. Rule 8b: Esc closes the panel and only the panel.
     /// </summary>
-    /// <remarks>
-    /// Still "visible" for one frame after closing, as vanilla's own StoreGui is (IsVisible is
-    /// m_hiddenFrames &lt;= 1): Esc closes the panel from Plugin.Update, and Menu.Update - which runs in the
-    /// same frame, in no guaranteed order - would otherwise see nothing open and pop the pause menu on the
-    /// very key press that closed the panel.
-    /// </remarks>
-    [HarmonyPatch(typeof(StoreGui), nameof(StoreGui.IsVisible))]
-    internal static class StoreGuiIsVisiblePatch
+    internal static class InputGate
     {
-        private static void Postfix(ref bool __result)
+        /// <summary>The frame Esc closed the panel on: the pause menu must not open on that same key press.</summary>
+        internal static int ClosedByEscFrame = -1;
+
+        /// <summary>
+        /// Also called from OnGUI, which runs after every Update and LateUpdate writer in the frame, so it wins against another mod's per-frame relock.
+        /// Writes only on change: a no-op cursor write is still an engine call a streaming layer may react to.
+        /// </summary>
+        internal static void EnforceFreeCursor()
         {
-            if (TerritoryPanel.IsOpen || Time.frameCount - TerritoryPanel.ClosedFrame <= 1) __result = true;
+            if (!TerritoryPanel.IsOpen) return;
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+        }
+
+        // Vanilla relocks the cursor every frame unless one of ITS OWN windows is up. Skipping its body while the panel is open, instead of locking and
+        // then unlocking after it, avoids a per-frame flip that remote-play hosts latch onto (Let It Grow 0.0.10).
+        [HarmonyPatch(typeof(GameCamera), nameof(GameCamera.UpdateMouseCapture))]
+        internal static class GameCamera_UpdateMouseCapture_Patch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix()
+            {
+                if (!TerritoryPanel.IsOpen) return true;
+                EnforceFreeCursor();
+                return false;
+            }
+
+            [HarmonyPostfix]
+            private static void Postfix() => EnforceFreeCursor();
+        }
+
+        // Player.TakeInput gates attacks, the hotbar, interaction AND the camera look; PlayerController's gates movement.
+        [HarmonyPatch(typeof(Player), "TakeInput")]
+        internal static class Player_TakeInput_Patch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(ref bool __result) => __result &= !TerritoryPanel.IsOpen;
+        }
+
+        [HarmonyPatch(typeof(PlayerController), "TakeInput")]
+        internal static class PlayerController_TakeInput_Patch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(ref bool __result) => __result &= !TerritoryPanel.IsOpen;
+        }
+
+        // GameCamera.UpdateCamera reads the wheel for zoom without asking TakeInput, so scrolling the panel would also zoom the camera. The wheel
+        // reads 0 to the game while the panel is open; IMGUI scroll views read Event.ScrollWheel, not ZInput, so they still scroll. Patched on the
+        // private Internal_ method, not the public one-line wrapper, which is small enough for the JIT to inline past a patch.
+        [HarmonyPatch(typeof(ZInput), "Internal_GetMouseScrollWheel")]
+        internal static class ZInput_MouseScrollWheel_Patch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(ref float __result)
+            {
+                if (TerritoryPanel.IsOpen) __result = 0f;
+            }
+        }
+
+        // Rule 8b. Menu.Update reads the same Esc that closes the panel (decompile 1.0.32 Menu.cs:388-391) and, with the StoreGui answer gone, would open
+        // the pause menu on that press, whichever Update runs first. Refused while the panel is open and on the frame Esc closed it.
+        [HarmonyPatch(typeof(Menu), nameof(Menu.Show))]
+        internal static class Menu_Show_Patch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix() => !TerritoryPanel.IsOpen && Time.frameCount != ClosedByEscFrame;
         }
     }
 }

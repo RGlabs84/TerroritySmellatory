@@ -166,8 +166,13 @@ namespace TerroritySmellatory
             LastResultOk = ok;
             LastResultAt = Time.realtimeSinceStartup;
 
+            // The console and the log keep the English the server sent (Print); the player's screen gets the same sentence in their own language
+            // (9L: the server's answers travel as English templates, Net/WireText.cs; one that matches none is shown as sent). A '$' is dropped from
+            // what is shown: MessageHud.ShowMessage runs the whole text through the game's Localize, and a sentence can carry a name an admin typed
+            // ("There is no player or guild called '$KEY_Use'").
             Print((ok ? "" : "Refused: ") + LastResult);
-            MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft, "Territory: " + LastResult);
+            MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft,
+                TSLocalization.L("ts_rule_territory_reply", TSLocalization.FromWire(LastResult).Replace("$", "")));
 
             try { ResultReceived?.Invoke(ok, LastResult, territoryId); }
             catch (Exception ex) { Plugin.Log.LogError($"A territory result listener threw (non-fatal): {ex}"); }
@@ -176,6 +181,10 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
         // SENDING (admins only)
         // ─────────────────────────────────────────────────────────────
+
+        // THE CONSOLE STAYS ENGLISH (9L trap 6): why, below, and everything Print says go to the F5 console and the log, where the terr_* commands
+        // answer, so a command's output reads the same on every machine and in every bug report. Only what is shown on the screen (Deliver) is worded
+        // in the player's language.
 
         /// <summary>
         /// May this player send requests at all? The server's own verdict on this player, when it has given

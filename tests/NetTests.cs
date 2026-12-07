@@ -21,7 +21,7 @@ namespace TerroritySmellatory.Tests
             Run("file v2: a broken part is refused, naming the territory and the part", FilePartsErrors);
             Run("file v3: a file written by 0.1.1 loads unchanged, and saves back identical but for its version", FileFromV011);
             Run("file v3: a file 0.2.x wrote loads writable and saves back identical but for its version", FileFromV020);
-            Run("file v3: a file a newer build wrote (version 8) still reads, and says so - the store enforces it and never saves over it", FileFromNewerBuild);
+            Run("file v3: a file a newer build wrote (version 9) still reads, and says so - the store enforces it and never saves over it", FileFromNewerBuild);
             Run("self-check: the shipping round-trip check passes with parts and barrier flags, and fails when one is lost", FileSelfCheck);
             Run("barrier flags: one that needs another is cleared without it - every combination, and the draft's start", NetBarrierRules);
             Run("barrier flags: the panel card and terr_list name the barrier", NetBarrierLines);
@@ -59,7 +59,7 @@ namespace TerroritySmellatory.Tests
             Check(NetSameParts(a, back.Territories[0]), "every extra part exactly, in order");
             Check(back.Territories[0].PartCount == 5 && back.Territories[1].PartCount == 1, "part counts");
 
-            Check(json.Contains("\"version\": 7"), "written as file version 7");
+            Check(json.Contains("\"version\": 8"), "written as file version 8");
             Check(NetCount(json, "\"parts\"") == 1, "only the compound territory has a \"parts\" key; one marked once has none");
             Check(json.Contains("\"shape\": \"Square\""), "a part's shape is written as its name");
             Check(json.IndexOf("\"yaw\"", StringComparison.Ordinal) < json.IndexOf("\"parts\"", StringComparison.Ordinal) &&
@@ -333,8 +333,8 @@ namespace TerroritySmellatory.Tests
             // character, but for the version it now says. No "parts" key appears on a territory marked once, and
             // no barrier flag appears on a territory that never had one: upgrading turns nothing on.
             string rewritten = TerritoryJson.Write(f).Replace("\r\n", "\n");
-            string original = V011File.Replace("\r\n", "\n").Replace("\"version\": 1,", "\"version\": 7,");
-            Check(rewritten == original, "saved again, the 0.1.1 file is identical except \"version\": 7");
+            string original = V011File.Replace("\r\n", "\n").Replace("\"version\": 1,", "\"version\": 8,");
+            Check(rewritten == original, "saved again, the 0.1.1 file is identical except \"version\": 8");
             Check(!rewritten.Contains("\"parts\"") && !rewritten.Contains("Barrier"), "and has no \"parts\" key and no barrier flag");
         }
 
@@ -350,8 +350,8 @@ namespace TerroritySmellatory.Tests
             var written = new TerritoryJson.FileData { WorldName = "Midgard", WorldUid = 42L, NextId = 43 };
             written.Territories.Add(keep);
             written.Territories.Add(Circle(9, 5f, 6f, 7f, TerritoryFlags.NoMonsterSpawns));
-            string v2 = TerritoryJson.Write(written).Replace("\"version\": 7", "\"version\": 2");
-            Check(v2.Contains("\"version\": 2") && !v2.Contains("\"version\": 7"), "the fixture says version 2");
+            string v2 = TerritoryJson.Write(written).Replace("\"version\": 8", "\"version\": 2");
+            Check(v2.Contains("\"version\": 2") && !v2.Contains("\"version\": 8"), "the fixture says version 2");
 
             TerritoryJson.FileData f = TerritoryJson.Read(v2);
             Check(f.Version == 2 && !f.FromNewerBuild, "a version 2 file is not from a newer build: the store loads it writable");
@@ -366,25 +366,25 @@ namespace TerroritySmellatory.Tests
                 Check(!t.Has(TerritoryFlags.RunicBarrier) && !t.Has(TerritoryFlags.BarrierKeepsOutVisitors),
                     $"0.2.x record {i + 1} has no barrier: one that keeps monsters from spawning does not gain one by upgrading");
             }
-            Check(TerritoryJson.Write(f) == v2.Replace("\"version\": 2", "\"version\": 7"), "saved again it is identical except \"version\": 7");
+            Check(TerritoryJson.Write(f) == v2.Replace("\"version\": 2", "\"version\": 8"), "saved again it is identical except \"version\": 8");
         }
 
         private static void FileFromNewerBuild()
         {
-            // What a server rolled back from a later build finds: file version 8 (this build writes 7), with a key and a
+            // What a server rolled back from a later build finds: file version 9 (this build writes 8), with a key and a
             // flag name this build has never heard of. The territories must still read, because they are enforced; and
             // the file must say it is newer, because this build would write it back without both on its first save - so
             // the store keeps it read-only (TerritoryStore.Load). 0.1.x has no such guard, and would drop 0.2.0's parts
             // exactly that way; 0.2.x's guard is what holds it off a version 3 file, and this one is the same guard a
             // step on.
-            TerritoryJson.FileData newer = TerritoryJson.Read(@"{ ""version"": 8, ""worldName"": ""Midgard"", ""nextId"": 3, ""territories"": [
+            TerritoryJson.FileData newer = TerritoryJson.Read(@"{ ""version"": 9, ""worldName"": ""Midgard"", ""nextId"": 3, ""territories"": [
   { ""id"": 1, ""name"": ""Keep"", ""shape"": ""Circle"", ""x"": 10, ""z"": 20, ""halfX"": 30,
     ""barrier"": { ""runes"": true, ""colour"": ""#3FA9FF"" }, ""flags"": [ ""BuildProtect"", ""SkyfallWard"" ],
     ""parts"": [ { ""shape"": ""Square"", ""x"": 70, ""z"": 20, ""halfX"": 15, ""glow"": 2 } ] },
   { ""id"": 2, ""name"": ""Market"" }
 ] }");
-            Check(TerritoryJson.FileVersion == 7, "this build writes file version 7");
-            Check(newer.Version == 8 && newer.FromNewerBuild, "a version 8 file is from a newer build");
+            Check(TerritoryJson.FileVersion == 8, "this build writes file version 8");
+            Check(newer.Version == 9 && newer.FromNewerBuild, "a version 9 file is from a newer build");
             Check(newer.Territories.Count == 2 && newer.Territories[0].PartCount == 2 && newer.Territories[0].Flags == TerritoryFlags.BuildProtect &&
                   newer.Territories[0].GetPart(1).Kind == TerritoryShapeKind.Square,
                 "its territories read whole, skipping the key and the flag name this build does not know");
@@ -610,9 +610,11 @@ namespace TerroritySmellatory.Tests
             Check(NetSanitised(onMap | nameOnly) == (onMap | nameOnly), "with the map rule on it survives the server's sanitising");
             Check(NetSanitised(nameOnly) == TerritoryFlags.None, "without the map rule it is cleared");
             Check(NetSanitised(TerritoryFlags.BuildProtect | nameOnly) == TerritoryFlags.BuildProtect, "and a rule beside it is left exactly as it was");
-            Check(Territory.CleanFlags(Territory.KnownFlags & ~onMap) == (Territory.KnownFlags & ~onMap & ~nameOnly),
+            // Capturable (0.7.0) takes two rules away when on, so "every flag on" is every flag but that one; its own rule is in tests/CaptureTests.cs.
+            TerritoryFlags allButOutpost = Territory.KnownFlags & ~TerritoryFlags.Capturable;
+            Check(Territory.CleanFlags(allButOutpost & ~onMap) == (allButOutpost & ~onMap & ~nameOnly),
                 "switching the map rule off takes the name-only option away and nothing else");
-            Check(Territory.CleanFlags(Territory.KnownFlags) == Territory.KnownFlags, "every known flag on is a record the server keeps as it stands");
+            Check(Territory.CleanFlags(allButOutpost) == allButOutpost, "every known flag but Capturable on is a record the server keeps as it stands");
 
             // The file, by name.
             Territory a = Circle(1, 0f, 0f, 10f, onMap | nameOnly | TerritoryFlags.Announce);
@@ -634,7 +636,7 @@ namespace TerroritySmellatory.Tests
             var pkg = new ZPackage();
             a.Write(pkg);
             Check(Territory.Read(pkg.Transmit()).Flags == a.Flags, "the int carries the bit in a record");
-            Check(Territory.RecordVersion == 3, "the record is version 3 (0.4.0's parent and follow marks); the flag itself still rides in the flags int");
+            Check(Territory.RecordVersion == 4, "the record is version 4 (0.7.0's capture fields, after 0.4.0's parent and follow marks); the flag itself still rides in the flags int");
         }
 
         private static void NetBarrierLines()
@@ -706,7 +708,7 @@ namespace TerroritySmellatory.Tests
             // A 0.2.x server, rolled back to, must refuse to save over this file. Its guard is "version > 2" on the
             // number in the file - so what matters is the number this build actually WRITES.
             TerritoryJson.FileData reread = TerritoryJson.Read(json);
-            Check(reread.Version == 7 && reread.Version > 3, "the file says version 7, above the 3 that 0.3.0 and 0.3.1 let through and the 2 that 0.2.x does");
+            Check(reread.Version == 8 && reread.Version > 3, "the file says version 8, above the 3 that 0.3.0 and 0.3.1 let through and the 2 that 0.2.x does");
             Check(!reread.FromNewerBuild, "and this build itself still saves it");
 
             // THE WIRE: the int carries both bits, in a record, in a snapshot and in a request.

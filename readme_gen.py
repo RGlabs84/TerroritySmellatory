@@ -26,6 +26,7 @@ RUNE_SEALS = {
     "ᛗ": "other mods",
     "ᛚ": "the settings",
     "ᛟ": "the credits",
+    "ᚺ": "capturable outposts",
 }
 
 # Units are words, not numbers: they say what the default is counted in.
@@ -33,11 +34,14 @@ UNITS = {
     "MaxRadius": "m", "AutoCloseDelay": "s", "AutoClosePlayerClearance": "m", "GuardCallRadius": "m",
     "GuardCallCooldown": "s", "GuardLingerSeconds": "s", "BorderRange": "m", "BannerCooldownSeconds": "s",
     "InitialRadius": "m",
+    "CaptureSeconds": "s", "CaptureRadius": "m", "CaptureLockMinutes": "min", "DefenderGraceMinutes": "min", "AbandonDays": "days",
+    "MinOutpostDistance": "m", "FoundedOutpostRadius": "m", "FoundedNeutralExpiryMinutes": "min", "SupplyIntervalMinutes": "min",
 }
 
 HIGHLIGHTS = ["RequireClientMod", "AdminsBypassProtection", "MineWorldPieces", "MaxRadius", "MaxTerritories", "MaxParts",
               "GuardsPerPart", "MaxGuardsPerTerritory", "GuardCallRadius", "GuardCallCooldown", "GuardLingerSeconds",
-              "AutoCloseDelay", "AutoClosePlayerClearance"]
+              "AutoCloseDelay", "AutoClosePlayerClearance", "CaptureSeconds", "CaptureRadius", "CaptureLockMinutes", "MinDefendersOnline",
+              "AbandonDays"]
 
 
 def _read(name):
@@ -72,6 +76,19 @@ def _num(v):
     return re.sub(r"(?<=\d)f$", "", v)
 
 
+CONST_FILES = [os.path.join("Rules", "DoorMath.cs"), os.path.join("Core", "SupplyMath.cs")]
+STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def _const_string(name):
+    """The text of `const string <name> = "...";` in the files that hold the defaults - a literal, or several joined with +."""
+    for rel in CONST_FILES:
+        m = re.search(r'const string ' + re.escape(name) + r'\s*=\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+);', _read(rel))
+        if m:
+            return "".join(STRING_LITERAL.findall(m.group(1)))
+    return None
+
+
 def _default(s):
     d = s["default"]
     if d in ("true", "false"):
@@ -82,8 +99,8 @@ def _default(s):
         return re.search(r"KeyCode\.(\w+)", d).group(1)
     if "." in d and not re.match(r"^[\d.]+f?$", d):
         const = d.split(".")[-1]
-        m = re.search(r'const string ' + const + r' = "([^"]*)"', _read(os.path.join("Rules", "DoorMath.cs")))
-        return m.group(1).replace(",", ", ") if m else const
+        text = _const_string(const)
+        return text.replace(",", ", ") if text is not None else const
     return _num(d) + (" " + UNITS[s["name"]] if s["name"] in UNITS else "")
 
 

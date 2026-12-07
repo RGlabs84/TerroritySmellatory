@@ -11,7 +11,7 @@
 {{badge VERSION | {{version}} | 8b1e1e}}
 {{badge SERVER + CLIENT | INSTALL ON BOTH | 1f4e79}}
 
-| 🛡️ **16** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
+| 🛡️ **17** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
 |:-:|:-:|:-:|:-:|
 | rules, each a switch per territory | levels: a continent down to a district | guards posted in each part, by default | saves the territories, sends them to all |
 
@@ -21,24 +21,27 @@
 
 An admin sets a territory's rules in a small panel and marks its ground with Infinity Hammer. The server saves it and sends it to every player, and from then on each game enforces it: build and chest protection for non-members, safe zones and war zones, no monster spawns, a runic barrier that holds monsters out, posted guards, no raids, no skill loss, and sanctuary bonuses.
 
-Players need only this mod: they see territories on the map and on the ground, and walking in announces the territory the way the game announces a new biome. Territories combine into any shape, and a continent can hold its towns, each following the continent's rules until it sets its own.
+Players need only this mod: they see territories on the map and on the ground, and walking in announces the territory the way the game announces a new biome. Territories combine into any shape, a continent can hold its towns, each following the continent's rules until it sets its own, and any territory can be made an outpost that guilds and players fight over.
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | A PVP RULE FOR THE WHOLE WORLD | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | CAPTURABLE OUTPOSTS | 8b1e1e}}
 
-**The world itself now has a PvP rule.** It holds in open country and in every territory that leaves PvP alone. A territory that forces PvP keeps its own rule, so a war world with safe-haven towns is one setting and one territory per town.
+**Any territory can now be an outpost: a guild, or a player on their own, takes it by holding its capture circle, and holds it until someone else does.** Nobody owns an outpost: its holder is whoever took it last, the holder counts as its member, and the server runs every second of the fight.
 
 | You | It |
 |---|---|
-| **set World PvP to *Forced on*** (panel → **All**, or `terr_world pvp on`) | PvP is on for everyone, everywhere, and the inventory toggle is locked |
-| **set a town's PvP to *Forced off*** | that town is a safe haven: PvP is off inside it, and comes back on one step outside |
-| **leave a territory at *Players choose*** | the world's rule holds there too: a base that only protects building is not a safe haven by accident |
-| **set World PvP to *Forced off*** | PvP is off everywhere except in territories set to *Forced on* (an arena) |
-| **set it back to *Players choose*** | everything is as before, and each player's own choice returns |
+| **switch on Capturable** (panel → **Rules** → *Capturable outpost*) | the territory is an outpost: PvP is forced on, nothing can be built or removed inside its capture circle, and its holders count as its members |
+| **stand alone in the capture circle** | a bar fills in {{key CaptureSeconds}} seconds; a second side in the circle freezes it, and it drains twice as fast once its side has left |
+| **take it** | you become its holder and it is locked for {{key CaptureLockMinutes}} minutes: nobody can start taking it back. With the war-camp kit its standard is raised at the capture point. |
+| **break the standard** (with the kit) | the outpost is neutral at once, and anyone can take it |
+| **build the kit's standard on open ground** | the server founds an outpost round it, held by your guild or by you alone (chapter VII) |
 
-🔹 **Everyone updates together.** The ServerSync floor is now 0.6.0: each player's own game holds that player's PvP, and an older game would not know the world's rule. 🔹 The rule is saved with the world's territories (`"worldPvp"` in the world file) and only an admin can change it; the panel asks for a second click.
+🔹 **Everyone updates together.** The ServerSync floor is now 0.7.0: an older game does not know the rule, and an older admin panel would strip it from every territory it saved. 🔹 **Nothing changes until an admin switches *Capturable* on** (or players found an outpost): a world coming from 0.6.0 keeps every territory as it was. 🔹 **The whole mod now speaks ten languages:** English and nine machine translations (German, French, Spanish, Portuguese, Russian, Polish, Chinese, Korean, Japanese), in the language the game is set to. A machine translation can be wrong: a file in `BepInEx/config/TerroritySmellatory/Translations/<Language>/` fixes a word or adds a language, and a language that lacks a word shows it in English (the toolbox says how). 🔹 **The territory panel is a window you can drag.** Drag it by any empty part and it remembers where you left it.
 
+🧪 **Tested (2026-12-07, on the build in this package).** Off the game: 18,158 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server: 0 failed of 14 checks (a world file with outposts loads, a founded outpost left neutral is removed, a held one keeps its holder across a save). In the real game, one player hosting: 255 passed, 0 failed with the war-camp kit installed and 65 passed, 0 failed without it. That run posts a standard, shields it while the lock runs, breaks it, takes the outpost by standing in the circle, moves the capture point, founds an outpost, has one refused and refunded, lets one expire, fills a supply cache, drags and closes the panel, and reads all 473 words back in all ten languages.
+
+⚠️ **Not tested yet, and it matters on a war server:** two sides in one circle (contested, a defender freezing an attack), a guild as a side (the Guilds mod is read by reflection and was never loaded in a test), notices reaching other holders, a non-admin's requests being refused, and a real player joined to a dedicated server. Each needs a second player. Try them with a friend before a war depends on them.
 
 ---
 
@@ -49,7 +52,8 @@ Players need only this mod: they see territories on the map and on the ground, a
 | 🤝 | you play on a **server** | install it on the **server and every player**, and update them together. The server refuses older versions: an older admin panel would switch the newest rules off in any territory it saved. |
 | 🛑 | you turn off {{key RequireClientMod}} | a player without the mod is not bound by any territory. Protections run in each player's own game. Leave it on unless that is acceptable. |
 | 🔨 | you are the **admin** marking territories | install [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/) with Server Devcommands, and turn devcommands on. Players do not need it, and the panel can mark a circle without it. |
-| ↩️ | you ever **roll the server back** | an older build enforces only the rules it knows and never saves over the newer territory file, so updating again finds it intact. A world with sub-territories should not go back to a build from before them. |
+| 🏴 | you want players to **found outposts**, with a real standard to raise and break | install **GuildyMcWarface 0.2.0** (the war-camp kit) on the server and every player. Optional: outposts you mark in the panel work without it, and are taken without a standard (chapter VII). **Guilds** is optional too: without it a side is one player. |
+| ↩️ | you ever **roll the server back** | an older build enforces only the rules it knows and never saves over the newer territory file, so updating again finds it intact. A world with sub-territories should not go back to a build from before them, and a world with outposts not to one from before 0.7.0: it enforces the territories but does not know the Capturable rule, so every outpost is a plain territory there, and it never saves over the file. |
 
 ---
 
@@ -71,6 +75,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 | 💀 **No skill loss on death** | dying inside does not lower your skills |
 | 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. *Players choose* leaves the **world's rule** in force (panel → **All** → *World PvP*): in a world set to *Forced on*, only a territory set to *Forced off* is a safe haven. |
 | ✨ **Sanctuary effect** | a status effect named after the territory: health, stamina and eitr regen multipliers, bonus carry weight and bonus armour |
+| 🏴 **Capturable** | the territory is an outpost that any guild or player can take and hold (chapter VII). It is always a war zone, and never carries *Buildings cannot be damaged* or *Keep non-members out too*. |
 
 <details>
 <summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
@@ -234,6 +239,69 @@ The territory you combine *into* keeps its name, rules and owner. The other's ow
 
 ---
 
+{{rune ᚺ | VII | CAPTURABLE OUTPOSTS | c9a227}}
+
+**Mark the ground, and let the realm fight over it. Whoever stands in the circle longest holds it.**
+
+| | |
+|---|---|
+| 🏴 **An outpost** | a territory with the *Capturable* rule: marked by an admin, or **founded by a player** (below). It may sit inside another territory; nothing can sit inside it. |
+| ⚔️ **A side** | a guild (when Guilds is installed) or a player on their own. Anyone can take an outpost and hold it. |
+| 🎯 **The circle** | the ground within {{key CaptureRadius}} of the outpost's capture point, measured flat. Someone counts as in it while alive, unless they are an admin in god or ghost mode. |
+| 🗡️ **Always a war zone** | PvP is forced on. *Buildings cannot be damaged* and *Keep non-members out too* are always off on an outpost, so the standard can be broken and the circle entered. |
+| 🧱 **Nobody builds in the circle** | no piece is placed or removed inside it, the holders included (admins pass while {{key AdminsBypassProtection}} is on). |
+| 🤝 **Holders are members** | every rule that lets a member through lets a holder through: building, doors and chests, harvesting. An outpost's Sanctuary effect is for its holders alone. |
+
+| Who is in the circle | What the bar does |
+|---|---|
+| **one side alone**, with at least {{key MinAttackers}} of its players | it rises, and is full in {{key CaptureSeconds}} seconds |
+| **two or more sides** | it is frozen |
+| **the side whose bar it is has left** | it drains at twice the speed it filled; another side starts from zero |
+| **the bar is full** | that side holds the outpost and its lock begins. The bar is never saved: a restart empties every bar. |
+
+On neutral ground every side in the circle counts the same, the old holders too.
+
+| Holding it | |
+|---|---|
+| 🪧 **The standard** | with the war-camp kit a held outpost has its standard at the capture point, and while it stands nothing can be taken. **Break it and the outpost is neutral at once:** the holder is cleared, the outpost saved, everyone told. |
+| 🛡️ **The shield** | the standard takes no damage while the outpost is held and it is **locked** ({{key CaptureLockMinutes}} minutes after a capture, saved, so a restart does not clear it) or its holders are **away** (fewer than {{key MinDefendersOnline}} of them connected; 0 means always awake). A side none of whose players has connected for {{key AbandonDays}} days has **abandoned** the outpost and loses the shield (0 means never). |
+| 🌙 **A grace** | when the last holder logs off, the side still counts as awake for {{key DefenderGraceMinutes}} minutes. It does not help while some holders are online but fewer than {{key MinDefendersOnline}}. |
+| 🔓 **Without the kit** | no standard exists, so a held outpost is taken the old way: a bar may only *start* while it is not shielded, defenders in the circle freeze it, and once it is above zero it runs to the end. |
+
+<!-- SCREENSHOT SLOT: the capture bar over an outpost's circle, and its name with the holder on the large map (needs a public https:// address) -->
+
+| For admins | |
+|---|---|
+| **Rules → Capturable outpost → Capturable**, then **Save changes** | makes the territory an outpost. The switch is greyed, with its reason, while the territory has territories inside it or sits inside an outpost. |
+| **Set the standard here** · **Standard in the middle** | puts the capture point where you stand (it must be on the outpost's ground), or back in the middle of its first part. Console: `terr_standard <id> [here \| middle]`. |
+| **Set holder** · **Clear holder** (click twice) | makes a guild or an online player the holder at once, with a fresh lock, or makes the outpost neutral. Console: `terr_holder <id> <name \| none>`; write `guild:Name` or `player:Name` when a name could be either. |
+| `terr_outposts` | every outpost: who holds it, its lock, what is happening there, where its capture point is |
+
+| For players | |
+|---|---|
+| **Here** | the holder, or *Unheld*; what is happening at the standard; the lock's time left; *Founded by players* |
+| **All** | each outpost's holder and, while it is locked, the minutes left |
+| **The large map** | an outpost's name carries its holder (or *Unheld*) on a second line; its outline keeps the colour its territory has |
+| **The minimap** | the biome label names the outpost with its holder, when both fit on the line |
+| **In the circle** | a bar shows who is taking it, how far along, and why it cannot be taken now. A notice says when an outpost is taken, its standard falls, one is raised, or yours is under attack. |
+
+<details>
+<summary>📖 <b>Read the saga</b>: founding an outpost, supplies, and what the server decides</summary>
+
+**Founding.** Build the kit's **Outpost Standard** on open ground and the server makes an outpost of {{key FoundedOutpostRadius}} round it, held by your guild or by you alone. It is refused, with the reason and your materials back, when {{key PlayersMayFound}} is off, your side already holds {{key MaxFoundedPerSide}} founded outposts, the standard is within {{key MinOutpostDistance}} of another outpost's capture point, it stands inside another territory, or the world's territory list is full or read-only. A founded outpost whose standard fell and that nobody has taken for {{key FoundedNeutralExpiryMinutes}} minutes is deleted (0 keeps it); outposts an admin marked are never deleted.
+
+**Supplies.** A held outpost with the kit's supply cache is topped up every {{key SupplyIntervalMinutes}} minutes with {{key SupplyItems}} and what the ground adds ({{key SupplyBiomeItems}}); {{key SupplyEnabled}} turns it off. A founded outpost's holders also get its Sanctuary effect inside it: faster regeneration, by {{key FoundedHealthRegen}} (health) and {{key FoundedStaminaRegen}} (stamina).
+
+**The server decides every part of it.** Who holds what, what is shielded, who founded and what is refunded are the server's: a game only asks, or is told. The standard's keys are written by the server alone and put back if a game rewrites them; the territory's record, not the standard, says who holds.
+
+**A guild is one side whatever its members' names.** It is told apart by its number, so a renamed guild keeps its outposts, and a guild and a player are never the same side.
+
+**An admin's save never undoes a capture.** The panel edits the capture point and the rules; the holder, the times and *Founded* are kept as the server has them.
+
+</details>
+
+---
+
 {{rune ᛃ | THE LEDGER | WHAT THE DLL SHIPS WITH | 3d3d3d}}
 
 **Every default and range, read from the code at each build.** The page cannot drift from the DLL.
@@ -255,11 +323,14 @@ The territory you combine *into* keeps its name, rules and owner. The other's ow
 | **Infinity Hammer's shape key** | circle, square or rectangle | `terr_parent <id> <parent id> [follow]` · `terr_parent <id> none` | put a territory inside another or move it, or back to the top level; it follows the new parent only with `follow` |
 | | | `terr_combine <into> <from>` | join the second territory into the first |
 | | | `terr_world` · `terr_world pvp <on \| off \| choose>` | show the world's PvP rule, or set it: what holds in open country and in every territory that leaves PvP alone |
+| | | `terr_outposts` | every outpost: its holder, its lock, what is happening there, its capture point |
+| | | `terr_standard <id> [here \| middle]` | put an outpost's capture point where you stand (inside its ground), or back in the middle |
+| | | `terr_holder <id> <name \| none>` | make a guild or an online player the holder, or `none` to make it neutral; `guild:Name` or `player:Name` when a name could be either |
 | | | `terr_reload` | re-read the territory file after a hand edit |
 | | | `terr_whoami` | your player id, and what the server says about you |
 | | | `terr_place` · `terr_remove_at` · `terr_edit_at` · `terr_combine_at` | what the hammer tools run |
 
-**Players** have the panel too: **Here** shows where you are, whose land it is and what applies to you, and **All** lists every territory with its distance.
+**Players** have the panel too: **Here** shows where you are, whose land it is (or who holds it, on an outpost) and what applies to you, and **All** lists every territory with its distance.
 
 <details>
 <summary>🛠️ <b>Mark a territory (admins)</b></summary>
@@ -281,6 +352,17 @@ Two more hammer tools come with the Territory tool:
 
 - **Territory remove**: place it inside a territory, then place it again on the same one within 6 seconds. The confirmation stops a stray click deleting one.
 - **Territory edit**: place it inside a territory to open the panel on it. Change its rules and members and press **Save changes**, or **Move / reshape** to mark new ground with the hammer while keeping its rules (and its guards, who move with it).
+
+</details>
+
+<details>
+<summary>🌐 <b>Fix a word, or add your language</b></summary>
+
+What you read in the game (the panel, the maps, the banners, the guards' lines, the capture notices and the server's answers to an admin) is looked up by key in the language the game is set to. English is the original; German, French, Spanish, Portuguese (Brazil), Russian, Polish, Chinese, Korean and Japanese are machine translations built into the mod, and a key a language lacks shows in English. To fix a word or add a language, put a plain JSON file in `BepInEx/config/TerroritySmellatory/Translations/<Language>/` on **your** machine (the folder is the game's own language name: `German`, `French`, `Portuguese_Brazilian`, `Chinese`...), with the keys you want to change, for example `{ "ts_panel_holder_set": "Besitzer festlegen" }`.
+
+`BepInEx/config/TerroritySmellatory/Translations/TEMPLATE-English.json` lists every key and its English text, and is rewritten whenever the English changes. A broken file is skipped with a warning in the log, and a key the mod does not know is ignored. Keep `$1`, `$2` where they are in a sentence: they are filled with names and numbers, and each language may put them in any order. Setting names, the F5 console's commands and what they print, and the log stay in English, and so do the names of the hammer's tools (*Territory*, *Territory edit*).
+
+Words never travel between games: each game words what the server told it in its own language, so two players on different languages read the same facts in their own words.
 
 </details>
 
@@ -312,9 +394,11 @@ Hrafnborg and Ulfheim are sub-territories of Svartland (`"parent"` is the id, or
 
 **The world's own rule.** Beside `"nextId"`, at the top of the file, `"worldPvp": "ForcedOn"` (or `"ForcedOff"`) sets the PvP rule of open country and of every territory whose own `"pvp"` is absent or `"Unchanged"`; a territory that writes `"pvp": "ForcedOff"` is a safe haven in a war world. Absent means players choose. A file that sets it should say `"version": 7`.
 
+**Outposts in the file.** A territory with the `Capturable` rule is an outpost, and the file keeps its state in ten keys, each written only when set: `"standardX"` and `"standardZ"` (the capture point an admin placed), `"holderGuild"` and `"holderGuildName"`, `"holderPlayer"` and `"holderPlayerName"` (who holds it), `"capturedUtc"` and `"holderSeenUtc"` (UTC ticks: when it was taken, and when a holder was last connected), `"founded"` and `"neutralUtc"`. The server writes all of them except the capture point, so leave the rest to it. An outpost's PvP is read as forced on, the two rules it can never carry (*Buildings cannot be damaged*, *Keep non-members out too*) are cleared, and a file that has outposts should say `"version": 8`.
+
 **How a sub-territory's keys read.** *Absent* means follow the parent. `"flags"` as a **list** of names sets *all* its rules (as a top-level territory's does); as an **object** (`{ "BuildProtect": false, "NoRaids": true }`) it sets just those and follows the rest. `owner` / `ownerName` / `members` are one group: write any of them and the territory has its own people (`"members": []` is its own, empty, list), and so are `healthRegen` … `armorBonus` for the Sanctuary numbers. `pvp`, `priority`, `color`, `enterMessage` and `leaveMessage` are one setting each. A territory with no `"parent"` is read as always: a missing key takes its default. A `"parent"` that is not in the file, a territory inside its own sub-territory, or a chain more than eight levels deep makes the server refuse the file (it says which, and keeps the territories it had). Older files read exactly as before.
 
-**The rule names** (any letter case): `BuildProtect`, `AccessProtect`, `HarvestProtect`, `StructureProtect`, `NoMonsterSpawns`, `RunicBarrier`, `BarrierKeepsOutVisitors`, `NoRaids`, `NoSkillLoss`, `Sanctuary`, `AutoCloseDoors`, `Guards`, `Announce`, `ShowOnMap`, `MapNameOnly`, `ShowBorder`; `"pvp"` is `Unchanged`, `ForcedOff` or `ForcedOn`. A rule whose prerequisite is off is cleared when the file loads (the barrier needs *No monster spawns*, *Keep non-members out too* needs the barrier, *Name only* needs *Show on the map*), after a sub-territory has taken what it follows, so a barrier it sets itself stands as soon as the territory has, or follows, a no-monster rule.
+**The rule names** (any letter case): `BuildProtect`, `AccessProtect`, `HarvestProtect`, `StructureProtect`, `NoMonsterSpawns`, `RunicBarrier`, `BarrierKeepsOutVisitors`, `NoRaids`, `NoSkillLoss`, `Sanctuary`, `AutoCloseDoors`, `Guards`, `Capturable`, `Announce`, `ShowOnMap`, `MapNameOnly`, `ShowBorder`; `"pvp"` is `Unchanged`, `ForcedOff` or `ForcedOn`. A rule whose prerequisite is off is cleared when the file loads (the barrier needs *No monster spawns*, *Keep non-members out too* needs the barrier, *Name only* needs *Show on the map*), after a sub-territory has taken what it follows, so a barrier it sets itself stands as soon as the territory has, or follows, a no-monster rule.
 
 **Check a file before the server does.** The mod's source comes with a checker that reads a file with the real reader and the server's real rules, and names what the server would take silently (a misspelt key or rule, a missing size, ground cut at 100 km, a rule cleared because its prerequisite is off, a territory inside another with no `"parent"`, a sub-territory that writes what its parent already has): `dotnet tests/bin/Release/net8.0/TerritoryTests.dll --check <file> [--at x,z]... [--tree]`. `--at` names the territory that governs a point; `--tree` prints the nesting.
 
@@ -335,9 +419,9 @@ If the file cannot be read, the server says exactly where it is broken (line and
 
 | Run by the server, for everyone | Enforced in each player's own game | Needs it on the server and every player |
 |---|---|---|
-| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls | building, door and harvest protection · spawns · the runic barrier · PvP · Sanctuary · banners · the map · ground borders | everything: the server sends every player the territories, and kicks a player without the mod ({{key RequireClientMod}}) |
+| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod ({{key RequireClientMod}}) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.6.0: the world's PvP rule is held by each player's own game.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.0: an older game does not know the Capturable rule, would not be told who holds what, and its admin panel would strip the rule from every territory it saved.
 
 ---
 
@@ -346,8 +430,10 @@ If the file cannot be read, the server says exactly where it is broken (line and
 | Mod | |
 |---|---|
 | **Infinity Hammer** (1.84 or newer) | Admins only, and only to *mark* territories, with Server Devcommands and World Edit Commands as it requires. Without it everything else still works. Its own default tools are kept beside the territory tools. |
+| **GuildyMcWarface** (the war-camp kit, 0.2.0 or newer) | Optional. It gives outposts their Outpost Standard, the piece that is raised when an outpost is taken and broken to make it neutral, and a supply cache; a player builds the standard to found an outpost. The two mods talk through the standard's own data and need no reference to each other. Without it outposts are taken without a standard (chapter VII). |
+| **Guilds** (Smoothbrain) | Optional. With it a guild is one side and can take and hold outposts; without it every side is one player. Reached by reflection, so it is never a hard dependency. |
 | **Better Continents** | Compatible. Nothing here assumes a world size, heights come from the game's own (Better Continents-patched) terrain, and a joining player gets the territories well after Better Continents' own download. |
-| **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The two connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down): a whitelist must allow them. |
+| **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down), and for outposts `TerroritySmellatory_Capture` (down): a whitelist must allow them. |
 
 Valheim 1.0, pure BepInEx, no Jotunn.
 
@@ -377,6 +463,23 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | 1 - Server | {{key GuardCallRadius}} | how near a posted guard must be to answer a call before one appears beside the caller instead |
 | 1 - Server | {{key GuardCallCooldown}} | seconds before the same player can call the guards again |
 | 1 - Server | {{key GuardLingerSeconds}} | how long a guard who appeared for a call stays after the fight |
+| 1 - Server | {{key CaptureSeconds}} | seconds one side alone in an outpost's circle needs to take it; it drains at twice this speed once they leave. Never saved: a restart empties every bar. |
+| 1 - Server | {{key CaptureRadius}} | metres from an outpost's capture point within which a living player counts as in the circle. Nobody builds or removes pieces inside it. |
+| 1 - Server | {{key CaptureLockMinutes}} | minutes after a capture during which the standard takes no damage and nobody can start taking it back; saved with the outpost (0 turns the lock off) |
+| 1 - Server | {{key MinAttackers}} | players of one side that must stand in the circle together for its bar to rise |
+| 1 - Server | {{key MinDefendersOnline}} | holders that must be connected for the outpost to be open to attack; with fewer the standard takes no damage (0 = always open) |
+| 1 - Server | {{key DefenderGraceMinutes}} | minutes after the last holder logs off that the side still counts as awake (0 = no grace) |
+| 1 - Server | {{key AbandonDays}} | days without any holder connecting after which the outpost is open to attack even with nobody online (0 = never) |
+| 1 - Server | {{key PlayersMayFound}} | players may found outposts by building the kit's standard; off, such a standard is refused and its materials returned |
+| 1 - Server | {{key MaxFoundedPerSide}} | founded outposts one side may hold at once (0 stops founding) |
+| 1 - Server | {{key MinOutpostDistance}} | the least distance between a new founded outpost's standard and any other outpost's capture point |
+| 1 - Server | {{key FoundedOutpostRadius}} | the radius of the ground a founded outpost covers round its standard |
+| 1 - Server | {{key FoundedNeutralExpiryMinutes}} | minutes a founded outpost may stay neutral before the server deletes it (0 keeps it; outposts an admin marked are never deleted) |
+| 1 - Server | {{key FoundedHealthRegen}} · {{key FoundedStaminaRegen}} | the regeneration multipliers a founded outpost's holders get inside it (1 = vanilla) |
+| 1 - Server | {{key SupplyEnabled}} | the server tops up a held outpost's supply cache on a timer |
+| 1 - Server | {{key SupplyIntervalMinutes}} | minutes between top-ups |
+| 1 - Server | {{key SupplyItems}} | what every cache gets at each top-up, as `Prefab:count` separated by commas; an entry the server cannot read is skipped |
+| 1 - Server | {{key SupplyBiomeItems}} | what the ground an outpost stands on adds, as `Biome=list` pairs separated by semicolons; a biome left out adds nothing |
 
 </details>
 
@@ -385,7 +488,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 | Section | Settings |
 |---|---|
-| **2 - Client** | {{key PanelKey}} · {{key ShowBorders}} (Off, PanelOnly, PanelOrBuilding, Always) · {{key BorderRange}} · {{key ShowOnMap}} · {{key HideUnexploredTerritories}} · {{key EnterLeaveBanners}} · {{key EntryBannerStyle}} (Epic, Simple) · {{key EntrySound}} (FirstEntry, EveryEntry, Off) · {{key BannerCooldownSeconds}} · {{key MinimapTerritoryName}} · {{key BarrierEffects}} · {{key PanelScale}} · {{key GuardCallWords}} (empty never calls) |
+| **2 - Client** | {{key PanelKey}} · {{key ShowBorders}} (Off, PanelOnly, PanelOrBuilding, Always) · {{key BorderRange}} · {{key ShowOnMap}} · {{key HideUnexploredTerritories}} · {{key EnterLeaveBanners}} · {{key EntryBannerStyle}} (Epic, Simple) · {{key EntrySound}} (FirstEntry, EveryEntry, Off) · {{key BannerCooldownSeconds}} · {{key MinimapTerritoryName}} · {{key BarrierEffects}} · {{key PanelScale}} · {{key Panel X}} · {{key Panel Y}} (where the panel opens, in pixels; -1 centres it; written when you let go of the panel after dragging it) · {{key CaptureBar X}} · {{key CaptureBar Y}} (where the capture bar sits; -1 is the default) · {{key GuardCallWords}} (empty never calls) |
 | **3 - Infinity Hammer** | {{key WriteHammerTool}} (keeps the hammer's tool file; delete its first line to take it over yourself) · {{key InitialRadius}} (the Territory tool's starting size) |
 | **9 - Debug** | {{key VerboseLogging}} |
 
@@ -395,7 +498,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 {{rune ᛟ | CREDITS | THANK YOU | 1b1b1b | c9a227 | 1b1b1b}}
 
-**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) `5.4.2360` · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) `13.0.4` · ServerSync is compiled in. **Admins:** [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/).
+**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) `5.4.2360` · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) `13.0.4` · ServerSync is compiled in. **Admins:** [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/). **Optional:** GuildyMcWarface 0.2.0 (the war-camp kit: outpost standards) and Smoothbrain's Guilds (guild sides).
 
 - Inspired by HanonHeim's *BaseTerritory*.
 - The guards are ported from ValtimaOnline's town guards; the panel wears Wubarrk's shared VikingOS frame.

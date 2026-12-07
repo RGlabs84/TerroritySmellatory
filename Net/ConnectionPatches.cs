@@ -32,6 +32,8 @@ namespace TerroritySmellatory
                 peer.m_rpc.Register<ZPackage>(Protocol.RpcSnapshotPart, TerritoryClient.OnSnapshotPart);
                 peer.m_rpc.Register<ZPackage>(Protocol.RpcResult, TerritoryClient.OnResult);
                 peer.m_rpc.Register<string>(Protocol.RpcGuardNotice, Guards.OnNotice);
+                // 0.7.0: what the server says about outposts, to this player only (the server never takes this message from anybody).
+                peer.m_rpc.Register<ZPackage>(Protocol.RpcCapture, CaptureClient.OnCapture);
             }
         }
     }
@@ -45,6 +47,8 @@ namespace TerroritySmellatory
             TerritoryClient.Reset();
             TerritoryServer.Reset();
             TerritoryIndex.Clear();
+            Capture.Reset();
+            CaptureStandards.Reset();
         }
     }
 
@@ -61,6 +65,12 @@ namespace TerroritySmellatory
             // The whole session's presence, banner cooldowns and "seen" territories included. A death clears none
             // of them (Presence.Tick keeps them through the respawn); leaving the world clears all of them.
             Presence.ResetSession();
+            // The capture rule's session: the server's bars, standards and players, and what this game was told (CaptureClient.ResetSession clears CaptureView).
+            Capture.Reset();
+            CaptureStandards.Reset();
+            GuildsBridge.Reset();
+            CaptureClient.ResetSession();
+            CaptureView.Reset();
         }
     }
 }

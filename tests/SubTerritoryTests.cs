@@ -71,7 +71,7 @@ namespace TerroritySmellatory.Tests
 
         private static void SubWire()
         {
-            Check(Territory.RecordVersion == 3, "the record is version 3");
+            Check(Territory.RecordVersion == 4, "the record is version 4 (the parent and follow marks came in record 3 and are still there)");
 
             Territory s = Sample();
             s.ParentId = 7;
@@ -887,7 +887,7 @@ namespace TerroritySmellatory.Tests
             JObject o2 = (JObject)list[1], o3 = (JObject)list[2];
             Check((int)o2["parent"] == 1 && o2["pvp"] == null && o2["flags"] == null && o2["color"] == null && o2["enterMessage"] == null, "'Same' is written as its ground and its parent");
             Check(o3["flags"] is JObject changed && changed.Count == 2 && (string)o3["pvp"] == "ForcedOff" && o3["color"] != null && o3["ownerId"] == null, "'Differs' is written with what it sets");
-            Check((int)JObject.Parse(linked)["version"] == 7 && (long)JObject.Parse(linked)["worldUid"] == 7, "version 7, the header kept");
+            Check((int)JObject.Parse(linked)["version"] == 8 && (long)JObject.Parse(linked)["worldUid"] == 7, "version 8, the header kept");
             string again = WorldFileCheck.Link(linked, out string second);
             Check(again == linked && second.StartsWith("linked 0 of"), $"linking the result again changes nothing [{second}]");
 

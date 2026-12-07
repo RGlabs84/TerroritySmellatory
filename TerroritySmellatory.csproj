@@ -21,7 +21,7 @@
          (records are length-prefixed and versioned, Core/Territory.cs, so an older reader skips it), but
          it still needs a floor raise whenever an older client would enforce or show something wrong
          without it, as 0.2.0's parts do. -->
-    <TSVersion>0.6.0</TSVersion>
+    <TSVersion>0.7.0</TSVersion>
     <!-- 0.3.0: the runic barrier is enforced by whichever game simulates a creature (its ZDO owner) and by a
          visitor's own game; a 0.2.x client reads the new flags as nothing and would let the monsters it owns,
          and itself, walk straight in.
@@ -44,7 +44,11 @@
     <!-- 0.6.0: the world's PvP rule (Core/WorldSettings.cs). Like a territory's, it is enforced by each player's OWN game holding that
          player's own PvP flag, and it arrives at the end of the territory list, where a 0.5.x reader has already stopped: a 0.5.x client
          in a war world would keep its inventory toggle, switch PvP off and be untouchable in open country. -->
-    <TSSyncFloor>0.6.0</TSSyncFloor>
+    <!-- 0.7.0: capturable outposts (TerritoryFlags.Capturable, bit 16; record 4; RpcCapture). A 0.6.x client reads the new flag as nothing: it would
+         enforce StructureProtect-less ground as an ordinary territory (no shield, no capture circle), let a holder who is not a listed member be
+         refused in the outpost they hold, and it has no RpcCapture handler, so it would never be told who holds what. A 0.6.x admin's panel does
+         not know the bit and its CleanFlags would strip Capturable from every territory it saves. -->
+    <TSSyncFloor>0.7.0</TSSyncFloor>
     <Version>$(TSVersion)</Version>
 
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
@@ -175,6 +179,13 @@
        look and say so in the log. -->
   <ItemGroup Condition="Exists('Assets/terroritysmellatory-guards.bundle')">
     <EmbeddedResource Include="Assets/terroritysmellatory-guards.bundle" LogicalName="TerroritySmellatory.terroritysmellatory-guards.bundle" />
+  </ItemGroup>
+
+  <!-- 9L (0.7.0): the built-in languages, EMBEDDED as TerroritySmellatory.Translations.<Language>.json (Core/TSLocalization.cs). English is the source
+       (tools/check_translations.py with the english switch writes it from the code's tables); the nine others are German, French, Spanish, Portuguese_Brazilian,
+       Russian, Polish, Chinese, Korean and Japanese. LogicalName: the language folder's name from %(RecursiveDir), its separators dropped. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\**\terroritysmellatory.json" LogicalName="TerroritySmellatory.Translations.$([System.String]::Copy('%(RecursiveDir)').Replace('\','').Replace('/','')).json" />
   </ItemGroup>
 
   <!-- ─────────────────────────────────────────────────────────────

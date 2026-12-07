@@ -29,7 +29,7 @@ namespace TerroritySmellatory.Tests
             Check((Territory.KnownFlags & GuardFlagBit) != 0, "it is a known flag, so sanitising does not strip it");
             Check((Territory.DefaultFlags & GuardFlagBit) == 0 && (Territory.DraftFlags & GuardFlagBit) == 0, "no territory gains guards by upgrading, and a new one starts without");
             Check(Territory.CleanFlags(GuardFlagBit) == GuardFlagBit, "on its own it survives CleanFlags: it needs no other rule");
-            Check(Territory.CleanFlags(Territory.KnownFlags) == Territory.KnownFlags, "every known flag on is still a record the server keeps as it stands");
+            Check(Territory.CleanFlags(Territory.KnownFlags & ~TerritoryFlags.Capturable) == (Territory.KnownFlags & ~TerritoryFlags.Capturable), "every known flag but Capturable on is still a record the server keeps as it stands (Capturable takes two rules away: tests/CaptureTests.cs)");
             Check(Inheritance.RuleLabel(GuardFlagBit) == "Guards", "its label");
 
             var file = new TerritoryJson.FileData { WorldName = "Midgard", WorldUid = 1L, NextId = 3 };
@@ -39,7 +39,7 @@ namespace TerroritySmellatory.Tests
             Check(NetCount(json, "\"Guards\"") == 1, "written as a name, on the territory that has it and no other");
             TerritoryJson.FileData back = TerritoryJson.Read(json);
             Check(back.Territories[0].Has(GuardFlagBit) && !back.Territories[1].Has(GuardFlagBit), "and read back by name");
-            Check(back.Version == 7 && !back.FromNewerBuild, "in a version 7 file, which this build saves");
+            Check(back.Version == 8 && !back.FromNewerBuild, "in a version 8 file, which this build saves");
 
             var pkg = new ZPackage();
             Circle(3, 0f, 0f, 10f, GuardFlagBit).Write(pkg);

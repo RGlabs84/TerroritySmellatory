@@ -28,6 +28,13 @@ namespace TerroritySmellatory
     ///
     /// REMOVING A PARENT never changes how its sub-territories behave: each keeps, as its own, everything it was following
     /// (<see cref="ReleaseChildren"/>), and moves up to the removed territory's parent.
+    ///
+    /// OUTPOSTS (0.7.0). A Capturable territory may have a parent but NO children, and three things about it are never followed: the Capturable
+    /// rule itself, the two rules it can never have (Territory.OutpostForbidden) and its PvP group, which is always Forced on. Its holder and its
+    /// capture point are no part of what is followed at all - they are not settings a parent has. <see cref="Resolve"/> has the last word: whatever
+    /// a followed rule or group brought in, an effective outpost has neither forbidden rule and Forced-on PvP. <see cref="CheckParent"/> and
+    /// <see cref="Validate"/> refuse a parent that is an outpost (TerritoryEdits.Update refuses the other half: Capturable on a territory that has
+    /// children). Canonicalize, Bake and ReleaseChildren carry the capture fields through as they are.
     /// </remarks>
     internal static class Inheritance
     {
@@ -83,6 +90,13 @@ namespace TerroritySmellatory
                     e.Flags = Territory.CleanFlags(e.Flags);
                 }
             }
+            // An outpost's rules hold on the effective record whatever a parent said (rule 9): PvP is always on, and nothing a followed rule or
+            // group put back can stand. TakeFlags and TakeGroups have run by now, so this is the last word.
+            if (e.IsCapturable)
+            {
+                e.Flags &= ~Territory.OutpostForbidden;
+                e.PvP = PvPRule.ForcedOn;
+            }
             done[t.Id] = e;
             return e;
         }
@@ -90,6 +104,8 @@ namespace TerroritySmellatory
         /// <summary>The rules in <paramref name="rules"/> take <paramref name="above"/>'s value; the others stay as they are. Cleaned afterwards.</summary>
         private static void TakeFlags(Territory e, Territory above, TerritoryFlags rules)
         {
+            // Capturable is never followed (rule 9): whether a territory is an outpost is its own say, so "follow everything" never carries it.
+            rules &= ~TerritoryFlags.Capturable;
             e.Flags = Territory.CleanFlags((above.Flags & rules) | (e.Flags & ~rules));
         }
 
@@ -134,7 +150,7 @@ namespace TerroritySmellatory
                 return;
             }
 
-            stored.Flags &= ~stored.FollowFlags;
+            stored.Flags &= ~(stored.FollowFlags & ~TerritoryFlags.Capturable);   // Capturable is never followed, so a mark on it clears nothing
             TerritoryFollow f = stored.Follow;
             if ((f & TerritoryFollow.PvP) != 0) stored.PvP = PvPRule.Unchanged;
             if ((f & TerritoryFollow.Priority) != 0) stored.Priority = 0;
@@ -298,7 +314,9 @@ namespace TerroritySmellatory
                 if (t.ParentId == 0) continue;
                 if (t.ParentId < 0) return $"{Label(t)} has a parent of {t.ParentId}";
                 if (t.ParentId == t.Id) return $"{Label(t)} is inside itself";
-                if (!byId.ContainsKey(t.ParentId)) return $"{Label(t)} is inside territory #{t.ParentId}, which does not exist";
+                if (!byId.TryGetValue(t.ParentId, out Territory above)) return $"{Label(t)} is inside territory #{t.ParentId}, which does not exist";
+                if (above.IsCapturable)
+                    return $"{Label(t)} is inside {Label(above)}, which is a capturable outpost, and nothing can be inside an outpost (take it out of the outpost, or switch the outpost's Capturable rule off)";
             }
 
             foreach (Territory t in all)
@@ -328,22 +346,28 @@ namespace TerroritySmellatory
             var byId = new Dictionary<int, Territory>(all.Count);
             foreach (Territory t in all) byId[t.Id] = t;
 
-            if (!byId.TryGetValue(newParentId, out Territory parent)) return $"There is no territory #{newParentId} to put it inside.";
-            if (newParentId == childId) return $"{Label(parent)} cannot be inside itself.";
+            if (!byId.TryGetValue(newParentId, out Territory parent)) return WireText.Say("ts_wire_parent_missing", newParentId);
+            if (newParentId == childId) return WireText.Say("ts_wire_parent_self", parent.DisplayName, parent.Id);
+            if (parent.IsCapturable) return WireText.Say("ts_wire_parent_outpost", parent.DisplayName, parent.Id);
             byId.TryGetValue(childId, out Territory child);
 
             int levels = 0;   // the parent and every territory above it
             for (Territory at = parent; at != null && levels <= all.Count; levels++)
             {
                 if (at.Id == childId && childId != 0)
-                    return $"{Label(parent)} is inside {Label(child ?? at)}; a territory cannot be put inside one of its own sub-territories.";
+                {
+                    Territory inner = child ?? at;
+                    return WireText.Say("ts_wire_parent_own_sub", parent.DisplayName, parent.Id, inner.DisplayName, inner.Id);
+                }
                 byId.TryGetValue(at.ParentId, out at);
             }
 
             // levels is now the parent and everything above it, which is how many levels down the new sub-territory sits.
             int below = child == null ? 0 : Height(all, childId);
             if (levels + below > MaxDepth)
-                return $"That would put {(child != null ? Label(child) : "it")} {levels + below} levels down; at most {MaxDepth} are allowed.";
+                return child != null
+                    ? WireText.Say("ts_wire_parent_deep", child.DisplayName, child.Id, levels + below, MaxDepth)
+                    : WireText.Say("ts_wire_parent_deep_it", levels + below, MaxDepth);
             return null;
         }
 
@@ -437,6 +461,7 @@ namespace TerroritySmellatory
                 case TerritoryFlags.AutoCloseDoors: return "Doors close by themselves";
                 case TerritoryFlags.MapNameOnly: return "Name only on the map";
                 case TerritoryFlags.Guards: return "Guards";
+                case TerritoryFlags.Capturable: return "Capturable outpost";
                 default: return rule.ToString();
             }
         }

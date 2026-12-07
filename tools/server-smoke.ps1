@@ -6,11 +6,15 @@
 #
 # Boots a private copy of the dedicated server (%USERPROFILE%\valheim-testbed\autotest-terroritysmellatory\server-game) with
 # BepInEx 5.4.2360 + TerroritySmellatory (bin/), a fresh world AND a hand-written territory file for it (a war world: "worldPvp"
-# ForcedOn, a safe-haven town, a plot that sets no PvP rule), waits for the world, lets zones settle 30 s, and stops it (a hidden
-# Windows server cannot be sent Ctrl+C: it is killed; the shutdown save is not checked).
+# ForcedOn, a safe-haven town, a plot that sets no PvP rule, and - version 8, 0.7.0 - three outposts: one admin-marked and held by
+# a player with a lock still running, one admin-marked and nobody's, one FOUNDED by a player and neutral for hours), waits for the
+# world, lets zones settle 30 s, and stops it (a hidden Windows server cannot be sent Ctrl+C: it is killed; the shutdown save is
+# not checked - the capture rule saves when it deletes, so the file on disk is read after the kill).
 # What it shows: the plugin loads on this game build, every Harmony patch class binds, the file format self-check passes, and the
-# server reads a version 7 file with the world's PvP rule. What it does NOT show: anything a player's game does (PvP itself, the
-# panel, banners, the map) - no client joins.
+# server reads a version 8 file with the world's PvP rule; the capture rule reports its outposts and (no kit is installed in this
+# server) says once that the kit is absent, deletes the founded outpost whose neutral time ran out, and leaves the held outpost's
+# holder and capture time in the saved file. What it does NOT show: anything a player's game does (PvP itself, the panel, banners,
+# the map, the capture bar), a capture, a standard, a supply cache - no client joins and the kit is not installed.
 # The registry (HKCU\Software\IronGate) is exported before and put back after.
 # Exit 0 PASS, 1 FAIL, 4 NOT ASSESSED, 2/3 could not run.
 param([int]$Wait = 300)
@@ -46,22 +50,35 @@ Copy-Item "$Pack\BepInEx\core" "$Prof\BepInEx\" -Recurse
 Copy-Item "$Pack\BepInEx\config\BepInEx.cfg" "$Prof\BepInEx\config\"
 Copy-Item $Dll, $Pdb "$Prof\BepInEx\plugins\Wubarrk-TerroritySmellatory\"
 
-# The world's territory file, written by hand as an admin would: version 7, the world's PvP rule, a safe haven, a plain plot.
+# The world's territory file, written by hand as an admin would: version 8, the world's PvP rule, a safe haven, a plain plot, and three
+# outposts (0.7.0). The times are UTC ticks as the server writes them, taken from the clock now so "a lock still running" and "neutral
+# for hours" stay true whenever the smoke runs: the Fort was taken 5 minutes ago (CaptureLockMinutes 45: 40 left), its holder seen a
+# minute ago; the Abandoned Camp was founded by a player and has been neutral for 5 hours (FoundedNeutralExpiryMinutes 30).
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+$capturedTicks = [DateTime]::UtcNow.AddMinutes(-5).Ticks
+$seenTicks = [DateTime]::UtcNow.AddMinutes(-1).Ticks
+$neutralTicks = [DateTime]::UtcNow.AddHours(-5).Ticks
 $file = @'
 {
-  "version": 7, "worldName": "TSDedi", "worldUid": 0, "nextId": 3,
+  "version": 8, "worldName": "TSDedi", "worldUid": 0, "nextId": 6,
   "worldPvp": "ForcedOn",
   "territories": [
     { "id": 1, "name": "Haven", "shape": "Circle", "x": 0, "y": 30, "z": 0, "halfX": 60, "halfZ": 60, "yaw": 0,
       "pvp": "ForcedOff", "flags": [ "BuildProtect", "NoMonsterSpawns", "NoRaids", "Announce", "ShowOnMap" ] },
     { "id": 2, "name": "Plot", "shape": "Square", "x": 400, "y": 30, "z": 0, "halfX": 20, "halfZ": 20, "yaw": 0,
-      "flags": [ "BuildProtect" ] }
+      "flags": [ "BuildProtect" ] },
+    { "id": 3, "name": "Fort", "shape": "Circle", "x": 800, "y": 30, "z": 800, "halfX": 30, "halfZ": 30, "yaw": 0,
+      "flags": [ "BuildProtect", "AccessProtect", "Announce", "ShowOnMap", "Sanctuary", "Capturable" ],
+      "holderPlayer": 4242, "holderPlayerName": "Held Hero", "capturedUtc": __CAPTURED__, "holderSeenUtc": __SEEN__ },
+    { "id": 4, "name": "Frontier", "shape": "Circle", "x": -800, "y": 30, "z": 800, "halfX": 30, "halfZ": 30, "yaw": 0,
+      "flags": [ "BuildProtect", "Capturable" ], "standardX": -790, "standardZ": 805 },
+    { "id": 5, "name": "Abandoned Camp", "shape": "Circle", "x": 800, "y": 30, "z": -800, "halfX": 30, "halfZ": 30, "yaw": 0,
+      "flags": [ "BuildProtect", "AccessProtect", "Capturable" ], "founded": true, "neutralUtc": __NEUTRAL__ }
   ]
 }
 '@
+$file = $file.Replace('__CAPTURED__', "$capturedTicks").Replace('__SEEN__', "$seenTicks").Replace('__NEUTRAL__', "$neutralTicks")
 [IO.File]::WriteAllText("$worlds\$World.json", $file, $utf8)
-$fileHash = (Get-FileHash "$worlds\$World.json").Hash
 
 $RegKey = 'HKCU\Software\IronGate'
 cmd /c "reg export `"$RegKey`" `"$Out\registry-before.reg`" /y >nul 2>&1"
@@ -106,10 +123,24 @@ $allErrs | Group-Object | ForEach-Object { "  $($_.Count)x $($_.Name)" } | Selec
 $nMod = @($L | Where-Object { $_ -match "TerroritySmellatory $([regex]::Escape($Version)) loaded\.\s*$" }).Count
 $patchFails = @($L | Where-Object { $_ -match 'failed to bind' }).Count
 $selfCheck = @($L | Where-Object { $_ -match 'Territory file format self-check passed' }).Count -ge 1
-$loaded = @($L | Where-Object { $_ -match "Loaded 2 territories for world '$World'" }).Count -ge 1
+$loaded = @($L | Where-Object { $_ -match "Loaded 5 territories for world '$World'" }).Count -ge 1
 $worldRule = @($L | Where-Object { $_ -match "The world's PvP rule: PvP is forced on everywhere" }).Count -ge 1
 $readOnly = @($L | Where-Object { $_ -match 'could not be read|Nothing will be saved|written by a newer' }).Count
-$fileKept = (Test-Path "$worlds\$World.json") -and ((Get-FileHash "$worlds\$World.json").Hash -eq $fileHash)
+# 0.7.0, the capture rule (Rules/Capture.cs): its one report line at load, the kit's absence said once, the founded outpost's expiry.
+$outpostLine = @($L | Where-Object { $_ -match 'Capture: 3 outposts \(1 held, 1 founded\)' }).Count
+$kitLines = @($L | Where-Object { $_ -match 'Capture: the war-camp kit is not installed: outposts are taken by holding the ground' }).Count
+$expiredLog = @($L | Where-Object { $_ -match "Capture: founded outpost #5 'Abandoned Camp' stayed neutral for .* has expired" }).Count
+# The file as the server left it (the hidden server is killed, so only a save the rule made itself is on disk: the expiry saves at once).
+$saved = $null
+try { $saved = Get-Content "$worlds\$World.json" -Raw -Encoding utf8 | ConvertFrom-Json } catch { }
+$savedIds = if ($saved) { @($saved.territories | ForEach-Object { [int]$_.id } | Sort-Object) } else { @() }
+$expiredGone = ($null -ne $saved) -and ($savedIds -notcontains 5) -and @($saved.territories | Where-Object { $_.name -eq 'Abandoned Camp' }).Count -eq 0
+$fort = if ($saved) { $saved.territories | Where-Object { [int]$_.id -eq 3 } } else { $null }
+$frontier = if ($saved) { $saved.territories | Where-Object { [int]$_.id -eq 4 } } else { $null }
+$haven = if ($saved) { $saved.territories | Where-Object { [int]$_.id -eq 1 } } else { $null }
+$holderKept = ($null -ne $fort) -and ([long]$fort.holderPlayer -eq 4242) -and ($fort.holderPlayerName -eq 'Held Hero') -and ([long]$fort.capturedUtc -eq $capturedTicks)
+# Not byte for byte any more (the expiry saves), but nothing ELSE was changed unasked: the four that stay are as written.
+$othersKept = ($null -ne $saved) -and (($savedIds -join ',') -eq '1,2,3,4') -and ($saved.worldPvp -eq 'ForcedOn') -and ($null -ne $haven) -and ($haven.pvp -eq 'ForcedOff') -and ($null -ne $frontier) -and ([float]$frontier.standardX -eq -790) -and ([float]$frontier.standardZ -eq 805) -and -not $frontier.holderPlayer -and -not $frontier.holderGuild
 
 $why = ''
 if (-not (Test-Path $log)) { $why = 'no BepInEx log: BepInEx never started' }
@@ -120,10 +151,14 @@ $checks = @(
   @("TerroritySmellatory $Version loaded on a dedicated server, with no patch class reported failed in its load line", ($nMod -eq 1)),
   @("every Harmony patch class bound ($patchFails 'failed to bind' lines)", ($patchFails -eq 0)),
   @('the territory file format self-check passed', $selfCheck),
-  @("the hand-written version 7 file loaded: 2 territories for world '$World'", $loaded),
+  @("the hand-written version 8 file loaded: 5 territories for world '$World'", $loaded),
   @("the world's PvP rule was read from the file and logged (Forced on)", $worldRule),
   @("the store is writable: no 'could not be read' / 'nothing will be saved' / 'newer build' line ($readOnly)", ($readOnly -eq 0)),
-  @('the hand-written file is byte for byte as written (nothing saved over it unasked)', $fileKept),
+  @("the capture rule reported its outposts at load: 'Capture: 3 outposts (1 held, 1 founded)' ($outpostLine line)", ($outpostLine -eq 1)),
+  @("the kit's absence was reported exactly once ($kitLines line)", ($kitLines -eq 1)),
+  @("the founded outpost neutral for hours was deleted by the capture rule ($expiredLog log line) and the saved file no longer holds it", (($expiredLog -eq 1) -and $expiredGone)),
+  @('the held outpost kept its holder (player 4242, Held Hero) and its capturedUtc in the saved file', $holderKept),
+  @('nothing else in the file changed unasked: ids 1 to 4 remain, the world PvP rule, the town, the placed capture point, the unheld outpost still unheld (it was not byte for byte: the expiry saved)', $othersKept),
   @("0 error / exception lines naming TerroritySmellatory ($($errs.Count); $($allErrs.Count - $errs.Count) other)", ($errs.Count -eq 0)),
   @("registry $RegKey exactly as before ($(if ($regKeys.Count) { "the run wrote $($regKeys -join ', '); put back" } else { 'untouched' }))", $regRestored),
   @("registry: no player setting written ($(if ($regForeign.Count) { $regForeign -join ', ' } else { 'only Unity session bookkeeping' }))", ($regForeign.Count -eq 0))

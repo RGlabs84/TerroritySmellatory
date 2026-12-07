@@ -287,7 +287,7 @@ namespace TerroritySmellatory
             if (!admin)
             {
                 Plugin.Log.LogWarning($"Refused territory {req.Op} from {who}: not an admin.");
-                Reply(peer, req.RequestId, false, "Only server admins can change territories.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_admin"), 0);
                 return;
             }
 
@@ -313,24 +313,26 @@ namespace TerroritySmellatory
                     case RequestOp.SplitPart: SplitPart(peer, req, who); break;
                     case RequestOp.DeleteTree: DeleteTree(peer, req, who); break;
                     case RequestOp.SetWorldPvP: SetWorldPvP(peer, req, who); break;
-                    default: Reply(peer, req.RequestId, false, $"Unknown request {(int)req.Op} - is the server running an older TerroritySmellatory?", 0); break;
+                    case RequestOp.SetStandard: SetStandard(peer, req, who); break;
+                    case RequestOp.SetHolder: SetHolder(peer, req, who); break;
+                    default: Reply(peer, req.RequestId, false, WireText.Say("ts_wire_unknown_request", (int)req.Op), 0); break;
                 }
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogError($"Territory {req.Op} from {who} failed: {ex}");
-                Reply(peer, req.RequestId, false, $"The server hit an error: {ex.Message}", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_server_error", ex.Message), 0);
             }
         }
 
         private static void Create(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory t = req.Record;
-            if (t == null) { Reply(peer, req.RequestId, false, "The request carried no territory.", 0); return; }
+            if (t == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_record"), 0); return; }
 
             if (TerritoryStore.Territories.Count >= TSConfig.MaxTerritories.Value)
             {
-                Reply(peer, req.RequestId, false, $"This world already has the maximum of {TSConfig.MaxTerritories.Value} territories.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_max_territories", TSConfig.MaxTerritories.Value), 0);
                 return;
             }
             // The hammer marks one part, but the record can carry more, and MaxParts must hold on every path in,
@@ -338,7 +340,7 @@ namespace TerroritySmellatory
             if (t.PartCount > 1 && !PartsAllowed(peer, req)) return;
             if (t.PartCount > TSConfig.MaxParts.Value)
             {
-                Reply(peer, req.RequestId, false, $"A territory may have at most {TSConfig.MaxParts.Value} parts (server setting MaxParts); this one has {t.PartCount}.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_max_parts_this", TSConfig.MaxParts.Value, t.PartCount), 0);
                 return;
             }
             // Where it sits (AutoParent: inside whatever governs its middle), whether that is allowed, the sanitising, and what
@@ -360,14 +362,16 @@ namespace TerroritySmellatory
 
             string inside = t.ParentId > 0 ? $", inside #{t.ParentId} '{TerritoryStore.Get(t.ParentId)?.DisplayName}'" : "";
             Plugin.Log.LogInfo($"{who} created territory #{t.Id} '{t.Name}' ({t.Ground.Describe()}) at {Pos(t)}{inside}.");
-            Reply(peer, req.RequestId, true, $"Created #{t.Id} '{t.Name}' ({t.Ground.Describe()}){inside}.", t.Id);
+            Reply(peer, req.RequestId, true, t.ParentId > 0
+                ? WireText.Say("ts_wire_created_inside", t.Id, t.Name, t.Ground.Describe(), t.ParentId, TerritoryStore.Get(t.ParentId)?.DisplayName)
+                : WireText.Say("ts_wire_created", t.Id, t.Name, t.Ground.Describe()), t.Id);
         }
 
         private static void Update(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory incoming = req.Record;
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (incoming == null || existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (incoming == null || existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
 
             // An edit of the rules must not shrink the ground, even if MaxRadius was lowered since placement - any part of it,
             // not only the first; and a new parent must not make a loop or go too deep (TerritoryEdits.Update).
@@ -382,14 +386,14 @@ namespace TerroritySmellatory
             if (!Commit(peer, req, out string error)) { TerritoryStore.Replace(existing); Reply(peer, req.RequestId, false, error, 0); return; }
 
             Plugin.Log.LogInfo($"{who} updated territory #{updated.Id} '{updated.Name}'.");
-            Reply(peer, req.RequestId, true, $"Saved #{updated.Id} '{updated.Name}'.", updated.Id);
+            Reply(peer, req.RequestId, true, WireText.Say("ts_wire_saved", updated.Id, updated.Name), updated.Id);
         }
 
         private static void Reshape(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory incoming = req.Record;
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (incoming == null || existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (incoming == null || existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
             if (!Current(peer, req, existing)) return;
 
             // The record's FIRST part is the new ground for part req.Part - 0 unless a protocol 2 sender names
@@ -397,7 +401,7 @@ namespace TerroritySmellatory
             // clamped to today's MaxRadius before it joins; the parts it leaves alone keep the size they have.
             if (!Territory.SanitizePart(incoming.Shape, TSConfig.MaxHalfExtent.Value, out TerritoryShape part))
             {
-                Reply(peer, req.RequestId, false, "The new position or size was not a number.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_bad_size"), 0);
                 return;
             }
 
@@ -408,7 +412,7 @@ namespace TerroritySmellatory
             if (req.Part == 0) updated.Y = incoming.Y;
             if (!updated.Sanitize(KeepLimit(updated)))
             {
-                Reply(peer, req.RequestId, false, "The new position or size was not a number.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_bad_size"), 0);
                 return;
             }
             updated.Revision = existing.Revision + 1;
@@ -419,18 +423,18 @@ namespace TerroritySmellatory
             if (updated.PartCount == 1)
             {
                 Plugin.Log.LogInfo($"{who} reshaped territory #{updated.Id} '{updated.Name}' to {updated.Ground.Describe()} at {Pos(updated)}.");
-                Reply(peer, req.RequestId, true, $"Moved #{updated.Id} '{updated.Name}' ({updated.Ground.Describe()}).", updated.Id);
+                Reply(peer, req.RequestId, true, WireText.Say("ts_wire_moved", updated.Id, updated.Name, updated.Ground.Describe()), updated.Id);
                 return;
             }
             TerritoryShape moved = updated.GetPart(req.Part);
             Plugin.Log.LogInfo($"{who} reshaped part {req.Part + 1} of territory #{updated.Id} '{updated.Name}' to {moved.Describe()} at {Pos(moved)}.");
-            Reply(peer, req.RequestId, true, $"Moved part {req.Part + 1} of #{updated.Id} '{updated.Name}' ({moved.Describe()}).", updated.Id);
+            Reply(peer, req.RequestId, true, WireText.Say("ts_wire_moved_part", req.Part + 1, updated.Id, updated.Name, moved.Describe()), updated.Id);
         }
 
         private static void Delete(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
 
             // Removing a territory never changes how the ones inside it behave: each keeps, as its own, everything it was
             // following, and moves up to the removed territory's parent (Inheritance.ReleaseChildren).
@@ -441,7 +445,7 @@ namespace TerroritySmellatory
                 originals.Add(TerritoryStore.Get(copy.Id));
                 if (!copy.Sanitize(KeepLimit(copy)))
                 {
-                    Reply(peer, req.RequestId, false, $"'{copy.DisplayName}' (inside it) did not validate.", 0);
+                    Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_validate_inside", copy.DisplayName), 0);
                     return;
                 }
             }
@@ -462,14 +466,22 @@ namespace TerroritySmellatory
                 : freed.Count == 1 ? $" Its sub-territory keeps the rules it had and now sits {now}."
                 : $" Its {freed.Count} sub-territories keep the rules they had and now sit {now}.";
             Plugin.Log.LogInfo($"{who} deleted territory #{existing.Id} '{existing.Name}'.{kept}");
-            Reply(peer, req.RequestId, true, $"Deleted #{existing.Id} '{existing.Name}'.{kept}", existing.Id);
+            // The log keeps its one English line above; the reply is the template of the case (a sub-territory or several, moved inside another or to the top).
+            string deleted = freed.Count == 0 ? WireText.Say("ts_wire_deleted", existing.Id, existing.Name)
+                : freed.Count == 1 ? (existing.ParentId > 0
+                    ? WireText.Say("ts_wire_deleted_sub_in", existing.Id, existing.Name, existing.ParentId)
+                    : WireText.Say("ts_wire_deleted_sub_top", existing.Id, existing.Name))
+                : (existing.ParentId > 0
+                    ? WireText.Say("ts_wire_deleted_subs_in", existing.Id, existing.Name, freed.Count, existing.ParentId)
+                    : WireText.Say("ts_wire_deleted_subs_top", existing.Id, existing.Name, freed.Count));
+            Reply(peer, req.RequestId, true, deleted, existing.Id);
         }
 
         /// <summary>A territory and everything inside it, at any depth, in one save.</summary>
         private static void DeleteTree(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
 
             var gone = new List<Territory> { existing };
             gone.AddRange(Inheritance.Descendants(TerritoryStore.Territories, existing.Id));
@@ -489,7 +501,9 @@ namespace TerroritySmellatory
 
             string inside = gone.Count == 1 ? "" : $" and the {Count(gone.Count - 1, "territory", "territories")} inside it";
             Plugin.Log.LogInfo($"{who} deleted territory #{existing.Id} '{existing.Name}'{inside}.");
-            Reply(peer, req.RequestId, true, $"Deleted #{existing.Id} '{existing.Name}'{inside}.", existing.Id);
+            Reply(peer, req.RequestId, true, gone.Count == 1 ? WireText.Say("ts_wire_deleted", existing.Id, existing.Name)
+                : gone.Count == 2 ? WireText.Say("ts_wire_deleted_tree_one", existing.Id, existing.Name)
+                : WireText.Say("ts_wire_deleted_tree_many", existing.Id, existing.Name, gone.Count - 1), existing.Id);
         }
 
         private static void Reload(ZNetPeer peer, Protocol.Request req, string who)
@@ -498,7 +512,7 @@ namespace TerroritySmellatory
             // (TerritoryStore.Load) - so there is nothing to send, and no client rebuilds its map for the same list.
             if (TerritoryStore.Reload()) Changed();
             string msg = TerritoryStore.Writable
-                ? $"Reloaded {TerritoryStore.Territories.Count} territories from disk."
+                ? WireText.Say("ts_wire_reloaded", TerritoryStore.Territories.Count)
                 : TerritoryStore.ReadOnlyReason;
             Plugin.Log.LogInfo($"{who} reloaded territories: {msg}");
             Reply(peer, req.RequestId, TerritoryStore.Writable, msg, 0);
@@ -512,7 +526,7 @@ namespace TerroritySmellatory
         {
             if (!Enum.IsDefined(typeof(PvPRule), req.Value))
             {
-                Reply(peer, req.RequestId, false, $"{req.Value} is not a PvP rule this server knows - is it running an older TerroritySmellatory?", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_pvp_unknown", req.Value), 0);
                 return;
             }
 
@@ -520,7 +534,7 @@ namespace TerroritySmellatory
             PvPRule was = TerritoryStore.WorldPvP;
             if (rule == was)
             {
-                Reply(peer, req.RequestId, true, $"No change: {WorldSettings.DescribePvP(was)}.", 0);
+                Reply(peer, req.RequestId, true, WireText.PvPNoChange(was), 0);
                 return;
             }
 
@@ -528,7 +542,258 @@ namespace TerroritySmellatory
             if (!Commit(peer, req, out string error)) { TerritoryStore.SetWorldPvP(was); Reply(peer, req.RequestId, false, error, 0); return; }
 
             Plugin.Log.LogInfo($"{who} set the world's PvP rule to {rule} (it was {was}).");
-            Reply(peer, req.RequestId, true, $"World rule saved: {WorldSettings.DescribePvP(rule)}.", 0);
+            Reply(peer, req.RequestId, true, WireText.PvPSaved(rule), 0);
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // OUTPOSTS (0.7.0) - the two admin requests the capture rule has, and the saves the rule itself makes (Rules/Capture.cs,
+        // Rules/CaptureStandards.cs). Every one is the same clone -> edit -> store -> save -> roll back as the handlers above.
+        // ─────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// TargetId's capture point becomes the position in Record.StandardX/StandardZ (the admin's own, as their game reports it), or goes back to the middle
+        /// of the first part when Record.HasStandard is false. The one position a client writes that the server believes - for an ADMIN, who can do everything
+        /// to a territory anyway - and still only a finite one that lies on the outpost's own ground.
+        /// </summary>
+        private static void SetStandard(ZNetPeer peer, Protocol.Request req, string who)
+        {
+            Territory existing = TerritoryStore.Get(req.TargetId);
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
+            if (!existing.IsCapturable)
+            {
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_outpost_point", existing.DisplayName, existing.Id), 0);
+                return;
+            }
+            if (req.Record == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_position"), 0); return; }
+
+            Territory updated = existing.Clone();
+            string where, pointX = null, pointZ = null;
+            if (req.Record.HasStandard)
+            {
+                float x = req.Record.StandardX, z = req.Record.StandardZ;
+                if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(z) || float.IsInfinity(z))
+                {
+                    Reply(peer, req.RequestId, false, WireText.Say("ts_wire_bad_position"), 0);
+                    return;
+                }
+                updated.HasStandard = true;
+                updated.StandardX = x;
+                updated.StandardZ = z;
+                if (!updated.StandardInside())
+                {
+                    Reply(peer, req.RequestId, false, WireText.Say("ts_wire_spot_outside", existing.DisplayName), 0);
+                    return;
+                }
+                pointX = x.ToString("0.#", CultureInfo.InvariantCulture);
+                pointZ = z.ToString("0.#", CultureInfo.InvariantCulture);
+                where = "(" + pointX + ", " + pointZ + ")";
+            }
+            else
+            {
+                if (!existing.HasStandard) { Reply(peer, req.RequestId, true, WireText.Say("ts_wire_point_already_middle", existing.Id, existing.DisplayName), existing.Id); return; }
+                updated.HasStandard = false;
+                updated.StandardX = 0f;
+                updated.StandardZ = 0f;
+                where = "the middle of its first part";
+            }
+            updated.Revision = existing.Revision + 1;
+
+            TerritoryStore.Replace(updated);
+            if (!Commit(peer, req, out string error)) { TerritoryStore.Replace(existing); Reply(peer, req.RequestId, false, error, 0); return; }
+
+            Plugin.Log.LogInfo($"{who} moved the capture point of territory #{updated.Id} '{updated.Name}' to {where}.");
+            Reply(peer, req.RequestId, true, pointX != null
+                ? WireText.Say("ts_wire_point_set", updated.Id, updated.Name, pointX, pointZ)
+                : WireText.Say("ts_wire_point_middle", updated.Id, updated.Name), updated.Id);
+        }
+
+        /// <summary>
+        /// TargetId's holder becomes the guild named in Record.HolderGuildName or the ONLINE player named in Record.HolderPlayerName, resolved here: a name is
+        /// all an admin has, and ids are the server's to look up (a player id cannot be guessed). Both empty clears the holder - the outpost is neutral and its
+        /// standard goes. Setting a holder starts the lock, as a capture does.
+        /// </summary>
+        private static void SetHolder(ZNetPeer peer, Protocol.Request req, string who)
+        {
+            Territory existing = TerritoryStore.Get(req.TargetId);
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
+            if (!existing.IsCapturable)
+            {
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_outpost_holder", existing.DisplayName, existing.Id), 0);
+                return;
+            }
+
+            // The two names are read off the request's raw record: nothing has sanitised it (Territory.Sanitize drops a holder NAME that has no id).
+            string guildName = (req.Record?.HolderGuildName ?? "").Trim();
+            string playerName = (req.Record?.HolderPlayerName ?? "").Trim();
+            long now = DateTime.UtcNow.Ticks;
+            Territory updated = existing.Clone();
+            string what, said;
+
+            if (guildName.Length == 0 && playerName.Length == 0)
+            {
+                if (!existing.IsHeld) { Reply(peer, req.RequestId, true, WireText.Say("ts_wire_holder_already_none", existing.Id, existing.DisplayName), existing.Id); return; }
+                updated.SetHolder(CaptureSide.None);
+                updated.CapturedUtcTicks = 0L;
+                updated.HolderSeenUtcTicks = 0L;
+                updated.NeutralUtcTicks = now;   // the clock a FOUNDED outpost expires by starts here
+                what = $"cleared the holder of territory #{updated.Id} '{updated.Name}' (now neutral)";   // the log's line
+                said = WireText.Say("ts_wire_holder_cleared", updated.Id, updated.Name);
+            }
+            else
+            {
+                CaptureSide side;
+                if (guildName.Length > 0 && playerName.Length > 0)
+                {
+                    Reply(peer, req.RequestId, false, WireText.Say("ts_wire_holder_both"), 0);
+                    return;
+                }
+                if (guildName.Length > 0)
+                {
+                    if (!GuildsBridge.Available)
+                    {
+                        Reply(peer, req.RequestId, false, WireText.Say("ts_wire_holder_no_guilds"), 0);
+                        return;
+                    }
+                    GuildInfo? guild = GuildsBridge.GuildByName(guildName);
+                    if (guild == null || guild.Value.Id == 0)
+                    {
+                        Reply(peer, req.RequestId, false, WireText.Say("ts_wire_holder_no_guild", guildName), 0);
+                        return;
+                    }
+                    side = CaptureSide.Guild(guild.Value.Id, guild.Value.Name);
+                }
+                else
+                {
+                    List<TerritoryMember> online = OnlinePlayers();
+                    TerritoryMember match = online.Find(m => string.Equals(m.Name, playerName, StringComparison.OrdinalIgnoreCase));
+                    if (match == null)
+                    {
+                        List<TerritoryMember> starts = online.FindAll(m => m.Name.StartsWith(playerName, StringComparison.OrdinalIgnoreCase));
+                        if (starts.Count == 1) match = starts[0];
+                        else if (starts.Count > 1)
+                        {
+                            Reply(peer, req.RequestId, false, WireText.Say("ts_wire_holder_ambiguous", playerName, string.Join(", ", starts.ConvertAll(m => m.Name))), 0);
+                            return;
+                        }
+                    }
+                    if (match == null)
+                    {
+                        Reply(peer, req.RequestId, false, WireText.Say("ts_wire_holder_offline", playerName), 0);
+                        return;
+                    }
+                    side = CaptureSide.Player(match.Id, match.Name);
+                }
+
+                updated.SetHolder(side);
+                updated.CapturedUtcTicks = now;
+                updated.HolderSeenUtcTicks = now;
+                updated.NeutralUtcTicks = 0L;
+                what = $"made {side.Name} the holder of territory #{updated.Id} '{updated.Name}'";   // the log's line
+                said = WireText.Say("ts_wire_holder_made", side.Name, updated.Id, updated.Name);
+            }
+            updated.Revision = existing.Revision + 1;
+
+            TerritoryStore.Replace(updated);
+            if (!Commit(peer, req, out string error)) { TerritoryStore.Replace(existing); Reply(peer, req.RequestId, false, error, 0); return; }
+
+            Plugin.Log.LogInfo($"{who} {what}.");
+            Reply(peer, req.RequestId, true, said, updated.Id);
+        }
+
+        /// <summary>
+        /// The capture rule's own save of an EXISTING outpost (a capture, a fall, a founded outpost's expiry clock): the record the rule edited, stored,
+        /// saved, and everyone told - or, when the save fails, the old record put back and false returned. The caller makes <paramref name="updated"/> from
+        /// a CLONE of the stored one (never the stored object itself, or there is nothing to put back). <paramref name="warn"/> logs the success at
+        /// warning level, for a change an admin should notice (a holder cleared because its guild is gone).
+        /// </summary>
+        internal static bool ServerEdit(Territory updated, string logLine, bool warn = false)
+        {
+            Territory existing = updated != null ? TerritoryStore.Get(updated.Id) : null;
+            if (existing == null) return false;
+
+            updated.Revision = existing.Revision + 1;
+            TerritoryStore.Replace(updated);
+            if (!Commit(null, null, out string error))
+            {
+                TerritoryStore.Replace(existing);
+                Plugin.Log.LogError($"Capture: could not save ({logLine}): {error}");
+                return false;
+            }
+            if (warn) Plugin.Log.LogWarning($"Capture: {logLine}.");
+            else Plugin.Log.LogInfo($"Capture: {logLine}.");
+            return true;
+        }
+
+        /// <summary>
+        /// A NEW outpost the rule makes (a player's standard founding one): placed, checked and sanitised by the same TerritoryEdits.PrepareNew an admin's
+        /// Create goes through, then stored and saved. PrepareNew clears the capture state a record from a client must never bring, so
+        /// <paramref name="afterPrepare"/> is where the caller sets the holder, the times and Founded. Null with the reason in <paramref name="error"/>
+        /// (<paramref name="saveFailed"/> says which kind) when it did not work, with nothing stored.
+        /// </summary>
+        internal static Territory ServerCreate(Territory t, string createdBy, Action<Territory> afterPrepare, out string error, out bool saveFailed)
+        {
+            saveFailed = false;
+            if (TerritoryStore.Territories.Count >= TSConfig.MaxTerritories.Value)
+            {
+                error = WireText.Say("ts_wire_max_territories", TSConfig.MaxTerritories.Value);
+                return null;
+            }
+            error = TerritoryEdits.PrepareNew(TerritoryStore.Territories, TerritoryIndex.All, t, TSConfig.MaxHalfExtent.Value);
+            if (error != null) return null;
+
+            afterPrepare?.Invoke(t);
+            if (!t.Sanitize(KeepLimit(t)))
+            {
+                error = "The new outpost's position or size was not a number.";
+                return null;
+            }
+
+            t.CreatedBy = createdBy ?? "";
+            t.CreatedTicks = DateTime.UtcNow.Ticks;
+            t.Revision = 1;
+            TerritoryStore.Add(t);
+            if (string.IsNullOrEmpty(t.Name)) t.Name = $"Territory {t.Id}";
+            if (!Commit(null, null, out error))
+            {
+                TerritoryStore.Remove(t.Id);
+                saveFailed = true;
+                return null;
+            }
+            return t;
+        }
+
+        /// <summary>
+        /// The capture rule deletes an outpost (a founded one nobody took, left neutral too long): the same removal an admin's Delete makes - whatever sat
+        /// inside keeps the rules it had and moves up - saved in one step, and put back whole when the save fails.
+        /// </summary>
+        internal static bool ServerDelete(Territory existing, string logLine)
+        {
+            if (existing == null || TerritoryStore.Get(existing.Id) == null) return false;
+
+            List<Territory> freed = Inheritance.ReleaseChildren(TerritoryStore.Territories, TerritoryStore.Effective, existing.Id, existing.ParentId);
+            var originals = new List<Territory>(freed.Count);
+            foreach (Territory copy in freed)
+            {
+                originals.Add(TerritoryStore.Get(copy.Id));
+                if (!copy.Sanitize(KeepLimit(copy)))
+                {
+                    Plugin.Log.LogError($"Capture: could not delete '{existing.DisplayName}': '{copy.DisplayName}' (inside it) did not validate.");
+                    return false;
+                }
+            }
+
+            int at = TerritoryStore.IndexOf(existing.Id);
+            TerritoryStore.Remove(existing.Id);
+            foreach (Territory copy in freed) TerritoryStore.Replace(copy);
+            if (!Commit(null, null, out string error))
+            {
+                TerritoryStore.Restore(existing, at);
+                foreach (Territory original in originals) TerritoryStore.Replace(original);
+                Plugin.Log.LogError($"Capture: could not save ({logLine}): {error}");
+                return false;
+            }
+            Plugin.Log.LogInfo($"Capture: {logLine}.");
+            return true;
         }
 
         private static void Refresh(ZNetPeer peer, Protocol.Request req)
@@ -536,7 +801,7 @@ namespace TerroritySmellatory
             if (peer != null && _peers.TryGetValue(peer.m_uid, out PeerState state)) state.SentRevision = -1;
             _syncNow = true;
             if (peer == null) PublishLocal();
-            Reply(peer, req.RequestId, true, "Territory list refreshed.", 0);
+            Reply(peer, req.RequestId, true, WireText.Say("ts_wire_refreshed"), 0);
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -551,9 +816,9 @@ namespace TerroritySmellatory
         {
             if (!PartsAllowed(peer, req)) return;
             Territory target = TerritoryStore.Get(req.TargetId);
-            if (target == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (target == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
             Territory other = TerritoryStore.Get(req.OtherId);
-            if (other == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.OtherId}.", 0); return; }
+            if (other == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.OtherId), 0); return; }
 
             // A territory and one inside it cannot be combined: the sub-territory's ground would land in its own parent.
             string refused = TerritoryEdits.CombineRefusal(TerritoryStore.Territories, target, other);
@@ -571,7 +836,7 @@ namespace TerroritySmellatory
             if (refused != null) { Reply(peer, req.RequestId, false, refused, 0); return; }
             if (!combined.Sanitize(KeepLimit(combined)))
             {
-                Reply(peer, req.RequestId, false, "The combined territory did not validate.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_combined_invalid"), 0);
                 return;
             }
             combined.Revision = target.Revision + 1;
@@ -584,7 +849,7 @@ namespace TerroritySmellatory
                 originals.Add(TerritoryStore.Get(copy.Id));
                 if (!copy.Sanitize(KeepLimit(copy)))
                 {
-                    Reply(peer, req.RequestId, false, $"'{copy.DisplayName}' (inside '{other.DisplayName}') did not validate.", 0);
+                    Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_validate_inside_of", copy.DisplayName, other.DisplayName), 0);
                     return;
                 }
             }
@@ -598,7 +863,7 @@ namespace TerroritySmellatory
                 after.Add(moved ?? t);
             }
             string tooDeep = Inheritance.Validate(after);
-            if (tooDeep != null) { Reply(peer, req.RequestId, false, $"That would break the nesting: {tooDeep}.", 0); return; }
+            if (tooDeep != null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_combine_nesting", tooDeep), 0); return; }
 
             // One save for both, so there is never a file - or a snapshot on anybody's screen - with the other's
             // ground in two territories or in none. Its place in the list is kept for the undo.
@@ -617,7 +882,9 @@ namespace TerroritySmellatory
 
             string members = Count(joined, "new member", "new members");
             Plugin.Log.LogInfo($"{who} combined territory #{other.Id} '{other.Name}' into #{combined.Id} '{combined.Name}': {combined.Ground.Describe()}, {members}.");
-            Reply(peer, req.RequestId, true, $"Combined '{other.Name}' (#{other.Id}) into '{combined.Name}' (#{combined.Id}): {combined.PartCount} parts, {members}.", combined.Id);
+            Reply(peer, req.RequestId, true, joined == 0 ? WireText.Say("ts_wire_combined_none", other.Name, other.Id, combined.Name, combined.Id, combined.PartCount)
+                : joined == 1 ? WireText.Say("ts_wire_combined_one", other.Name, other.Id, combined.Name, combined.Id, combined.PartCount)
+                : WireText.Say("ts_wire_combined_many", other.Name, other.Id, combined.Name, combined.Id, combined.PartCount, joined), combined.Id);
         }
 
         /// <summary>The record's ground - its first part, as the hammer marked it - becomes a new part of TargetId.</summary>
@@ -625,14 +892,14 @@ namespace TerroritySmellatory
         {
             if (!PartsAllowed(peer, req)) return;
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
-            if (req.Record == null) { Reply(peer, req.RequestId, false, "The request carried no part.", 0); return; }
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
+            if (req.Record == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_part_no_record"), 0); return; }
 
             // New ground, so held to today's MaxRadius as a new territory is - and before it joins, so the limit the
             // whole is sanitised with below can only ever protect the parts already there.
             if (!Territory.SanitizePart(req.Record.Shape, TSConfig.MaxHalfExtent.Value, out TerritoryShape part))
             {
-                Reply(peer, req.RequestId, false, "The new part's position or size was not a number.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_part_bad_size"), 0);
                 return;
             }
 
@@ -641,7 +908,7 @@ namespace TerroritySmellatory
             if (refused != null) { Reply(peer, req.RequestId, false, refused, 0); return; }
             if (!updated.Sanitize(KeepLimit(updated)))
             {
-                Reply(peer, req.RequestId, false, "The territory did not validate.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_validate"), 0);
                 return;
             }
             updated.Revision = existing.Revision + 1;
@@ -650,14 +917,14 @@ namespace TerroritySmellatory
             if (!Commit(peer, req, out string error)) { TerritoryStore.Replace(existing); Reply(peer, req.RequestId, false, error, 0); return; }
 
             Plugin.Log.LogInfo($"{who} added part {updated.PartCount} ({part.Describe()}) at {Pos(part)} to territory #{updated.Id} '{updated.Name}'.");
-            Reply(peer, req.RequestId, true, $"Added part {updated.PartCount} to #{updated.Id} '{updated.Name}' ({part.Describe()}).", updated.Id);
+            Reply(peer, req.RequestId, true, WireText.Say("ts_wire_part_added", updated.PartCount, updated.Id, updated.Name, part.Describe()), updated.Id);
         }
 
         /// <summary>TargetId loses part number Part (0 = the first); it must keep at least one.</summary>
         private static void RemovePart(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
             if (!Current(peer, req, existing)) return;
 
             Territory updated = existing.Clone();
@@ -665,7 +932,7 @@ namespace TerroritySmellatory
             if (refused != null) { Reply(peer, req.RequestId, false, refused, 0); return; }
             if (!updated.Sanitize(KeepLimit(updated)))
             {
-                Reply(peer, req.RequestId, false, "The territory did not validate.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_validate"), 0);
                 return;
             }
             updated.Revision = existing.Revision + 1;
@@ -676,18 +943,19 @@ namespace TerroritySmellatory
             TerritoryShape removed = existing.GetPart(req.Part);
             string left = Count(updated.PartCount, "part", "parts");
             Plugin.Log.LogInfo($"{who} removed part {req.Part + 1} ({removed.Describe()}) at {Pos(removed)} from territory #{updated.Id} '{updated.Name}'; {left} left.");
-            Reply(peer, req.RequestId, true, $"Removed part {req.Part + 1} of #{updated.Id} '{updated.Name}'; {left} left.", updated.Id);
+            Reply(peer, req.RequestId, true, updated.PartCount == 1 ? WireText.Say("ts_wire_part_removed_one", req.Part + 1, updated.Id, updated.Name)
+                : WireText.Say("ts_wire_part_removed_many", req.Part + 1, updated.Id, updated.Name, updated.PartCount), updated.Id);
         }
 
         /// <summary>TargetId's part number Part becomes a territory of its own, with TargetId's rules. The reply names the NEW territory.</summary>
         private static void SplitPart(ZNetPeer peer, Protocol.Request req, string who)
         {
             Territory existing = TerritoryStore.Get(req.TargetId);
-            if (existing == null) { Reply(peer, req.RequestId, false, $"There is no territory #{req.TargetId}.", 0); return; }
+            if (existing == null) { Reply(peer, req.RequestId, false, WireText.Say("ts_wire_no_territory", req.TargetId), 0); return; }
             if (!Current(peer, req, existing)) return;
             if (TerritoryStore.Territories.Count >= TSConfig.MaxTerritories.Value)
             {
-                Reply(peer, req.RequestId, false, $"This world already has the maximum of {TSConfig.MaxTerritories.Value} territories.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_max_territories", TSConfig.MaxTerritories.Value), 0);
                 return;
             }
 
@@ -697,7 +965,7 @@ namespace TerroritySmellatory
             // Neither half is new ground, so each keeps the size it was placed at: its own limit, not today's.
             if (!updated.Sanitize(KeepLimit(updated)) || !split.Sanitize(KeepLimit(split)))
             {
-                Reply(peer, req.RequestId, false, "The territory did not validate.", 0);
+                Reply(peer, req.RequestId, false, WireText.Say("ts_wire_not_validate"), 0);
                 return;
             }
 
@@ -719,7 +987,7 @@ namespace TerroritySmellatory
             }
 
             Plugin.Log.LogInfo($"{who} split part {req.Part + 1} off territory #{updated.Id} '{updated.Name}' as #{split.Id} '{split.Name}' ({split.Ground.Describe()}) at {Pos(split)}.");
-            Reply(peer, req.RequestId, true, $"Split part {req.Part + 1} off #{updated.Id} '{updated.Name}' as #{split.Id} '{split.Name}'.", split.Id);
+            Reply(peer, req.RequestId, true, WireText.Say("ts_wire_part_split", req.Part + 1, updated.Id, updated.Name, split.Id, split.Name), split.Id);
         }
 
         /// <summary>The effective record of a territory (what it means once it has taken what it follows), or null.</summary>
@@ -738,7 +1006,7 @@ namespace TerroritySmellatory
         private static bool PartsAllowed(ZNetPeer peer, Protocol.Request req)
         {
             if (TSConfig.MaxParts.Value > 1) return true;
-            Reply(peer, req.RequestId, false, "Territories of several parts are turned off on this server (MaxParts is 1).", 0);
+            Reply(peer, req.RequestId, false, WireText.Say("ts_wire_parts_off"), 0);
             return false;
         }
 
@@ -754,7 +1022,7 @@ namespace TerroritySmellatory
         private static bool Current(ZNetPeer peer, Protocol.Request req, Territory existing)
         {
             if (req.BaseRevision == 0 || req.BaseRevision == existing.Revision) return true;
-            Reply(peer, req.RequestId, false, $"'{existing.DisplayName}' (#{existing.Id}) changed while this was on its way - look at its parts again and pick again.", 0);
+            Reply(peer, req.RequestId, false, WireText.Say("ts_wire_changed_meanwhile", existing.DisplayName, existing.Id), 0);
             return false;
         }
 

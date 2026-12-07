@@ -105,7 +105,7 @@ namespace TerroritySmellatory
             foreach (LevelEffects le in go.GetComponentsInChildren<LevelEffects>(true)) UnityEngine.Object.DestroyImmediate(le);
 
             Humanoid h = go.GetComponent<Humanoid>();
-            h.m_name = "Territory guard";
+            h.m_name = "$ts_guard_name";               // a token, so the game words it in the player's language (TSLocalization puts our rows into its dictionary); a hover shows the guard's own name (TerritoryGuard)
             h.m_group = "TS_Guard";                   // one group: the guards are friends to each other
             h.m_faction = Character.Faction.Dverger;  // monsters hunt it, players are not its enemies
             h.m_hideHud = true;                       // no health bar over a guard nobody can hurt
@@ -415,19 +415,19 @@ namespace TerroritySmellatory
             Territory here = TerritoryIndex.GoverningAt(me.transform.position);
             if (here == null || !here.Has(TerritoryFlags.Guards))
             {
-                Show("No guards watch this place.");
+                Show(TSLocalization.L("ts_wire_guard_no_watch"));      // the same sentence the server sends a caller (Net/WireText.cs): one row, one translation
                 return;
             }
             if (Time.time - _lastLocalCall < TSConfig.GuardCallCooldown.Value)
             {
-                Show("The guards are still catching their breath.");
+                Show(TSLocalization.L("ts_wire_guard_breath"));
                 return;
             }
             _lastLocalCall = Time.time;
             Character threat = FindThreat(me, ThreatRange);
             if (threat == null)
             {
-                Show("The guards see no threat.");
+                Show(TSLocalization.L("ts_wire_guard_no_threat"));
                 return;
             }
             ZDOID target = threat.GetZDOID();
@@ -435,7 +435,8 @@ namespace TerroritySmellatory
 
             if (ZNet.instance.IsServer())
             {
-                Show(OnCall(ZDOMan.GetSessionID(), me.transform.position, target));
+                // this machine IS the server: its answer is the English sentence it would have sent down the wire, worded for this player the same way
+                Show(TSLocalization.FromWire(OnCall(ZDOMan.GetSessionID(), me.transform.position, target)));
                 return;
             }
             ZNetPeer server = ZNet.instance.GetServerPeer();
@@ -471,10 +472,10 @@ namespace TerroritySmellatory
             if (!string.IsNullOrEmpty(text) && MessageHud.instance != null) MessageHud.instance.ShowMessage(MessageHud.MessageType.TopLeft, text);
         }
 
-        /// <summary>The server's answer to this client's call (Protocol.RpcGuardNotice).</summary>
+        /// <summary>The server's answer to this client's call (Protocol.RpcGuardNotice). It arrives as an English sentence (a 0.6.0-shaped message) and is shown in this player's language (Net/WireText.cs).</summary>
         internal static void OnNotice(ZRpc rpc, string text)
         {
-            if (Player.m_localPlayer != null) Show(text);
+            if (Player.m_localPlayer != null) Show(TSLocalization.FromWire(text));
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -505,15 +506,15 @@ namespace TerroritySmellatory
         /// <summary>Decides one call and acts on it. Returns the line the caller is shown.</summary>
         internal static string OnCall(long caller, Vector3 at, ZDOID target)
         {
-            if (ZDOMan.instance == null || ZNetScene.instance == null || !ZNetScene.instance.HasPrefab(CalledHash)) return "No guard answers.";
+            if (ZDOMan.instance == null || ZNetScene.instance == null || !ZNetScene.instance.HasPrefab(CalledHash)) return WireText.Say("ts_wire_guard_none");
             float now = Time.time;
-            if (_lastCall.TryGetValue(caller, out float last) && now - last < TSConfig.GuardCallCooldown.Value) return "The guards are still catching their breath.";
+            if (_lastCall.TryGetValue(caller, out float last) && now - last < TSConfig.GuardCallCooldown.Value) return WireText.Say("ts_wire_guard_breath");
             _lastCall[caller] = now;
 
             Territory t = TerritoryIndex.GoverningAt(at);
-            if (t == null || !t.Has(TerritoryFlags.Guards)) return "No guards watch this place.";
+            if (t == null || !t.Has(TerritoryFlags.Guards)) return WireText.Say("ts_wire_guard_no_watch");
             ZDO tz = ZDOMan.instance.GetZDO(target);
-            if (!ValidThreat(tz, at)) return "The guards see no threat.";
+            if (!ValidThreat(tz, at)) return WireText.Say("ts_wire_guard_no_threat");
 
             ZDO guard = NearestGuard(t.Id, at, TSConfig.GuardCallRadius.Value);
             if (guard != null)
@@ -521,7 +522,7 @@ namespace TerroritySmellatory
                 // the guard's owner runs its AI: the call goes to the object, and that game's copy answers it
                 ZRoutedRpc.instance.InvokeRoutedRPC(guard.GetOwner(), guard.m_uid, TerritoryGuard.GoRpc, target);
                 Plugin.Debug($"[guards] '{t.DisplayName}': peer {caller} called; {guard.GetString(TerritoryGuard.NameKey, "a guard")} sent against {target}");
-                return "A guard answers your call.";
+                return WireText.Say("ts_wire_guard_answers");
             }
 
             Vector3 dir = tz.GetPosition() - at;
@@ -542,7 +543,7 @@ namespace TerroritySmellatory
             });
             fresh.SetOwner(caller);   // last: from here the ZDO is the caller's game's to write, which has the fight in view
             Plugin.Debug($"[guards] '{t.DisplayName}': peer {caller} called; no guard within {TSConfig.GuardCallRadius.Value:0} m, {name} came at {pos}");
-            return "The guards come.";
+            return WireText.Say("ts_wire_guard_come");
         }
 
         // a monster near the caller that is after somebody: the prefab is a Character with an AI on the monsters' side, the ZDO says it is alerted

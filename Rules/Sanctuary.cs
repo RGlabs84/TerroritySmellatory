@@ -21,6 +21,11 @@ namespace TerroritySmellatory
     /// world and copies the first, and an effect in only one of them is missing whenever something looks
     /// one up by hash (the dual-hook rule, MASTER_IMPLEMENTATIONS / DeathBeforeDishonor). NameHash() hashes
     /// the ScriptableObject's .name, not m_name, so .name is the stable identity and m_name the display.
+    ///
+    /// 9L (0.7.0). The effect's NAME is the territory's own (an admin's text, shown as typed, or "Territory 7" in the player's language for one nobody
+    /// named); its TOOLTIP is words, in the player's language, and is rebuilt when the language changes (TSLocalization.Generation moves with it).
+    /// Neither is a save key (9L trap 1 is about items): StatusEffect.NameHash() hashes the object's own name, "SE_TerroritySanctuary"
+    /// (StatusEffect.cs:360-366), and a status effect is saved by that hash, never by m_name, so m_name and m_tooltip may follow the language.
     /// </remarks>
     internal static class Sanctuary
     {
@@ -29,6 +34,7 @@ namespace TerroritySmellatory
         private static SE_Stats _template;
         private static int _hash;
         private static Territory _tooltipFor;   // the very record: a parent's edit changes a sub-territory's record, not its Revision
+        private static int _tooltipGeneration = -1;   // and the language it was worded in
         private static string _tooltip = "";
 
         internal static int Hash => _hash != 0 ? _hash : (_hash = EffectName.GetStableHashCode());
@@ -40,7 +46,7 @@ namespace TerroritySmellatory
                 if (_template != null) return _template;
                 _template = ScriptableObject.CreateInstance<SE_Stats>();
                 _template.name = EffectName;
-                _template.m_name = "Territory";
+                _template.m_name = "$ts_rule_sanctuary_name";      // never shown for long: Apply writes the territory's own name over it
                 _template.m_tooltip = "";
                 _template.m_ttl = 0f;
                 _template.hideFlags = HideFlags.HideAndDontSave;
@@ -68,7 +74,7 @@ namespace TerroritySmellatory
             }
 
             if (se.m_icon == null) se.m_icon = Icon();
-            se.m_name = t.DisplayName;
+            se.m_name = t.NameFor(TSLocalization.L);
             se.m_healthRegenMultiplier = t.HealthRegen;
             se.m_staminaRegenMultiplier = t.StaminaRegen;
             se.m_eitrRegenMultiplier = t.EitrRegen;
@@ -87,18 +93,25 @@ namespace TerroritySmellatory
         /// <summary>The territory's own rules; SE_Stats appends the regen/carry/armour lines itself.</summary>
         private static string Tooltip(Territory t)
         {
-            if (ReferenceEquals(t, _tooltipFor)) return _tooltip;
+            if (ReferenceEquals(t, _tooltipFor) && _tooltipGeneration == TSLocalization.Generation) return _tooltip;
 
             var sb = new StringBuilder();
-            if (!string.IsNullOrEmpty(t.OwnerName)) sb.Append("Owner: ").Append(t.OwnerName).Append('\n');
-            foreach (string line in t.FeatureLines(TSConfig.AutoCloseDelay.Value))
+            // 0.7.0: on a held outpost the tooltip says "Holder: <name>" where it says "Owner: <name>" on any other territory (PanelMath.TooltipWho).
+            string who = PanelMath.TooltipWho(t, TSLocalization.L);
+            if (who != null) sb.Append(who).Append('\n');
+
+            // The territory's rule lines, in the player's language. The regen, carry and armour lines that close the list are left out BY NAME (not
+            // by their English prefix, which a translation does not share): SE_Stats writes those itself, in the game's words. On an outpost the first
+            // line is the short "Capturable outpost" (the holder has the line above).
+            bool outpostLine = t.IsCapturable;
+            foreach (string line in t.FeatureLines(TSConfig.AutoCloseDelay.Value, TSLocalization.L, false))
             {
-                if (line.StartsWith("Health regen") || line.StartsWith("Stamina regen") || line.StartsWith("Eitr regen") ||
-                    line.StartsWith("Carry weight") || line.StartsWith("Armor")) continue;
-                sb.Append(line).Append('\n');
+                sb.Append(outpostLine ? TSLocalization.L("ts_panel_feature_outpost") : line).Append('\n');
+                outpostLine = false;
             }
 
             _tooltipFor = t;
+            _tooltipGeneration = TSLocalization.Generation;
             _tooltip = sb.ToString().TrimEnd('\n');
             return _tooltip;
         }

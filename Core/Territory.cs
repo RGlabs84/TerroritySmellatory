@@ -99,6 +99,18 @@ namespace TerroritySmellatory
         /// territory gone, the server takes its guards away; moved, it moves them. Ported from ValtimaOnline's town guards.
         /// </summary>
         Guards = 1 << 15,
+
+        // 0.7.0 - a rule that stands alone, OFF unless an admin switches it on (or a player founds an outpost): not in DefaultFlags or
+        // DraftFlags, so no territory gains it by upgrading and a new one does not start with it.
+
+        /// <summary>
+        /// An OUTPOST: any player or guild can take it by standing in its capture circle, and holds it until someone else does (Core/CaptureMath.cs;
+        /// the server runs it, Rules/Capture.cs). Always a war zone (PvP is forced on), and it may sit inside another territory but nothing may sit
+        /// inside it. It can never carry StructureProtect or BarrierKeepsOutVisitors - holders could wall the standard in, or attackers could not
+        /// enter - so <see cref="Territory.CleanFlags"/> clears both whenever this is on. The flag, the holder and the capture point are the
+        /// outpost's own and are never followed from a parent.
+        /// </summary>
+        Capturable = 1 << 16,
     }
 
     /// <summary>PvP inside a territory. PERSISTED - append only.</summary>
@@ -172,8 +184,11 @@ namespace TerroritySmellatory
     public sealed class Territory
     {
         /// <summary>Wire/record format version. Bump when fields are APPENDED; never reorder existing ones.</summary>
-        /// <remarks>2 (0.2.0): the parts beyond the first (<see cref="ExtraParts"/>). 3 (0.4.0): the parent and what follows it (<see cref="ParentId"/>).</remarks>
-        public const int RecordVersion = 3;
+        /// <remarks>
+        /// 2 (0.2.0): the parts beyond the first (<see cref="ExtraParts"/>). 3 (0.4.0): the parent and what follows it (<see cref="ParentId"/>).
+        /// 4 (0.7.0): the capture rule's fields (<see cref="HasStandard"/> to <see cref="NeutralUtcTicks"/>).
+        /// </remarks>
+        public const int RecordVersion = 4;
 
         public const int MaxNameLength = 48;
         public const int MaxMessageLength = 160;
@@ -187,7 +202,7 @@ namespace TerroritySmellatory
             TerritoryFlags.StructureProtect | TerritoryFlags.NoMonsterSpawns | TerritoryFlags.NoRaids |
             TerritoryFlags.NoSkillLoss | TerritoryFlags.Sanctuary | TerritoryFlags.Announce | TerritoryFlags.ShowOnMap |
             TerritoryFlags.ShowBorder | TerritoryFlags.RunicBarrier | TerritoryFlags.BarrierKeepsOutVisitors |
-            TerritoryFlags.AutoCloseDoors | TerritoryFlags.MapNameOnly | TerritoryFlags.Guards;
+            TerritoryFlags.AutoCloseDoors | TerritoryFlags.MapNameOnly | TerritoryFlags.Guards | TerritoryFlags.Capturable;
 
         /// <summary>
         /// What a record with no "flags" key in the territory file reads as, and a bare <c>new Territory()</c>. Kept exactly
@@ -300,6 +315,111 @@ namespace TerroritySmellatory
         /// <summary>Does this territory take this ONE group of settings from its parent?</summary>
         public bool Follows(TerritoryFollow group) => ParentId > 0 && (Follow & group) != 0;
 
+        // ─────────────────────────────────────────────────────────────
+        // OUTPOSTS (0.7.0)
+        //
+        // A territory with TerritoryFlags.Capturable is an outpost: a side (a guild, or a guildless player alone) takes it by holding its capture
+        // circle and then holds it. What decides who holds it is the server's, and so is every field from HolderGuildId down; the panel edits only
+        // the capture point. None of these is ever followed from a parent: a sub-territory has its own, and a record with no outpost leaves them all
+        // at the defaults, which is exactly what every record before 0.7.0 reads as.
+        // ─────────────────────────────────────────────────────────────
+
+        /// <summary>True when an admin placed the capture point (<see cref="StandardX"/>, <see cref="StandardZ"/>); false means the middle of the first part.</summary>
+        public bool HasStandard;
+
+        /// <summary>The capture point, on the ground, when <see cref="HasStandard"/>. Always inside <see cref="Ground"/> (Sanitize clears it otherwise). Use <see cref="GetStandardPoint"/>.</summary>
+        public float StandardX;
+        public float StandardZ;
+
+        /// <summary>The holding guild's id (Guilds mod), 0 when the holder is not a guild.</summary>
+        public int HolderGuildId;
+
+        /// <summary>The holding guild's name as the server last saw it. "" when <see cref="HolderGuildId"/> is 0.</summary>
+        public string HolderGuildName = "";
+
+        /// <summary>The holding player's id when the holder is a guildless player; else 0. Never set together with <see cref="HolderGuildId"/>.</summary>
+        public long HolderPlayerId;
+        public string HolderPlayerName = "";
+
+        /// <summary>When it last changed hands (UTC ticks); the lock counts from here. 0 = never.</summary>
+        public long CapturedUtcTicks;
+
+        /// <summary>When a player of the holding side was last connected (UTC ticks). 0 = unknown.</summary>
+        public long HolderSeenUtcTicks;
+
+        /// <summary>Made by a player building the kit's standard, not marked by an admin. Only a founded outpost can expire.</summary>
+        public bool Founded;
+
+        /// <summary>When it last became neutral (UTC ticks); a founded outpost left neutral too long is deleted from here. 0 = not applicable.</summary>
+        public long NeutralUtcTicks;
+
+        public bool IsCapturable => Has(TerritoryFlags.Capturable);
+
+        public bool IsHeld => HolderGuildId != 0 || HolderPlayerId != 0L;
+
+        /// <summary>The side that holds it: a guild when a guild id is set (it wins over a player id), else the player, else <see cref="CaptureSide.None"/>.</summary>
+        public CaptureSide Holder =>
+            HolderGuildId != 0 ? CaptureSide.Guild(HolderGuildId, HolderGuildName)
+            : HolderPlayerId != 0L ? CaptureSide.Player(HolderPlayerId, HolderPlayerName)
+            : CaptureSide.None;
+
+        /// <summary>Writes the four holder fields from a side; <see cref="CaptureSide.None"/> clears them. Only one of guild and player is ever set.</summary>
+        public void SetHolder(CaptureSide side)
+        {
+            if (side.IsGuild)
+            {
+                HolderGuildId = side.GuildId;
+                HolderGuildName = side.Name ?? "";
+                HolderPlayerId = 0L;
+                HolderPlayerName = "";
+            }
+            else if (!side.IsNone)
+            {
+                HolderGuildId = 0;
+                HolderGuildName = "";
+                HolderPlayerId = side.PlayerId;
+                HolderPlayerName = side.Name ?? "";
+            }
+            else
+            {
+                HolderGuildId = 0;
+                HolderGuildName = "";
+                HolderPlayerId = 0L;
+                HolderPlayerName = "";
+            }
+        }
+
+        /// <summary>The holder's name: the guild's, else the player's, else "".</summary>
+        public string HolderName =>
+            !string.IsNullOrEmpty(HolderGuildName) ? HolderGuildName : HolderPlayerName ?? "";
+
+        /// <summary>The capture point: the admin's when one was placed, else the middle of the first part.</summary>
+        public void GetStandardPoint(out float x, out float z)
+        {
+            x = HasStandard ? StandardX : X;
+            z = HasStandard ? StandardZ : Z;
+        }
+
+        /// <summary>Does the capture point lie on the territory's ground? (It is the middle of the first part unless placed, which is always on it.)</summary>
+        public bool StandardInside()
+        {
+            GetStandardPoint(out float x, out float z);
+            return Ground.Contains(new Vector3(x, Y, z));
+        }
+
+        /// <summary>
+        /// Forgets everything the SERVER owns about an outpost - who holds it, when, when the holders were seen, whether it was founded, since when
+        /// it is neutral - and keeps what an admin sets (the capture point). For a record that arrives from a client, which never gets to say any of it.
+        /// </summary>
+        public void ClearCaptureState()
+        {
+            SetHolder(CaptureSide.None);
+            CapturedUtcTicks = 0L;
+            HolderSeenUtcTicks = 0L;
+            Founded = false;
+            NeutralUtcTicks = 0L;
+        }
+
         /// <summary>The FIRST part only. Anything asking where the territory is wants <see cref="Ground"/>.</summary>
         public TerritoryShape Shape => new TerritoryShape(Kind, X, Z, HalfX, HalfZ, Yaw);
 
@@ -355,10 +475,36 @@ namespace TerroritySmellatory
             if (playerId == OwnerId) return true;
             for (int i = 0; i < Members.Count; i++)
                 if (Members[i].Id == playerId) return true;
+
+            // 0.7.0: the holders of an outpost are its members, whoever they are this week - every rule that lets a member through lets them through.
+            // A guildless player holder is a plain id. A guild holder is only known to THIS game for this game's own player: the server told it
+            // which side it is (CaptureView), and it never guesses another player's guild, so a rule that asks about somebody else's id (a piece's
+            // builder, say) gets "not a member" and the server's own checks, which resolve every player, decide.
+            if (IsCapturable)
+            {
+                if (HolderPlayerId != 0L && playerId == HolderPlayerId) return true;
+                if (HolderGuildId != 0 && playerId == CaptureView.LocalPlayerId && HolderGuildId == CaptureView.LocalSide.GuildId) return true;
+            }
             return false;
         }
 
         public string DisplayName => string.IsNullOrEmpty(Name) ? $"Territory {Id}" : Name;
+
+        /// <summary>
+        /// The name to SHOW a player: the admin's own, or - for a territory nobody named - "Territory 7" in the player's language (9L). The log, the
+        /// console and the server's replies keep <see cref="DisplayName"/>, which is English.
+        /// </summary>
+        /// <remarks>
+        /// "Nobody named it" is two cases, and the second is the one that happens: the SERVER gives a territory created with no name the English
+        /// default "Territory 7" and stores that (TerritoryServer.Create, ServerCreate, SplitPart), so an unnamed territory never reaches a player
+        /// with an empty name. The stored default reads as unnamed here, or every unnamed territory would stay English for ever (the first client
+        /// run of the language phase, 2026-12-07: 'Territory 7' where 'Gebiet 7' was wanted, in all nine languages). An admin who really wants the
+        /// English words "Territory 7" as the name of territory 7 gets them in an English game and its translation elsewhere, which is the same thing.
+        /// </remarks>
+        internal string NameFor(TextSay say) => IsUnnamed ? say("ts_feature_territory_n", Id.ToString()) : Name;
+
+        /// <summary>No name of its own: empty, or the default the server stores for one ("Territory" and its own id).</summary>
+        internal bool IsUnnamed => string.IsNullOrEmpty(Name) || Name == "Territory " + Id.ToString();
 
         public Territory Clone()
         {
@@ -391,6 +537,12 @@ namespace TerroritySmellatory
             ParentId = other.ParentId;
             FollowFlags = other.FollowFlags;
             Follow = other.Follow;
+
+            // The capture point is the admin's to place. Who holds it, since when, whether it was founded and since when it is neutral are the
+            // SERVER's, so an admin panel's save can never undo a capture (TerritoryEdits.Update keeps the stored values).
+            HasStandard = other.HasStandard;
+            StandardX = other.StandardX;
+            StandardZ = other.StandardZ;
         }
 
         /// <summary>Copies the whole ground: the first part and every extra part.</summary>
@@ -463,6 +615,8 @@ namespace TerroritySmellatory
             if (!Enum.IsDefined(typeof(PvPRule), PvP)) PvP = PvPRule.Unchanged;
             Priority = Mathf.Clamp(Priority, -1000, 1000);
 
+            SanitizeCapture();
+
             HealthRegen = ClampFinite(HealthRegen, 0.1f, 10f, 1f);
             StaminaRegen = ClampFinite(StaminaRegen, 0.1f, 10f, 1f);
             EitrRegen = ClampFinite(EitrRegen, 0.1f, 10f, 1f);
@@ -476,11 +630,71 @@ namespace TerroritySmellatory
             return true;
         }
 
+        /// <summary>The rules an outpost can never carry (rule 9): holders could wall the standard in, or attackers could not enter.</summary>
+        internal const TerritoryFlags OutpostForbidden = TerritoryFlags.StructureProtect | TerritoryFlags.BarrierKeepsOutVisitors;
+
+        /// <summary>
+        /// What makes a record an outpost the server can run: PvP always forced on; no rule it can never carry, and no mark that would let a parent
+        /// put one back; and the capture fields in order. Called by Sanitize, after the geometry is clean (the capture point is judged against it).
+        /// </summary>
+        /// <remarks>
+        /// A record that is NOT Capturable keeps only what an admin sets, the capture point: every field the SERVER owns (the holder, when it was
+        /// taken, when its holders were seen, founded, neutral since) is cleared, so switching Capturable off ends the outpost. The point is kept
+        /// on purpose, because the panel switches Capturable off and on again within one edit and the admin's placed point must still be there when
+        /// it comes back; nothing server-owned needs to survive that, as TerritoryEdits.Update keeps the stored values whatever the panel sends.
+        /// The point must lie on the ground whether or not the territory is an outpost, so a Reshape never leaves one behind outside it.
+        /// </remarks>
+        private void SanitizeCapture()
+        {
+            bool outpost = (Flags & TerritoryFlags.Capturable) != 0;
+            if (outpost)
+            {
+                Flags &= ~OutpostForbidden;
+                PvP = PvPRule.ForcedOn;
+
+                // Never followed: the flag is the outpost's own, and what it clears must not be handed back by the parent. A record that is not an
+                // outpost keeps its Capturable mark - it simply follows a parent that is not one either, which is the same as being off.
+                FollowFlags &= ~(TerritoryFlags.Capturable | OutpostForbidden);
+                Follow &= ~TerritoryFollow.PvP;
+            }
+
+            HolderGuildName = CleanName(HolderGuildName, MaxNameLength);
+            HolderPlayerName = CleanName(HolderPlayerName, MaxNameLength);
+            if (HolderGuildId == 0) HolderGuildName = "";
+            if (HolderPlayerId == 0L) HolderPlayerName = "";
+            if (HolderGuildId != 0)
+            {
+                // A guild and a player at once is not a holder: the guild is, as Holder reads it.
+                HolderPlayerId = 0L;
+                HolderPlayerName = "";
+            }
+
+            // A time is UTC ticks: a negative one, or one past the last date, would make the server's DateTime arithmetic throw.
+            CapturedUtcTicks = CleanTicks(CapturedUtcTicks);
+            HolderSeenUtcTicks = CleanTicks(HolderSeenUtcTicks);
+            NeutralUtcTicks = CleanTicks(NeutralUtcTicks);
+
+            if (!outpost) ClearCaptureState();
+
+            // The capture point: a number, and on the ground. Not a number or off the ground is "the middle", never kept half-valid.
+            if (HasStandard && (!Finite(StandardX) || !Finite(StandardZ))) HasStandard = false;
+            if (HasStandard && !StandardInside()) HasStandard = false;
+            if (!HasStandard)
+            {
+                StandardX = 0f;
+                StandardZ = 0f;
+            }
+        }
+
+        private static long CleanTicks(long ticks) => ticks < 0L || ticks > DateTime.MaxValue.Ticks ? 0L : ticks;
+
         /// <summary>
         /// The flags a record may carry: only the ones this build knows, and no flag whose prerequisite is off.
         /// RunicBarrier is part of the no-monster rule, so it needs NoMonsterSpawns; BarrierKeepsOutVisitors is a
         /// setting of the barrier, so it needs RunicBarrier. Cleared in that order, so switching the first off takes
-        /// both away. MapNameOnly (0.3.2) is a setting of the map rule and needs ShowOnMap. This is the ONE place the rule lives: the server runs it through Sanitize on everything that
+        /// both away. MapNameOnly (0.3.2) is a setting of the map rule and needs ShowOnMap. Capturable (0.7.0) is the
+        /// reverse - it takes two rules AWAY (<see cref="OutpostForbidden"/>) - and is cleared last, so nothing it clears
+        /// can come back through another rule. This is the ONE place the rule lives: the server runs it through Sanitize on everything that
         /// arrives and on every load (a hand-written file included), and the panel runs it on its own copy, so what an
         /// admin sees, what is saved and what every player enforces are the same flags.
         /// </summary>
@@ -490,6 +704,7 @@ namespace TerroritySmellatory
             if ((flags & TerritoryFlags.NoMonsterSpawns) == 0) flags &= ~TerritoryFlags.RunicBarrier;
             if ((flags & TerritoryFlags.RunicBarrier) == 0) flags &= ~TerritoryFlags.BarrierKeepsOutVisitors;
             if ((flags & TerritoryFlags.ShowOnMap) == 0) flags &= ~TerritoryFlags.MapNameOnly;
+            if ((flags & TerritoryFlags.Capturable) != 0) flags &= ~OutpostForbidden;
             return flags;
         }
 
@@ -612,6 +827,19 @@ namespace TerroritySmellatory
             r.Write(ParentId);
             r.Write((int)FollowFlags);
             r.Write((int)Follow);
+
+            // version 4 (0.7.0): the capture rule - where the standard goes, who holds the outpost, and the times the server keeps.
+            r.Write(HasStandard);
+            r.Write(StandardX);
+            r.Write(StandardZ);
+            r.Write(HolderGuildId);
+            r.Write(HolderGuildName ?? "");
+            r.Write(HolderPlayerId);
+            r.Write(HolderPlayerName ?? "");
+            r.Write(CapturedUtcTicks);
+            r.Write(HolderSeenUtcTicks);
+            r.Write(Founded);
+            r.Write(NeutralUtcTicks);
             pkg.Write(r);
         }
 
@@ -681,7 +909,22 @@ namespace TerroritySmellatory
                 t.Follow = (TerritoryFollow)r.ReadInt();
             }
 
-            // version >= 4 fields go here, each behind `if (version >= 4)`.
+            if (version >= 4)
+            {
+                t.HasStandard = r.ReadBool();
+                t.StandardX = r.ReadSingle();
+                t.StandardZ = r.ReadSingle();
+                t.HolderGuildId = r.ReadInt();
+                t.HolderGuildName = r.ReadString();
+                t.HolderPlayerId = r.ReadLong();
+                t.HolderPlayerName = r.ReadString();
+                t.CapturedUtcTicks = r.ReadLong();
+                t.HolderSeenUtcTicks = r.ReadLong();
+                t.Founded = r.ReadBool();
+                t.NeutralUtcTicks = r.ReadLong();
+            }
+
+            // version >= 5 fields go here, each behind `if (version >= 5)`.
             return t;
         }
 
@@ -708,44 +951,68 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// One line per rule that is on. <paramref name="autoCloseSeconds"/> is the server's AutoCloseDelay, which the
-        /// door line quotes: it lives in TSConfig, which this file (compiled into the off-game harness too) cannot see,
-        /// so each caller passes it in rather than this file guessing a number that a server may have changed.
+        /// One line per rule that is on, in English: what the console (terr_list) and the harness read. <paramref name="autoCloseSeconds"/> is the
+        /// server's AutoCloseDelay, which the door line quotes: it lives in TSConfig, which this file (compiled into the off-game harness too) cannot
+        /// see, so each caller passes it in rather than this file guessing a number that a server may have changed.
         /// </summary>
-        public IEnumerable<string> FeatureLines(float autoCloseSeconds)
+        public IEnumerable<string> FeatureLines(float autoCloseSeconds) => FeatureLines(autoCloseSeconds, TSLocalization.RuleEnglish, true);
+
+        /// <summary>
+        /// The same lines in the language <paramref name="say"/> speaks (9L: the Here card, the Sanctuary tooltip). <paramref name="withSanctuary"/>
+        /// false leaves out the regen, carry and armour lines that close the list when Sanctuary is on (the status effect's own tooltip adds those in
+        /// the game's words).
+        /// </summary>
+        internal IEnumerable<string> FeatureLines(float autoCloseSeconds, TextSay say, bool withSanctuary = true)
         {
-            if (Has(TerritoryFlags.BuildProtect)) yield return "Building: members only";
-            if (Has(TerritoryFlags.AccessProtect)) yield return "Doors, chests & stations: members only";
-            if (Has(TerritoryFlags.HarvestProtect)) yield return "Harvesting: members only";
-            if (Has(TerritoryFlags.StructureProtect)) yield return "Buildings cannot be damaged";
-            if (Has(TerritoryFlags.NoMonsterSpawns)) yield return "No monster spawns";
+            // One line for the whole outpost rule, first, with who holds it: the PvP and protection lines below are what it implies.
+            if (Has(TerritoryFlags.Capturable))
+                yield return IsHeld
+                    ? say("ts_feature_outpost_held", HolderName.Length > 0 ? HolderName : say("ts_feature_unnamed_side"))
+                    : say("ts_feature_outpost_unheld");
+            if (Has(TerritoryFlags.BuildProtect)) yield return say("ts_feature_build");
+            if (Has(TerritoryFlags.AccessProtect)) yield return say("ts_feature_access");
+            if (Has(TerritoryFlags.HarvestProtect)) yield return say("ts_feature_harvest");
+            if (Has(TerritoryFlags.StructureProtect)) yield return say("ts_feature_structure");
+            if (Has(TerritoryFlags.NoMonsterSpawns)) yield return say("ts_feature_monsters");
             // The barrier is part of the no-monster rule, so its line follows that one - and is ONE line, the
             // visitors option folded in, so a card or a terr_list row does not grow for a setting of a setting.
             if (Has(TerritoryFlags.RunicBarrier))
-                yield return Has(TerritoryFlags.BarrierKeepsOutVisitors)
-                    ? "Runic barrier: monsters and non-members cannot walk in"
-                    : "Runic barrier: monsters cannot walk in";
-            if (Has(TerritoryFlags.NoRaids)) yield return "No raids";
-            if (Has(TerritoryFlags.AutoCloseDoors)) yield return $"Doors close by themselves after {autoCloseSeconds:0.#} s";
-            if (Has(TerritoryFlags.NoSkillLoss)) yield return "No skill loss on death";
-            if (PvP == PvPRule.ForcedOff) yield return "PvP: forced off (safe zone)";
-            if (PvP == PvPRule.ForcedOn) yield return "PvP: forced on (war zone)";
-            if (Has(TerritoryFlags.Sanctuary))
+                yield return Has(TerritoryFlags.BarrierKeepsOutVisitors) ? say("ts_feature_barrier_visitors") : say("ts_feature_barrier");
+            if (Has(TerritoryFlags.NoRaids)) yield return say("ts_feature_raids");
+            if (Has(TerritoryFlags.AutoCloseDoors)) yield return say("ts_feature_doors", autoCloseSeconds.ToString("0.#"));
+            if (Has(TerritoryFlags.NoSkillLoss)) yield return say("ts_feature_skills");
+            if (PvP == PvPRule.ForcedOff) yield return say("ts_feature_pvp_off");
+            if (PvP == PvPRule.ForcedOn) yield return say("ts_feature_pvp_on");
+            if (withSanctuary && Has(TerritoryFlags.Sanctuary))
             {
-                foreach (string line in SanctuaryLines()) yield return line;
+                foreach (string line in SanctuaryLines(say)) yield return line;
             }
         }
 
-        public IEnumerable<string> SanctuaryLines()
+        public IEnumerable<string> SanctuaryLines() => SanctuaryLines(TSLocalization.RuleEnglish);
+
+        internal IEnumerable<string> SanctuaryLines(TextSay say)
         {
-            if (!Mathf.Approximately(HealthRegen, 1f)) yield return $"Health regen x{HealthRegen:0.##}";
-            if (!Mathf.Approximately(StaminaRegen, 1f)) yield return $"Stamina regen x{StaminaRegen:0.##}";
-            if (!Mathf.Approximately(EitrRegen, 1f)) yield return $"Eitr regen x{EitrRegen:0.##}";
-            if (CarryBonus > 0f) yield return $"Carry weight +{CarryBonus:0}";
-            if (ArmorBonus > 0f) yield return $"Armor +{ArmorBonus:0}";
+            if (!Mathf.Approximately(HealthRegen, 1f)) yield return say("ts_feature_regen_health", HealthRegen.ToString("0.##"));
+            if (!Mathf.Approximately(StaminaRegen, 1f)) yield return say("ts_feature_regen_stamina", StaminaRegen.ToString("0.##"));
+            if (!Mathf.Approximately(EitrRegen, 1f)) yield return say("ts_feature_regen_eitr", EitrRegen.ToString("0.##"));
+            if (CarryBonus > 0f) yield return say("ts_feature_carry", CarryBonus.ToString("0"));
+            if (ArmorBonus > 0f) yield return say("ts_feature_armor", ArmorBonus.ToString("0"));
         }
 
-        public string FillPlaceholders(string text) =>
-            (text ?? "").Replace("{name}", DisplayName).Replace("{owner}", string.IsNullOrEmpty(OwnerName) ? "nobody" : OwnerName);
+        /// <summary>
+        /// {name} and {owner} in a banner. On an outpost {owner} is whoever HOLDS it (the owner field means nothing there: it is taken, not owned),
+        /// or "nobody" while neutral.
+        /// </summary>
+        public string FillPlaceholders(string text) => FillPlaceholders(text, TSLocalization.RuleEnglish);
+
+        /// <summary>The same, for a player: "nobody" and an unnamed territory's name in the player's language. The admin's own text is not translated.</summary>
+        internal string FillPlaceholders(string text, TextSay say)
+        {
+            string owner = IsCapturable
+                ? (HolderName.Length > 0 ? HolderName : say("ts_feature_nobody"))
+                : (string.IsNullOrEmpty(OwnerName) ? say("ts_feature_nobody") : OwnerName);
+            return (text ?? "").Replace("{name}", NameFor(say)).Replace("{owner}", owner);
+        }
     }
 }

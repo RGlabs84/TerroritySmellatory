@@ -81,20 +81,26 @@ namespace TerroritySmellatory
             }
         }
 
-        /// <summary>The world's rule in a sentence, for the console, the log and the server's replies.</summary>
-        internal static string DescribePvP(PvPRule rule) =>
-            rule == PvPRule.ForcedOn ? "PvP is forced on everywhere, except in territories that force it off"
-            : rule == PvPRule.ForcedOff ? "PvP is forced off everywhere, except in territories that force it on"
-            : "players choose their own PvP, except in territories that force it";
+        /// <summary>The world's rule in a sentence, in English: for the console, the log and the server's replies (which travel as English).</summary>
+        internal static string DescribePvP(PvPRule rule) => DescribePvP(rule, TSLocalization.RuleEnglish);
+
+        /// <summary>The same sentence in the player's language (the panel's "This world: ...").</summary>
+        internal static string DescribePvP(PvPRule rule, TextSay say) =>
+            rule == PvPRule.ForcedOn ? say("ts_feature_world_on")
+            : rule == PvPRule.ForcedOff ? say("ts_feature_world_off")
+            : say("ts_feature_world_free");
 
         /// <summary>
         /// The line a territory that leaves PvP alone shows about the world's rule (the Here card), or null when the world
         /// leaves it alone too. A territory with its own rule says so itself (Territory.FeatureLines).
         /// </summary>
-        internal static string InheritedLine(PvPRule territory, PvPRule world) =>
+        internal static string InheritedLine(PvPRule territory, PvPRule world) => InheritedLine(territory, world, TSLocalization.RuleEnglish);
+
+        /// <summary>The same line in the player's language.</summary>
+        internal static string InheritedLine(PvPRule territory, PvPRule world, TextSay say) =>
             territory != PvPRule.Unchanged ? null
-            : world == PvPRule.ForcedOn ? "PvP: forced on (the world's rule)"
-            : world == PvPRule.ForcedOff ? "PvP: forced off (the world's rule)"
+            : world == PvPRule.ForcedOn ? say("ts_feature_inherit_on")
+            : world == PvPRule.ForcedOff ? say("ts_feature_inherit_off")
             : null;
     }
 }

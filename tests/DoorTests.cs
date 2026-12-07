@@ -45,7 +45,7 @@ namespace TerroritySmellatory.Tests
             Check(Territory.CleanFlags(DoorAuto) == DoorAuto, "CleanFlags leaves it alone");
             Check(Territory.CleanFlags(DoorAuto | TerritoryFlags.RunicBarrier | TerritoryFlags.BarrierKeepsOutVisitors) == DoorAuto,
                 "switching the no-monster rule off clears the barrier under it and not the door closer");
-            Check(Territory.CleanFlags(Territory.KnownFlags) == Territory.KnownFlags, "every known flag on is a record the server keeps as it stands");
+            Check(Territory.CleanFlags(Territory.KnownFlags & ~TerritoryFlags.Capturable) == (Territory.KnownFlags & ~TerritoryFlags.Capturable), "every known flag but Capturable on is a record the server keeps as it stands (Capturable takes two rules away: tests/CaptureTests.cs)");
             Check(NetSanitised(TerritoryFlags.AccessProtect | DoorAuto) == (TerritoryFlags.AccessProtect | DoorAuto), "it sits beside the access rule");
 
             // The file, by name.

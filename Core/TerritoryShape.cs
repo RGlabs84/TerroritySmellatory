@@ -187,14 +187,17 @@ namespace TerroritySmellatory
             }
         }
 
-        /// <summary>The shape in one short phrase, in FULL widths - the unit players think in.</summary>
-        public string Describe()
+        /// <summary>The shape in one short phrase, in FULL widths - the unit players think in. English: the console, the log, the server's replies.</summary>
+        public string Describe() => Describe(TSLocalization.RuleEnglish);
+
+        /// <summary>The same phrase in the player's language (the panel's rows).</summary>
+        internal string Describe(TextSay say)
         {
             switch (Kind)
             {
-                case TerritoryShapeKind.Square: return $"{HalfX * 2f:0.#} m square";
-                case TerritoryShapeKind.Rectangle: return $"{HalfX * 2f:0.#} x {HalfZ * 2f:0.#} m";
-                default: return $"{HalfX * 2f:0.#} m circle";
+                case TerritoryShapeKind.Square: return say("ts_feature_shape_square", (HalfX * 2f).ToString("0.#"));
+                case TerritoryShapeKind.Rectangle: return say("ts_feature_shape_rectangle", (HalfX * 2f).ToString("0.#"), (HalfZ * 2f).ToString("0.#"));
+                default: return say("ts_feature_shape_circle", (HalfX * 2f).ToString("0.#"));
             }
         }
     }

@@ -25,6 +25,10 @@ namespace TerroritySmellatory.Tests
         static partial void FogGroups();          // tests/MapFogTests.cs - 0.4.1: territories only over uncovered map; the minimap name on one line
         static partial void GuardGroups();        // tests/GuardTests.cs - 0.5.0: where a territory's guards stand, and the call word
         static partial void WorldGroups();        // tests/WorldRuleTests.cs - 0.6.0: the world's own PvP rule, under every territory's
+        static partial void CaptureGroups();      // tests/CaptureTests.cs - 0.7.0: capturable outposts - the capture rule, the record, the wire, the file
+        static partial void CaptureClientGroups(); // tests/CaptureClientTests.cs - 0.7.0: the capture rule on the player's own game - circles, founding asked first, the bar, notices, the refund
+        static partial void RulesGroups();        // tests/RulesTextTests.cs - 0.7.0: 9L of the rules' own words - the table, the territory's lines, the guards, the world's rule
+        static partial void WireGroups();         // tests/WireTextTests.cs - 0.7.0 9L: the server's English answers as templates, matched back by the player's game
 
         private static int Main(string[] args)
         {
@@ -81,6 +85,12 @@ namespace TerroritySmellatory.Tests
 
             // 0.6.0 groups.
             WorldGroups();
+
+            // 0.7.0 groups.
+            CaptureGroups();
+            CaptureClientGroups();
+            RulesGroups();
+            WireGroups();
 
             Console.WriteLine();
             Console.WriteLine($"{_passed} passed, {_failed} failed");
@@ -277,6 +287,9 @@ namespace TerroritySmellatory.Tests
                   a.CarryBonus == b.CarryBonus && a.ArmorBonus == b.ArmorBonus, what + ": sanctuary values");
             Check(a.EnterMessage == b.EnterMessage && a.LeaveMessage == b.LeaveMessage, what + ": messages");
             Check(a.CreatedBy == b.CreatedBy && a.CreatedTicks == b.CreatedTicks && a.Revision == b.Revision, what + ": history");
+            Check(a.HasStandard == b.HasStandard && a.StandardX == b.StandardX && a.StandardZ == b.StandardZ && a.HolderGuildId == b.HolderGuildId && a.HolderGuildName == b.HolderGuildName &&
+                  a.HolderPlayerId == b.HolderPlayerId && a.HolderPlayerName == b.HolderPlayerName && a.CapturedUtcTicks == b.CapturedUtcTicks && a.HolderSeenUtcTicks == b.HolderSeenUtcTicks &&
+                  a.Founded == b.Founded && a.NeutralUtcTicks == b.NeutralUtcTicks, what + ": outpost fields");
         }
 
         private static void WireRoundTrip()

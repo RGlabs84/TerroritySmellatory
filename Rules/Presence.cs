@@ -105,7 +105,11 @@ namespace TerroritySmellatory
             ApplyPvP(player, now);
             bool pvpIs = player.IsPVPEnabled();
 
-            if (now != null && now.Has(TerritoryFlags.Sanctuary)) Sanctuary.Apply(player, now);
+            // An outpost's Sanctuary is for its HOLDERS only (0.7.0, contract rule 7): the regen is the holders' reward for the ground, and an attacker
+            // standing in the circle gets none. IsMember answers true for them (Territory.IsMember reads the record's holder and what the server told
+            // this game about its own side), so the effect follows a capture within the next quarter second. Every other territory gives it to everyone
+            // inside, as before.
+            if (now != null && now.Has(TerritoryFlags.Sanctuary) && (!now.IsCapturable || now.IsMember(player.GetPlayerID()))) Sanctuary.Apply(player, now);
             else Sanctuary.Remove(player);
 
             if (step.Changed || step.Entry != 0 || step.Leave != 0)
@@ -136,7 +140,7 @@ namespace TerroritySmellatory
 
                 // The goodbye names a PvP state only when this tick changed it: the player's own choice handed back.
                 if (step.Leave != 0 && left != null && left.Id == step.Leave)
-                    Centre(left.FillPlaceholders(string.IsNullOrEmpty(left.LeaveMessage) ? "Leaving {name}" : left.LeaveMessage), pvpNow);
+                    Centre(string.IsNullOrEmpty(left.LeaveMessage) ? TSLocalization.L("ts_banner_leaving", left.NameFor(TSLocalization.L)) : left.FillPlaceholders(left.LeaveMessage, TSLocalization.L), pvpNow);
 
                 if (step.Entry == 0) return;
                 Territory t = entered != null && entered.Id == step.Entry ? entered : TerritoryIndex.Find(step.Entry);
@@ -146,7 +150,7 @@ namespace TerroritySmellatory
                 // PvP names the state it holds every time, changed on this tick or not (BannerNotch.EntryLine); the Epic banner
                 // says it with its notch instead.
                 if (step.EntryLine || !EntryBanner.Show(t, step.Stinger))
-                    Centre(t.FillPlaceholders(string.IsNullOrEmpty(t.EnterMessage) ? "Entering {name}" : t.EnterMessage),
+                    Centre(string.IsNullOrEmpty(t.EnterMessage) ? TSLocalization.L("ts_banner_entering", t.NameFor(TSLocalization.L)) : t.FillPlaceholders(t.EnterMessage, TSLocalization.L),
                         BannerNotch.EntryLine(WorldSettings.EffectivePvP(t), pvpNow));
             }
             catch (Exception ex)
@@ -329,7 +333,7 @@ namespace TerroritySmellatory
             try
             {
                 TMP_Text title = global::Utils.FindChild(banner.transform, "Title").GetComponent<TMP_Text>();
-                string entry = string.IsNullOrEmpty(t.EnterMessage) ? null : Localization.instance.Localize(t.FillPlaceholders(t.EnterMessage));
+                string entry = string.IsNullOrEmpty(t.EnterMessage) ? null : Localization.instance.Localize(t.FillPlaceholders(t.EnterMessage, TSLocalization.L));
                 if (!string.IsNullOrEmpty(entry)) AddSubtitle(hud, title, entry);
 
                 // Last of the children, so it is drawn over the braids, and inside this try like the rest: a failure here
@@ -345,7 +349,7 @@ namespace TerroritySmellatory
                 title.rectTransform.sizeDelta = new Vector2(TitleWidth, TitleHeight);
                 // Names cannot carry markup or a $token (Territory.CleanName strips both), so vanilla's Localize
                 // would hand it back unchanged.
-                title.text = t.DisplayName;
+                title.text = t.NameFor(TSLocalization.L);
             }
             catch (Exception ex)
             {

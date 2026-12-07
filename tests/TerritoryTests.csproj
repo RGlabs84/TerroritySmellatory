@@ -39,9 +39,14 @@
     <Compile Include="../Core/TerritoryGround.cs" Link="Mod/TerritoryGround.cs" />
     <Compile Include="../Core/TerritoryEdits.cs" Link="Mod/TerritoryEdits.cs" />
     <Compile Include="../Core/WorldSettings.cs" Link="Mod/WorldSettings.cs" />
+    <Compile Include="../Core/CaptureTypes.cs" Link="Mod/CaptureTypes.cs" />
+    <Compile Include="../Core/CaptureView.cs" Link="Mod/CaptureView.cs" />
+    <Compile Include="../Core/CaptureMath.cs" Link="Mod/CaptureMath.cs" />
+    <Compile Include="../Core/SupplyMath.cs" Link="Mod/SupplyMath.cs" />
     <Compile Include="../Net/Protocol.cs" Link="Mod/Protocol.cs" />
     <Compile Include="../Net/SnapshotParts.cs" Link="Mod/SnapshotParts.cs" />
     <Compile Include="../Net/TerritoryJson.cs" Link="Mod/TerritoryJson.cs" />
+    <Compile Include="../Net/WireText.cs" Link="Mod/WireText.cs" />
     <Compile Include="../Integration/PlacementArgs.cs" Link="Mod/PlacementArgs.cs" />
     <Compile Include="../Visuals/OutlineGeometry.cs" Link="Mod/OutlineGeometry.cs" />
     <Compile Include="../Visuals/UnionOutlineGeometry.cs" Link="Mod/UnionOutlineGeometry.cs" />
@@ -49,6 +54,8 @@
     <Compile Include="../Rules/BarrierMath.cs" Link="Mod/BarrierMath.cs" />
     <Compile Include="../Rules/DoorMath.cs" Link="Mod/DoorMath.cs" />
     <Compile Include="../Rules/GuardMath.cs" Link="Mod/GuardMath.cs" />
+    <Compile Include="../Rules/CaptureClientMath.cs" Link="Mod/CaptureClientMath.cs" />
+    <Compile Include="../Rules/RulesText.cs" Link="Mod/RulesText.cs" />
     <Compile Include="../Visuals/BarrierPattern.cs" Link="Mod/BarrierPattern.cs" />
     <Compile Include="../Visuals/BarrierRuneGlyphs.cs" Link="Mod/BarrierRuneGlyphs.cs" />
     <Compile Include="../Visuals/ExploredBits.cs" Link="Mod/ExploredBits.cs" />

@@ -288,20 +288,22 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
 
         /// <summary>The ground in one short phrase: the shape itself, or its parts ("3 parts: 40 m circle + 20 x 60 m + 30 m square").</summary>
-        public string Describe()
+        public string Describe() => Describe(TSLocalization.RuleEnglish);
+
+        /// <summary>The same phrase in the player's language. The " + " between the parts is arithmetic, not a word.</summary>
+        internal string Describe(TextSay say)
         {
-            if (!IsCompound) return _first.Describe();
+            if (!IsCompound) return _first.Describe(say);
 
             int shown = Math.Min(Count, 3);
-            var sb = new StringBuilder();
-            sb.Append(Count).Append(" parts: ");
+            var parts = new StringBuilder();
             for (int i = 0; i < shown; i++)
             {
-                if (i > 0) sb.Append(" + ");
-                sb.Append(this[i].Describe());
+                if (i > 0) parts.Append(" + ");
+                parts.Append(this[i].Describe(say));
             }
-            if (Count > shown) sb.Append(" + ").Append(Count - shown).Append(" more");
-            return sb.ToString();
+            if (Count > shown) parts.Append(" + ").Append(say("ts_feature_ground_more", (Count - shown).ToString()));
+            return say("ts_feature_ground_parts", Count.ToString(), parts.ToString());
         }
     }
 }

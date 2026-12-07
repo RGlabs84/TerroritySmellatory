@@ -73,6 +73,26 @@ namespace TerroritySmellatory
         internal static ConfigEntry<float> GuardCallCooldown;
         internal static ConfigEntry<float> GuardLingerSeconds;
 
+        // 1 - Server, outposts (0.7.0): the capture rule (Core/CaptureMath.cs), founding, and the supply cache. All synced and locked to the server.
+        internal static ConfigEntry<float> CaptureSeconds;
+        internal static ConfigEntry<float> CaptureRadius;
+        internal static ConfigEntry<float> CaptureLockMinutes;
+        internal static ConfigEntry<int> MinAttackers;
+        internal static ConfigEntry<int> MinDefendersOnline;
+        internal static ConfigEntry<float> DefenderGraceMinutes;
+        internal static ConfigEntry<float> AbandonDays;
+        internal static ConfigEntry<bool> PlayersMayFound;
+        internal static ConfigEntry<int> MaxFoundedPerSide;
+        internal static ConfigEntry<float> MinOutpostDistance;
+        internal static ConfigEntry<float> FoundedOutpostRadius;
+        internal static ConfigEntry<float> FoundedNeutralExpiryMinutes;
+        internal static ConfigEntry<float> FoundedHealthRegen;
+        internal static ConfigEntry<float> FoundedStaminaRegen;
+        internal static ConfigEntry<bool> SupplyEnabled;
+        internal static ConfigEntry<float> SupplyIntervalMinutes;
+        internal static ConfigEntry<string> SupplyItems;
+        internal static ConfigEntry<string> SupplyBiomeItems;
+
         // 2 - Client (personal; never synced)
         internal static ConfigEntry<KeyboardShortcut> PanelKey;
         internal static ConfigEntry<BorderMode> Borders;
@@ -86,6 +106,10 @@ namespace TerroritySmellatory
         internal static ConfigEntry<bool> MinimapName;
         internal static ConfigEntry<bool> BarrierEffects;
         internal static ConfigEntry<float> PanelScale;
+        internal static ConfigEntry<float> PanelX;
+        internal static ConfigEntry<float> PanelY;
+        internal static ConfigEntry<float> CaptureBarX;
+        internal static ConfigEntry<float> CaptureBarY;
         internal static ConfigEntry<string> GuardCallWords;
 
         // 3 - Infinity Hammer (admin machines only; inert without IH)
@@ -173,6 +197,94 @@ namespace TerroritySmellatory
                     new AcceptableValueRange<float>(5f, 300f)));
             Sync.AddConfigEntry(GuardLingerSeconds);
 
+            // Outposts. A territory with the Capturable rule can be taken by any guild or lone player who holds its capture circle, and the server
+            // runs all of it once a second (Rules/Capture.cs): nothing a player's own game says decides who holds what.
+            CaptureSeconds = cfg.Bind("1 - Server", "CaptureSeconds", 300f,
+                new ConfigDescription("How many seconds one side must stand alone in an outpost's capture circle to take it. The bar fills while only that side is in the circle, stops while another side is there too, and drains at twice this speed once its side has left. It is never saved: a server restart empties every bar.",
+                    new AcceptableValueRange<float>(30f, 3600f)));
+            Sync.AddConfigEntry(CaptureSeconds);
+
+            CaptureRadius = cfg.Bind("1 - Server", "CaptureRadius", 12f,
+                new ConfigDescription("Metres from an outpost's capture point (its standard) within which a living player counts as standing in the circle. Measured flat: height is ignored. Nobody, holders included, may build or remove pieces inside the circle, so the fight for the standard is in the open (admins are let through while AdminsBypassProtection is on).",
+                    new AcceptableValueRange<float>(4f, 40f)));
+            Sync.AddConfigEntry(CaptureRadius);
+
+            CaptureLockMinutes = cfg.Bind("1 - Server", "CaptureLockMinutes", 45f,
+                new ConfigDescription("After an outpost changes hands its new holders are safe for this many minutes: its standard takes no damage and nobody can start taking it. The lock is saved with the outpost, so a server restart does not clear it. 0 turns the lock off.",
+                    new AcceptableValueRange<float>(0f, 1440f)));
+            Sync.AddConfigEntry(CaptureLockMinutes);
+
+            MinAttackers = cfg.Bind("1 - Server", "MinAttackers", 1,
+                new ConfigDescription("How many players of the SAME side must stand in the capture circle together for its bar to rise. 1 lets a lone player take an outpost; raise it to make a take need a party.",
+                    new AcceptableValueRange<int>(1, 10)));
+            Sync.AddConfigEntry(MinAttackers);
+
+            MinDefendersOnline = cfg.Bind("1 - Server", "MinDefendersOnline", 1,
+                new ConfigDescription("How many players of the holding side must be connected to the server (anywhere in the world) for its outpost to be open to attack. With fewer, the standard takes no damage - an outpost cannot be taken from sleeping holders. 0 turns this off: an outpost can always be attacked. An attack already under way is never stopped by the holders logging off.",
+                    new AcceptableValueRange<int>(0, 10)));
+            Sync.AddConfigEntry(MinDefendersOnline);
+
+            DefenderGraceMinutes = cfg.Bind("1 - Server", "DefenderGraceMinutes", 15f,
+                new ConfigDescription("After the last player of a holding side logs off, the side still counts as awake (its outpost open to attack) for this many minutes, so logging off does not make an outpost safe at once. 0 means no grace. It applies only once nobody of the side is online; while some are, but fewer than MinDefendersOnline, the outpost is not open.",
+                    new AcceptableValueRange<float>(0f, 120f)));
+            Sync.AddConfigEntry(DefenderGraceMinutes);
+
+            AbandonDays = cfg.Bind("1 - Server", "AbandonDays", 7f,
+                new ConfigDescription("A holding side none of whose players has connected for this many days has abandoned its outpost: the standard is open to attack even with nobody online, so a side that stops playing does not keep its outposts for ever. 0 means never abandoned.",
+                    new AcceptableValueRange<float>(0f, 90f)));
+            Sync.AddConfigEntry(AbandonDays);
+
+            PlayersMayFound = cfg.Bind("1 - Server", "PlayersMayFound", true,
+                "Let players found outposts: a player who builds the war-camp kit's standard (GuildyMcWarface) on open ground makes a Capturable outpost round it, held by their own guild, or by them alone without one. Off: such a standard is refused and its materials are returned. Outposts marked by admins in the panel are not affected.");
+            Sync.AddConfigEntry(PlayersMayFound);
+
+            MaxFoundedPerSide = cfg.Bind("1 - Server", "MaxFoundedPerSide", 1,
+                new ConfigDescription("How many founded outposts one side (a guild, or a guildless player) may hold at once. A standard built over the limit is refused and its materials are returned. 0 stops anyone founding. Taken outposts count as the side's own, founded or not.",
+                    new AcceptableValueRange<int>(0, 20)));
+            Sync.AddConfigEntry(MaxFoundedPerSide);
+
+            MinOutpostDistance = cfg.Bind("1 - Server", "MinOutpostDistance", 150f,
+                new ConfigDescription("The least distance, in metres, between a new founded outpost's standard and any other outpost's capture point. 0 allows them side by side. A standard built too close is refused and its materials are returned.",
+                    new AcceptableValueRange<float>(0f, 5000f)));
+            Sync.AddConfigEntry(MinOutpostDistance);
+
+            FoundedOutpostRadius = cfg.Bind("1 - Server", "FoundedOutpostRadius", 30f,
+                new ConfigDescription("The radius, in metres, of the circle of ground a founded outpost covers round its standard. A standard built inside another territory is refused and its materials are returned.",
+                    new AcceptableValueRange<float>(10f, 100f)));
+            Sync.AddConfigEntry(FoundedOutpostRadius);
+
+            FoundedNeutralExpiryMinutes = cfg.Bind("1 - Server", "FoundedNeutralExpiryMinutes", 30f,
+                new ConfigDescription("A founded outpost whose standard was destroyed and that nobody has taken since is deleted by the server after this many minutes, so abandoned camps do not fill the territory list. 0 keeps them for ever. Outposts marked by admins are never deleted.",
+                    new AcceptableValueRange<float>(0f, 1440f)));
+            Sync.AddConfigEntry(FoundedNeutralExpiryMinutes);
+
+            FoundedHealthRegen = cfg.Bind("1 - Server", "FoundedHealthRegen", 1.25f,
+                new ConfigDescription("Health regeneration multiplier the Sanctuary effect of a founded outpost gives its holders inside it (1 = vanilla). On an outpost the Sanctuary effect is given to its holders only.",
+                    new AcceptableValueRange<float>(1f, 3f)));
+            Sync.AddConfigEntry(FoundedHealthRegen);
+
+            FoundedStaminaRegen = cfg.Bind("1 - Server", "FoundedStaminaRegen", 1.25f,
+                new ConfigDescription("Stamina regeneration multiplier the Sanctuary effect of a founded outpost gives its holders inside it (1 = vanilla).",
+                    new AcceptableValueRange<float>(1f, 3f)));
+            Sync.AddConfigEntry(FoundedStaminaRegen);
+
+            SupplyEnabled = cfg.Bind("1 - Server", "SupplyEnabled", true,
+                "While an outpost is held and has a supply cache (the war-camp kit's chest), the server tops the cache up on a timer from SupplyItems and SupplyBiomeItems. Off: caches are never filled.");
+            Sync.AddConfigEntry(SupplyEnabled);
+
+            SupplyIntervalMinutes = cfg.Bind("1 - Server", "SupplyIntervalMinutes", 30f,
+                new ConfigDescription("Minutes between top-ups of a held outpost's supply cache. A full cache gets nothing until something is taken out.",
+                    new AcceptableValueRange<float>(1f, 1440f)));
+            Sync.AddConfigEntry(SupplyIntervalMinutes);
+
+            SupplyItems = cfg.Bind("1 - Server", "SupplyItems", SupplyMath.DefaultItems,
+                "What every held outpost's supply cache gets at each top-up, as a comma-separated list of PrefabName:count, for example Wood:10,Stone:5,Resin:4. Prefab names are the game's own (Wood, Stone, Resin, CopperOre...). An entry the server cannot read, or whose item does not exist in this game, is skipped and the rest still count. Empty: nothing for every outpost.");
+            Sync.AddConfigEntry(SupplyItems);
+
+            SupplyBiomeItems = cfg.Bind("1 - Server", "SupplyBiomeItems", SupplyMath.DefaultBiomeItems,
+                "What the ground an outpost stands on adds to its supply cache at each top-up, as Biome=list pairs separated by semicolons, each list written like SupplyItems: Meadows=RawMeat:2,Honey:1;Swamp=IronScrap:2. The biomes are the game's own: Meadows, BlackForest, Swamp, Mountain, Plains, Mistlands, AshLands, DeepNorth. A biome left out adds nothing; entries the server cannot read are skipped. Empty: no biome adds anything.");
+            Sync.AddConfigEntry(SupplyBiomeItems);
+
             PanelKey = cfg.Bind("2 - Client", "PanelKey", new KeyboardShortcut(KeyCode.Home),
                 "Opens and closes the territory panel. The console command 'terr' does the same.");
 
@@ -211,6 +323,28 @@ namespace TerroritySmellatory
             PanelScale = cfg.Bind("2 - Client", "PanelScale", 1f,
                 new ConfigDescription("Size of the territory panel's text and layout.", new AcceptableValueRange<float>(0.7f, 2f)));
 
+            // The territory panel is a window the player drags (menus schema v2, rule 3): where it was left is remembered in these two, written ONCE when
+            // the mouse button is let go (a ConfigEntry setter rewrites the whole .cfg), -1 is the default (centred), and a spot saved on a bigger screen is
+            // pulled back onto this one at every draw. Local, never synced: where a player puts a window is personal.
+            PanelX = cfg.Bind("2 - Client", "Panel X", -1f,
+                new ConfigDescription("Where the territory panel opens, in pixels from the left of the screen. -1 is the default: centred. Drag the panel by any empty part of it to move it; it remembers where you left it, and is always kept on the screen whatever you write here.",
+                    new AcceptableValueRange<float>(-1f, 10000f)));
+
+            PanelY = cfg.Bind("2 - Client", "Panel Y", -1f,
+                new ConfigDescription("Where the territory panel opens, in pixels from the top of the screen. -1 is the default: centred.",
+                    new AcceptableValueRange<float>(-1f, 10000f)));
+
+            // The capture bar (Rules/CaptureHud.cs) is a readout the player never drags (the cursor is locked in play and the bar hides under every
+            // menu), so its place is a setting: -1 is the default, the bar is always kept on the screen, and it is read live, so a change in
+            // Configuration Manager moves it at once. Local, never synced: where a player puts a HUD readout is personal.
+            CaptureBarX = cfg.Bind("2 - Client", "CaptureBar X", -1f,
+                new ConfigDescription("Where the capture bar sits, in pixels from the left of the screen. -1 is the default: centred. The bar shows while an outpost you stand in is being taken (and, inside its capture circle, why it cannot be), and is always kept on the screen whatever you write here.",
+                    new AcceptableValueRange<float>(-1f, 10000f)));
+
+            CaptureBarY = cfg.Bind("2 - Client", "CaptureBar Y", -1f,
+                new ConfigDescription("Where the capture bar sits, in pixels from the top of the screen. -1 is the default: just under the top of the screen, where the boss bars end.",
+                    new AcceptableValueRange<float>(-1f, 10000f)));
+
             GuardCallWords = cfg.Bind("2 - Client", "GuardCallWords", "guards",
                 "Words that call the guards when you type them in chat inside a territory with guards, comma separated, matched as whole words in any case (\"Guards!\" works, \"safeguards\" does not). Empty: you never call them.");
 
@@ -226,5 +360,17 @@ namespace TerroritySmellatory
 
             Sync.ModRequired = RequireClientMod.Value;
         }
+
+        /// <summary>The capture rule's numbers as they are NOW (the server's, on a client: ServerSync has already replaced the local values). What Rules/Capture.cs hands to CaptureMath.</summary>
+        internal static CaptureSettings CaptureSettingsNow() => new CaptureSettings
+        {
+            CaptureSeconds = CaptureSeconds.Value,
+            CaptureRadius = CaptureRadius.Value,
+            MinAttackers = MinAttackers.Value,
+            MinDefendersOnline = MinDefendersOnline.Value,
+            LockMinutes = CaptureLockMinutes.Value,
+            GraceMinutes = DefenderGraceMinutes.Value,
+            AbandonDays = AbandonDays.Value
+        };
     }
 }

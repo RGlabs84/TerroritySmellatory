@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace TerroritySmellatory.Tests
@@ -27,6 +30,22 @@ namespace TerroritySmellatory.Tests
             Run("panel: the Inside picker lists every territory in tree order and says why one is refused", PanelPicker);
             Run("panel: widths - a row of buttons takes the room it has, and no more", PanelWidths);
             Run("panel: distances and texts that were already there", PanelOldMath);
+
+            // Stage 3: every sentence the panel shows is a row of UI/PanelText.cs (9L), and the window is a menus-v2 window.
+            Run("panel 9L: the hammer's reasons (English from Integration/InfinityHammerBridge.cs) are each worded, and nothing else is changed", () => PanelHammerWhy());
+            Run("panel 9L: the picker's tags are identifiers worded by TagWord, and a hint with a count has a key for one and a key for several", PanelTags);
+            Run("panel 9L: no English literal is left in the panel's source: every sentence it shows is a row", () => PanelNoEnglishLeft());
+
+            // 0.7.0: outposts. The sentences are said through OpSay, which records every (key, number of words) it is asked for: the last test checks them against the table.
+            Run("panel: outposts - the Capturable switch is greyed with its reason when it cannot go on, never when it can go off", OpSwitchLock);
+            Run("panel: outposts - switching Capturable on makes the copy what the server will make of it", OpMakeOutpost);
+            Run("panel: outposts - Rebase keeps the server's capture point and holder, and an outpost stays a war zone", OpRebase);
+            Run("panel: outposts - 'follow all' has nothing left once everything an outpost CAN follow does", OpAllFollow);
+            Run("panel: outposts - which buttons are open and why, the capture point's line, the two requests", OpButtons);
+            Run("panel: outposts - the holder, the lock's time left and the phase in words", OpWords);
+            Run("panel: outposts - the All tab's line, the card's feature lines, the tooltip, who holds it", OpLines);
+            Run("panel: outposts - the map's names and the minimap's label", OpMap);
+            Run("panel: outposts - every sentence the panel math says has a row in the table, and the row takes the words it is given", () => OpSentencesHaveRows());
         }
 
         /// <summary>A top-level territory with every setting given a value, as the server holds it.</summary>
@@ -585,26 +604,26 @@ namespace TerroritySmellatory.Tests
             Territory town = Sub(2, 1, 100f, 0f, 50f, "Hrafnborg");
             var draft = new Territory { ParentId = Territory.AutoParent };
 
-            Check(PanelMath.ParentLine(draft, null) == "Automatic: inside whatever it is marked in", "an automatic draft says so");
-            Check(PanelMath.ParentLine(new Territory(), null) == "Nothing (top level)", "a top-level territory says so");
-            Check(PanelMath.ParentLine(town, k) == "Svartland (#1)", "inside a territory: its name and number");
-            Check(PanelMath.ParentLine(town, null) == "#1 (no longer exists)", "a parent that has gone says so");
+            Check(PanelMath.ParentLine(draft, null, PEn) == "Automatic: inside whatever it is marked in", "an automatic draft says so");
+            Check(PanelMath.ParentLine(new Territory(), null, PEn) == "Nothing (top level)", "a top-level territory says so");
+            Check(PanelMath.ParentLine(town, k, PEn) == "Svartland (#1)", "inside a territory: its name and number");
+            Check(PanelMath.ParentLine(town, null, PEn) == "#1 (no longer exists)", "a parent that has gone says so");
             Territory unnamed = Circle(7, 0f, 0f, 5f, TerritoryFlags.None);
             unnamed.Name = "";
-            Check(PanelMath.ParentLine(new Territory { ParentId = 7 }, unnamed) == "Territory 7 (#7)", "an unnamed parent is shown as the server names it");
+            Check(PanelMath.ParentLine(new Territory { ParentId = 7 }, unnamed, PEn) == "Territory 7 (#7)", "an unnamed parent is shown as the server names it");
 
-            Check(PanelMath.PlacedWhere(draft, null) == "inside whatever it is marked in", "placed: automatic");
-            Check(PanelMath.PlacedWhere(new Territory(), null) == "at the top level", "placed: top level");
-            Check(PanelMath.PlacedWhere(town, k) == "inside Svartland" && PanelMath.PlacedWhere(town, null) == "inside #1", "placed: named, or gone");
+            Check(PanelMath.PlacedWhere(draft, null, PEn) == "inside whatever it is marked in", "placed: automatic");
+            Check(PanelMath.PlacedWhere(new Territory(), null, PEn) == "at the top level", "placed: top level");
+            Check(PanelMath.PlacedWhere(town, k, PEn) == "inside Svartland" && PanelMath.PlacedWhere(town, null, PEn) == "inside #1", "placed: named, or gone");
 
-            Check(PanelMath.PeopleCaption(town, k, true) == "Following Svartland's people", "people: followed");
-            Check(PanelMath.PeopleCaption(draft, null, true) == "Following the people of the territory it is marked in", "people: followed, automatic");
-            Check(PanelMath.PeopleCaption(town, k, false) == "Its own owner and members", "people: its own");
-            Check(PanelMath.ParentName(town, k) == "Svartland" && PanelMath.ParentName(draft, null) == "the territory it is marked in" && PanelMath.ParentName(town, null) == "#1", "the parent's name in a sentence");
-            Check(PanelMath.PeopleHint(town, k, true).StartsWith("The owner and members below are Svartland's") && PanelMath.PeopleHint(town, k, false).Contains("Following Svartland drops them and takes Svartland's people"), "the Members tab's hint, named");
-            Check(PanelMath.PeopleHint(draft, null, true).Contains("the territory it is marked in") && PanelMath.PeopleHint(draft, null, false).Contains("the territory it is marked in supplies"), "and for the automatic parent, without a name that cannot take an apostrophe");
-            Check(PanelMath.MarksHint(town, k).StartsWith("A setting marked 'follows' is Svartland's, now and when it changes.") && PanelMath.MarksHint(draft, null).StartsWith("A setting marked 'follows' takes the value of the territory it is marked in."), "the marks column's line");
-            Check(new[] { PanelMath.MarkFollows, PanelMath.MarkOwn }.SequenceEqual(new[] { "follows", "own" }), "the two words of the marks column");
+            Check(PanelMath.PeopleCaption(town, k, true, PEn) == "Following Svartland's people", "people: followed");
+            Check(PanelMath.PeopleCaption(draft, null, true, PEn) == "Following the people of the territory it is marked in", "people: followed, automatic");
+            Check(PanelMath.PeopleCaption(town, k, false, PEn) == "Its own owner and members", "people: its own");
+            Check(PanelMath.ParentName(town, k, PEn) == "Svartland" && PanelMath.ParentName(draft, null, PEn) == "the territory it is marked in" && PanelMath.ParentName(town, null, PEn) == "#1", "the parent's name in a sentence");
+            Check(PanelMath.PeopleHint(town, k, true, PEn).StartsWith("The owner and members below are Svartland's") && PanelMath.PeopleHint(town, k, false, PEn).Contains("Following Svartland drops them and takes Svartland's people"), "the Members tab's hint, named");
+            Check(PanelMath.PeopleHint(draft, null, true, PEn).Contains("the territory it is marked in") && PanelMath.PeopleHint(draft, null, false, PEn).Contains("the territory it is marked in supplies"), "and for the automatic parent, without a name that cannot take an apostrophe");
+            Check(PanelMath.MarksHint(town, k, PEn).StartsWith("A setting marked 'follows' is Svartland's, now and when it changes.") && PanelMath.MarksHint(draft, null, PEn).StartsWith("A setting marked 'follows' takes the value of the territory it is marked in."), "the marks column's line");
+            Check(new[] { PanelMath.MarkFollows(PEn), PanelMath.MarkOwn(PEn) }.SequenceEqual(new[] { "follows", "own" }), "the two words of the marks column");
 
             // The chain: nearest first, as Inheritance.Ancestors gives it.
             Territory c = Circle(1, 0f, 0f, 1000f, TerritoryFlags.None);
@@ -612,9 +631,9 @@ namespace TerroritySmellatory.Tests
             Territory r = Sub(2, 1, 0f, 0f, 500f, "Midgard");
             Territory t = Sub(3, 2, 0f, 0f, 100f, "Hrafnborg");
             var all = new List<Territory> { c, r, t };
-            Check(PanelMath.InsideChain(all, t) == "Midgard > Svartland", $"a town: its region, then the continent ({PanelMath.InsideChain(all, t)})");
-            Check(PanelMath.InsideChain(all, r) == "Svartland" && PanelMath.InsideChain(all, c) == "", "a region: the continent; a continent: nothing");
-            Check(PanelMath.InsideChain(all, Sub(9, 77, 0f, 0f, 1f)) == "" && PanelMath.InsideChain(all, null) == "", "a parent that is not in the list, or no territory: nothing");
+            Check(PanelMath.InsideChain(all, t, PEn) == "Midgard > Svartland", $"a town: its region, then the continent ({PanelMath.InsideChain(all, t, PEn)})");
+            Check(PanelMath.InsideChain(all, r, PEn) == "Svartland" && PanelMath.InsideChain(all, c, PEn) == "", "a region: the continent; a continent: nothing");
+            Check(PanelMath.InsideChain(all, Sub(9, 77, 0f, 0f, 1f), PEn) == "" && PanelMath.InsideChain(all, null, PEn) == "", "a parent that is not in the list, or no territory: nothing");
 
             // The order siblings are listed in.
             Territory b = Circle(5, 0f, 0f, 1f, TerritoryFlags.None), a = Circle(6, 0f, 0f, 1f, TerritoryFlags.None), a2 = Circle(4, 0f, 0f, 1f, TerritoryFlags.None);
@@ -625,9 +644,9 @@ namespace TerroritySmellatory.Tests
             sorted.Sort(PanelMath.ByNameThenId);
             Check(string.Join(",", sorted.Select(x => x.Id)) == "4,6,5", $"by name (any case), then by id ({string.Join(",", sorted.Select(x => x.Id))})");
 
-            Check(PanelMath.DeleteKeepsLabel(1) == "Delete (its 1 sub-territory keeps its rules)", "delete: one inside");
-            Check(PanelMath.DeleteKeepsLabel(12) == "Delete (its 12 sub-territories keep their rules)", "delete: many inside");
-            Check(PanelMath.Plural(1, "member", "members") == "1 member" && PanelMath.Plural(0, "member", "members") == "0 members" && PanelMath.Plural(5, "member", "members") == "5 members", "plurals");
+            Check(PanelMath.DeleteKeepsLabel(1, PEn) == "Delete (its 1 sub-territory keeps its rules)", "delete: one inside");
+            Check(PanelMath.DeleteKeepsLabel(12, PEn) == "Delete (its 12 sub-territories keep their rules)", "delete: many inside");
+            Check(PanelMath.DeleteKeepsLabel(1, OpSay) == "ts_panel_delete_keeps_one" && PanelMath.DeleteKeepsLabel(12, OpSay) == "ts_panel_delete_keeps_many(12)", "delete: one key for one, another for several");
         }
 
         private static void PanelPicker()
@@ -729,9 +748,9 @@ namespace TerroritySmellatory.Tests
         private static void PanelOldMath()
         {
             // These were in TerritoryPanel.cs before 0.4.0 and untested; the move to their own file changed nothing.
-            Check(PanelMath.Where(-5f) == "overlaps" && PanelMath.Where(0.5f) == "touches" && PanelMath.Where(-0.5f) == "touches" && PanelMath.Where(120.4f) == "120 m away", "Where: overlaps, touches, N m away");
+            Check(PanelMath.Where(-5f, PEn) == "overlaps" && PanelMath.Where(0.5f, PEn) == "touches" && PanelMath.Where(-0.5f, PEn) == "touches" && PanelMath.Where(120.4f, PEn) == "120 m away", "Where: overlaps, touches, N m away");
             var c = new TerritoryShape(TerritoryShapeKind.Circle, 120.4f, -340.6f, 20f, 20f, 0f);
-            Check(PanelMath.PartSummary(c) == c.Describe() + " at (120, -341)", $"PartSummary ({PanelMath.PartSummary(c)})");
+            Check(PanelMath.PartSummary(c, PEn) == c.Describe() + " at (120, -341)", $"PartSummary ({PanelMath.PartSummary(c, PEn)})");
 
             var a = new TerritoryGround(new TerritoryShape(TerritoryShapeKind.Circle, 0f, 0f, 10f, 10f, 0f), new List<TerritoryShape>());
             var b = new TerritoryGround(new TerritoryShape(TerritoryShapeKind.Circle, 50f, 0f, 10f, 10f, 0f), new List<TerritoryShape>());
@@ -742,6 +761,554 @@ namespace TerroritySmellatory.Tests
             Check(PanelMath.Gap(a, over) < 0f, "overlapping is negative");
             var box = new TerritoryGround(new TerritoryShape(TerritoryShapeKind.Rectangle, 40f, 0f, 10f, 30f, 0f), new List<TerritoryShape>());
             Near(PanelMath.Gap(a, box), 20f, "a circle and a box", 1e-3f);
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // OUTPOSTS (0.7.0)
+        // ─────────────────────────────────────────────────────────────
+
+        /// <summary>Every key the outpost tests asked the panel's maths to say, with the numbers of words it was given: the last test checks them against the table.</summary>
+        private static readonly Dictionary<string, HashSet<int>> OpSaid = new Dictionary<string, HashSet<int>>();
+
+        /// <summary>The harness's Say: the key and the words it was given, readable, and noted. In the game it is TSLocalization.L.</summary>
+        private static string OpSay(string key, params string[] words)
+        {
+            NoteSaid(key, words.Length);
+            return words.Length == 0 ? key : key + "(" + string.Join("|", words) + ")";
+        }
+
+        private static void NoteSaid(string key, int words)
+        {
+            // Only the panel's own rows are checked against the panel's table: what the Core words is the rules' table, which has its own tests.
+            if (!key.StartsWith("ts_panel_", StringComparison.Ordinal)) return;
+            if (!OpSaid.TryGetValue(key, out HashSet<int> counts)) OpSaid[key] = counts = new HashSet<int>();
+            counts.Add(words);
+        }
+
+        private static Dictionary<string, string> _panelEnglish;
+
+        /// <summary>The panel's table as the source holds it (UI/PanelText.cs): the English every sentence is moved into, read the way the checker reads it.</summary>
+        private static Dictionary<string, string> PanelEnglish([CallerFilePath] string here = "")
+        {
+            if (_panelEnglish != null) return _panelEnglish;
+            string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", ".."));
+            string table = File.ReadAllText(Path.Combine(root, "UI", "PanelText.cs"));
+            var rows = new Dictionary<string, string>();
+            foreach (Match m in Regex.Matches(table, "\\(\\s*\"(ts_panel_[a-z0-9_]+)\"\\s*,\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*\\)"))
+                rows[m.Groups[1].Value] = Regex.Unescape(m.Groups[2].Value);
+            return _panelEnglish = rows;
+        }
+
+        /// <summary>
+        /// The harness's ENGLISH Say: the table's own text with the words put in. A sentence that was an English literal before 9L is now a row, and every
+        /// test that compared it still compares the same words, through here. It notes what it was asked for, like <see cref="OpSay"/>.
+        /// </summary>
+        private static string PEn(string key, params string[] words)
+        {
+            NoteSaid(key, words.Length);
+            // What the Core words (a shape, a ground, a feature line) is the rules' table, which the harness has too.
+            if (!key.StartsWith("ts_panel_", StringComparison.Ordinal)) return TSLocalization.RuleEnglish(key, words);
+            if (!PanelEnglish().TryGetValue(key, out string text)) return "[no row " + key + "]";
+            return Regex.Replace(text, "\\$(\\d+)", m =>
+            {
+                int n = int.Parse(m.Groups[1].Value);
+                return n >= 1 && n <= words.Length ? words[n - 1] : m.Value;
+            });
+        }
+
+        private static long OpNow => new DateTime(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc).Ticks;
+
+        private static long OpMinutes(double minutes) => (long)(minutes * TimeSpan.TicksPerMinute);
+
+        /// <summary>A held outpost: a circle of 30 m at (100, 100) named "Raven Camp", held by the guild "Ravens", taken ten minutes before <see cref="OpNow"/>.</summary>
+        private static Territory OpHeld(int id = 7)
+        {
+            Territory t = Circle(id, 100f, 100f, 30f, TerritoryFlags.Capturable | TerritoryFlags.ShowOnMap);
+            t.Name = "Raven Camp";
+            t.PvP = PvPRule.ForcedOn;
+            t.SetHolder(CaptureSide.Guild(4, "Ravens"));
+            t.CapturedUtcTicks = OpNow - OpMinutes(10);
+            t.HolderSeenUtcTicks = OpNow;
+            return t;
+        }
+
+        private static Territory OpNeutral(int id = 7)
+        {
+            Territory t = OpHeld(id);
+            t.ClearCaptureState();
+            return t;
+        }
+
+        private static void OpSwitchLock()
+        {
+            Territory kingdom = Circle(1, 0f, 0f, 500f, TerritoryFlags.BuildProtect);
+            kingdom.Name = "Svartland";
+            Territory camp = Sub(2, 1, 100f, 0f, 30f, "Camp");
+            Territory alone = Circle(3, 5000f, 0f, 100f, TerritoryFlags.None);
+            var all = new List<Territory> { kingdom, camp, alone };
+
+            Check(PanelMath.SwitchLockWhy(all, camp, OpSay) == null, "a town inside a kingdom may be an outpost: a parent is allowed");
+            Check(PanelMath.SwitchLockWhy(all, alone, OpSay) == null, "a territory with nothing inside it may be one");
+            Check(PanelMath.SwitchLockWhy(all, kingdom, OpSay) == "ts_panel_cap_why_children", "the kingdom has a town inside it: it cannot be an outpost");
+            Check(PanelMath.SwitchLockWhy(all, null, OpSay) == null && PanelMath.SwitchLockWhy(all, new Territory(), OpSay) == null, "no territory, or a draft with nothing inside it: nothing to refuse");
+
+            // A parent that is an outpost (a hand-edited file can leave one): the reason names it.
+            Territory post = Circle(5, -5000f, 0f, 100f, TerritoryFlags.Capturable);
+            post.Name = "Old Post";
+            Territory under = Sub(6, 5, -5000f, 0f, 20f, "Under");
+            var odd = new List<Territory> { post, under };
+            Check(PanelMath.SwitchLockWhy(odd, under, OpSay) == "ts_panel_cap_why_parent(Old Post)", "inside an outpost: the reason names it");
+            var draftInside = new Territory { ParentId = 5 };
+            Check(PanelMath.SwitchLockWhy(odd, draftInside, OpSay) == "ts_panel_cap_why_parent(Old Post)", "...and so does a draft that was put inside it");
+            Check(PanelMath.SwitchLockWhy(odd, new Territory { ParentId = Territory.AutoParent }, OpSay) == null, "a draft with the automatic parent is fine: the server never picks an outpost for it");
+
+            // An outpost can always be switched OFF, whatever state it was left in.
+            under.Flags |= TerritoryFlags.Capturable;
+            Check(PanelMath.SwitchLockWhy(odd, under, OpSay) == null, "already on: never locked, so it can be switched off");
+            Check(PanelMath.SwitchLockWhy(all, new Territory { Id = 1, Flags = TerritoryFlags.Capturable }, OpSay) == null, "...even an outpost with territories inside it");
+        }
+
+        private static void OpMakeOutpost()
+        {
+            const TerritoryFlags Rules = TerritoryFlags.BuildProtect | TerritoryFlags.StructureProtect | TerritoryFlags.NoMonsterSpawns |
+                                         TerritoryFlags.RunicBarrier | TerritoryFlags.BarrierKeepsOutVisitors | TerritoryFlags.ShowOnMap;
+            Territory t = Circle(1, 0f, 0f, 50f, Rules);
+            t.PvP = PvPRule.ForcedOff;
+            Territory fresh = new Territory { Flags = Territory.DraftFlags, PvP = PvPRule.Unchanged };
+
+            PanelMath.ToggleCapturable(t, fresh, id => null);
+            Check(t.IsCapturable && t.PvP == PvPRule.ForcedOn, "on: Capturable, and a war zone");
+            Check(!t.Has(TerritoryFlags.StructureProtect) && !t.Has(TerritoryFlags.BarrierKeepsOutVisitors), "on: the two rules an outpost can never have are off");
+            Check(t.Has(TerritoryFlags.BuildProtect) && t.Has(TerritoryFlags.NoMonsterSpawns) && t.Has(TerritoryFlags.RunicBarrier) && t.Has(TerritoryFlags.ShowOnMap), "on: every other rule is as it was");
+
+            Territory sanitised = t.Clone();
+            Check(sanitised.Sanitize(1000f), "the copy sanitises");
+            Check(sanitised.Flags == t.Flags && sanitised.PvP == t.PvP, "the copy already IS what the server's Sanitize makes of it: what the admin sees is what is saved");
+
+            PanelMath.ToggleCapturable(t, fresh, id => null);
+            Check(!t.IsCapturable, "a second click switches it off");
+            Check(t.PvP == PvPRule.ForcedOn && !t.Has(TerritoryFlags.StructureProtect), "off again: the rules it was made to give up stay given up, and the admin sets them as wanted");
+
+            // A town that follows everything from a kingdom with Buildings cannot be damaged and PvP forced off.
+            Territory kingdom = Circle(1, 0f, 0f, 1000f, TerritoryFlags.BuildProtect | TerritoryFlags.StructureProtect | TerritoryFlags.ShowOnMap);
+            kingdom.PvP = PvPRule.ForcedOff;
+            Territory town = Sub(2, 1, 100f, 0f, 30f, "Town");
+            List<Territory> view = Inheritance.Resolve(new List<Territory> { kingdom, town });
+            Territory parentView = view.First(x => x.Id == 1), copy = view.First(x => x.Id == 2).Clone();
+            Check(copy.Has(TerritoryFlags.StructureProtect) && copy.PvP == PvPRule.ForcedOff, "the town's effective copy shows what it follows");
+
+            PanelMath.ToggleCapturable(copy, fresh, id => id == 1 ? parentView : null);
+            Check(copy.IsCapturable && copy.PvP == PvPRule.ForcedOn && !copy.Has(TerritoryFlags.StructureProtect), "on, with a parent: a war zone, and no walls");
+            Check((copy.FollowFlags & (TerritoryFlags.Capturable | Territory.OutpostForbidden)) == 0 && (copy.Follow & TerritoryFollow.PvP) == 0, "its marks for what an outpost cannot follow are gone (they are its own)");
+            Check((copy.FollowFlags & TerritoryFlags.BuildProtect) != 0 && (copy.Follow & TerritoryFollow.Priority) != 0, "...every other mark stays: it still follows the kingdom for the rest");
+
+            PanelMath.Resync(copy, id => id == 1 ? parentView : null, fresh);
+            Check(copy.PvP == PvPRule.ForcedOn && !copy.Has(TerritoryFlags.StructureProtect) && copy.Has(TerritoryFlags.BuildProtect), "the next sync with the kingdom puts nothing back");
+            // "Follow all of ..." on it (the panel runs PullAll and then MakeOutpost): everything it CAN follow follows, and it is still a war zone without walls.
+            Territory all = copy.Clone();
+            Inheritance.PullAll(all, parentView);
+            PanelMath.MakeOutpost(all);
+            Check(all.IsCapturable && all.PvP == PvPRule.ForcedOn && !all.Has(TerritoryFlags.StructureProtect) && PanelMath.AllFollow(all), "follow all on an outpost: it follows everything it can, and stays a war zone with no walls");
+            Territory again = copy.Clone();
+            Check(again.Sanitize(2000f) && again.Flags == copy.Flags && again.PvP == copy.PvP && again.FollowFlags == copy.FollowFlags && again.Follow == copy.Follow, "and the town's marks are exactly the ones Sanitize leaves");
+
+            // A draft (the automatic parent): the same.
+            Territory draft = new Territory { Flags = Territory.DraftFlags, ParentId = Territory.AutoParent, FollowFlags = Territory.KnownFlags, Follow = TerritoryFollow.All };
+            PanelMath.ToggleCapturable(draft, new Territory { Flags = Territory.DraftFlags }, id => null);
+            Check(draft.IsCapturable && draft.PvP == PvPRule.ForcedOn && (draft.FollowFlags & TerritoryFlags.Capturable) == 0 && (draft.Follow & TerritoryFollow.PvP) == 0, "the draft: Capturable, a war zone, and neither follows");
+        }
+
+        private static void OpRebase()
+        {
+            Territory baseline = OpHeld();
+            baseline.HasStandard = true;
+            baseline.StandardX = 110f;
+            baseline.StandardZ = 100f;
+            Territory mine = baseline.Clone();
+            Territory server = baseline.Clone();
+
+            // The server moves on: the standard moved, the outpost changed hands, the lock restarted. The admin only renamed it.
+            server.StandardX = 90f;
+            server.SetHolder(CaptureSide.Player(77, "Skald"));
+            server.CapturedUtcTicks = OpNow;
+            server.Founded = true;
+            server.Revision = 9;
+            mine.Name = "Renamed";
+            Territory t = PanelMath.Rebase(mine, baseline, server);
+            Check(t.Name == "Renamed", "what the admin changed is theirs");
+            Check(t.HasStandard && t.StandardX == 90f && t.StandardZ == 100f, "the capture point is the server's: the panel never changes it in the copy");
+            Check(t.HolderPlayerId == 77 && t.HolderGuildId == 0 && t.HolderName == "Skald" && t.CapturedUtcTicks == OpNow && t.Founded && t.Revision == 9, "who holds it, since when, who founded it: the server's, so a Save cannot undo a capture");
+
+            // Another admin switched PvP off on a record that is an outpost (a hand-edited file), and walls on: the copy still shows the war zone the server makes of it.
+            Territory odd = baseline.Clone();
+            odd.PvP = PvPRule.ForcedOff;
+            odd.Flags |= TerritoryFlags.StructureProtect | TerritoryFlags.BarrierKeepsOutVisitors | TerritoryFlags.NoMonsterSpawns | TerritoryFlags.RunicBarrier;
+            Territory shown = PanelMath.Rebase(baseline.Clone(), baseline, odd);
+            Check(shown.PvP == PvPRule.ForcedOn && !shown.Has(TerritoryFlags.StructureProtect) && !shown.Has(TerritoryFlags.BarrierKeepsOutVisitors), "an outpost stays a war zone with neither forbidden rule, whatever the other side says");
+            Check(shown.Has(TerritoryFlags.RunicBarrier), "(and keeps the rules it may have)");
+
+            // The admin switched Capturable on; the server's record is not one yet.
+            Territory plain = Circle(3, 0f, 0f, 40f, TerritoryFlags.BuildProtect | TerritoryFlags.StructureProtect);
+            plain.PvP = PvPRule.ForcedOff;
+            Territory edit = plain.Clone();
+            PanelMath.ToggleCapturable(edit, new Territory(), id => null);
+            Territory other = plain.Clone();
+            other.Priority = 5;
+            Territory merged = PanelMath.Rebase(edit, plain, other);
+            Check(merged.IsCapturable && merged.PvP == PvPRule.ForcedOn && !merged.Has(TerritoryFlags.StructureProtect) && merged.Priority == 5, "the admin's Capturable and another admin's priority both stand, as an outpost");
+        }
+
+        private static void OpAllFollow()
+        {
+            const TerritoryFlags known = Territory.KnownFlags;
+            Check(PanelMath.AllFollow(new Territory { ParentId = 1, FollowFlags = known, Follow = TerritoryFollow.All }), "all marks set, with a parent: nothing left to follow (as before)");
+            Check(PanelMath.AllFollow(new Territory { ParentId = 1, FollowFlags = known & ~TerritoryFlags.Capturable, Follow = TerritoryFollow.All }), "Capturable is never followed, so its mark missing is not 'something left to follow'");
+            Check(!PanelMath.AllFollow(new Territory { ParentId = 1, FollowFlags = known & ~TerritoryFlags.NoRaids, Follow = TerritoryFollow.All }), "a rule that does not follow is something left to follow");
+
+            // An outpost: Sanitize strips Capturable and the two forbidden rules from its marks and PvP from its groups.
+            TerritoryFlags marks = known & ~(TerritoryFlags.Capturable | Territory.OutpostForbidden);
+            TerritoryFollow groups = TerritoryFollow.All & ~TerritoryFollow.PvP;
+            var outpost = new Territory { ParentId = 1, Flags = TerritoryFlags.Capturable, FollowFlags = marks, Follow = groups };
+            Check(PanelMath.AllFollow(outpost), "an outpost that follows everything it can: 'Follow all' has nothing left to do");
+            Check(!PanelMath.AllFollow(new Territory { ParentId = 1, Flags = TerritoryFlags.Capturable, FollowFlags = marks & ~TerritoryFlags.Announce, Follow = groups }), "...but not while a rule it CAN follow is its own");
+            Check(!PanelMath.AllFollow(new Territory { ParentId = 1, Flags = TerritoryFlags.Capturable, FollowFlags = marks, Follow = groups & ~TerritoryFollow.Color }), "...nor while a group it can follow is its own");
+            Check(!PanelMath.AllFollow(new Territory { ParentId = 1, FollowFlags = marks, Follow = groups }), "the same marks on a territory that is NOT an outpost are not everything: it can follow the forbidden rules and PvP");
+            Check(!PanelMath.AllFollow(new Territory { Flags = TerritoryFlags.Capturable, FollowFlags = marks, Follow = groups }), "no parent, no marks column, nothing to follow");
+        }
+
+        private static void OpButtons()
+        {
+            Territory live = OpHeld();
+            Territory copy = live.Clone();
+
+            Check(PanelMath.OpsOf(copy, live, false) == PanelMath.OutpostOps.Ready && PanelMath.OpsWhy(PanelMath.OutpostOps.Ready, OpSay) == null, "saved as an outpost, and the copy agrees: the buttons are open");
+            Check(PanelMath.OpsOf(copy, live, true) == PanelMath.OutpostOps.Draft && PanelMath.OpsWhy(PanelMath.OutpostOps.Draft, OpSay) == "ts_panel_ops_draft", "the next territory to be marked: nothing to ask the server about");
+            Check(PanelMath.OpsOf(copy, null, false) == PanelMath.OutpostOps.Gone && PanelMath.OpsWhy(PanelMath.OutpostOps.Gone, OpSay) == "ts_panel_ops_gone", "gone from the server");
+            Territory off = live.Clone();
+            off.Flags &= ~TerritoryFlags.Capturable;
+            Check(PanelMath.OpsOf(off, live, false) == PanelMath.OutpostOps.SwitchedOff && PanelMath.OpsWhy(PanelMath.OutpostOps.SwitchedOff, OpSay) == "ts_panel_ops_off", "switched off in the copy");
+            Territory unsaved = Circle(8, 0f, 0f, 30f, TerritoryFlags.None);
+            Territory unsavedCopy = unsaved.Clone();
+            unsavedCopy.Flags |= TerritoryFlags.Capturable;
+            Check(PanelMath.OpsOf(unsavedCopy, unsaved, false) == PanelMath.OutpostOps.Unsaved && PanelMath.OpsWhy(PanelMath.OutpostOps.Unsaved, OpSay) == "ts_panel_ops_unsaved", "switched on in the copy, not saved: Save changes first");
+            Check(PanelMath.OpsOf(null, live, false) == PanelMath.OutpostOps.SwitchedOff, "no copy is no outpost");
+
+            // "Set the standard here" needs the admin on the ground: the server refuses a point outside it.
+            Check(PanelMath.StandardPlaceWhy(live, 100f, 5f, 100f, OpSay) == null && PanelMath.StandardPlaceWhy(live, 125f, 0f, 100f, OpSay) == null, "inside the circle (height is ignored)");
+            Check(PanelMath.StandardPlaceWhy(live, 131f, 0f, 100f, OpSay) == "ts_panel_std_outside" && PanelMath.StandardPlaceWhy(null, 100f, 0f, 100f, OpSay) == "ts_panel_std_outside", "outside, or no record: the reason");
+
+            // The capture point's line.
+            Check(PanelMath.StandardLine(live, false, 100f, 140f, OpSay) == "ts_panel_point_middle(40)", $"in the middle, 40 m away ({PanelMath.StandardLine(live, false, 100f, 140f, OpSay)})");
+            live.HasStandard = true;
+            live.StandardX = 112.4f;
+            live.StandardZ = 96.6f;
+            Check(PanelMath.StandardLine(live, false, 112f, 107f, OpSay) == "ts_panel_point_placed(112|97|10)", $"placed: where, and how far ({PanelMath.StandardLine(live, false, 112f, 107f, OpSay)})");
+            Check(PanelMath.StandardLine(live, true, 0f, 0f, OpSay) == "ts_panel_point_draft" && PanelMath.StandardLine(null, false, 0f, 0f, OpSay) == "ts_panel_point_draft", "a draft, or no record: the draft's line");
+
+            // The two requests the buttons send.
+            Territory put = PanelMath.StandardRequest(7, true, 12.5f, -3.25f);
+            Check(put.Id == 7 && put.HasStandard && put.StandardX == 12.5f && put.StandardZ == -3.25f, "Set the standard here: the point, and the flag");
+            Territory middle = PanelMath.StandardRequest(7, false, 99f, 99f);
+            Check(middle.Id == 7 && !middle.HasStandard && middle.StandardX == 0f && middle.StandardZ == 0f, "Standard in the middle: no point");
+            Protocol.Request wire = Protocol.ReadRequest(Protocol.WriteRequest(1, RequestOp.SetStandard, put, 7).Transmit());
+            Check(wire.Op == RequestOp.SetStandard && wire.TargetId == 7 && wire.Record.HasStandard && wire.Record.StandardX == 12.5f && wire.Record.StandardZ == -3.25f, "...and it crosses the wire as the server reads it");
+
+            // Set holder: what was typed becomes ONE name, a guild's or a player's, as the console's terr_holder reads it. The server refuses both.
+            var roster = new List<TerritoryMember> { new TerritoryMember(11, "Skald"), new TerritoryMember(12, "Wolfgang") };
+            Territory guild = PanelMath.HolderRequest(7, "  Ravens ", roster);
+            Check(guild.Id == 7 && guild.HolderGuildName == "Ravens" && guild.HolderPlayerName == "" && guild.HolderGuildId == 0 && guild.HolderPlayerId == 0L, "a name nobody online has is a guild's: the name, no id (the server looks it up)");
+            Territory player = PanelMath.HolderRequest(7, "skald", roster);
+            Check(player.HolderPlayerName == "Skald" && player.HolderGuildName == "", "an online player's name, in any case: the player, spelt as the roster has it");
+            Territory prefixedGuild = PanelMath.HolderRequest(7, "guild:Skald", roster);
+            Check(prefixedGuild.HolderGuildName == "Skald" && prefixedGuild.HolderPlayerName == "", "guild: says it is a guild, even when a player has that name");
+            Territory prefixedPlayer = PanelMath.HolderRequest(7, "PLAYER: Wolf", roster);
+            Check(prefixedPlayer.HolderPlayerName == "Wolf" && prefixedPlayer.HolderGuildName == "", "player: says it is a player, and the server finds the one whose name starts so");
+            Check(PanelMath.HolderRequest(7, "Skald", null).HolderGuildName == "Skald", "with no roster every name is a guild's");
+            foreach (string typed in new[] { "Ravens", "skald", "guild:A", "player:B", "  guild: C ", "<b>Wolf$</b>" })
+            {
+                Territory r = PanelMath.HolderRequest(7, typed, roster);
+                Check(r != null && (r.HolderGuildName.Length > 0) != (r.HolderPlayerName.Length > 0), $"'{typed}': exactly one of the two names is set");
+            }
+            foreach (string nothing in new[] { "", "   ", null, "guild:", "player:  ", "<>", "$" })
+                Check(PanelMath.HolderRequest(7, nothing, roster) == null && !PanelMath.HolderTarget(nothing, roster, out _, out _), $"'{nothing}': nothing to look up, so no request - and never one that would clear the holder");
+            Territory dirty = PanelMath.HolderRequest(7, "<b>Wolf$</b>" + new string('x', 80), roster);
+            Check(dirty.HolderGuildName.Length == Territory.MaxNameLength && dirty.HolderGuildName.IndexOf('<') < 0 && dirty.HolderGuildName.IndexOf('$') < 0, "a name is cleaned as every name is: no angle brackets, no $, at most 48 letters");
+            Territory clear = PanelMath.ClearHolderRequest(7);
+            Check(clear.Id == 7 && clear.HolderGuildName == "" && clear.HolderPlayerName == "", "Clear holder: both names empty is what the server reads as 'make it neutral'");
+            Protocol.Request holder = Protocol.ReadRequest(Protocol.WriteRequest(2, RequestOp.SetHolder, guild, 7).Transmit());
+            Check(holder.Op == RequestOp.SetHolder && holder.TargetId == 7 && holder.Record.HolderGuildName == "Ravens" && holder.Record.HolderPlayerName == "", "...and it crosses the wire as the server reads it");
+            Protocol.Request cleared = Protocol.ReadRequest(Protocol.WriteRequest(3, RequestOp.SetHolder, clear, 7).Transmit());
+            Check(cleared.Op == RequestOp.SetHolder && cleared.Record.HolderGuildName == "" && cleared.Record.HolderPlayerName == "", "...and so does the clear");
+        }
+
+        private static void OpWords()
+        {
+            Territory held = OpHeld();
+            Territory neutral = OpNeutral();
+            Territory plain = Circle(9, 0f, 0f, 30f, TerritoryFlags.None);
+
+            Check(PanelMath.HolderLabel(held, OpSay) == "Ravens", "the holder's own name");
+            Territory nameless = OpHeld();
+            nameless.SetHolder(CaptureSide.Guild(4, ""));
+            Check(PanelMath.HolderLabel(nameless, OpSay) == "ts_panel_unnamed", "a side with no name has a stand-in");
+            Check(PanelMath.RulesHolderLine(held, OpSay) == "ts_panel_holder_now(Ravens)" && PanelMath.RulesHolderLine(neutral, OpSay) == "ts_panel_holder_none" && PanelMath.RulesHolderLine(plain, OpSay) == "ts_panel_holder_off", "the Rules tab's holder line: held, neutral, not an outpost");
+            Check(PanelMath.CardHolderLine(held, OpSay) == "ts_panel_card_held(Ravens)" && PanelMath.CardHolderLine(neutral, OpSay) == "ts_panel_card_unheld", "the Here card's: held, or unheld");
+
+            // The lock, from the record and the synced length (45 minutes, taken 10 minutes ago: 35 left).
+            Check(PanelMath.LockSeconds(held, null, OpNow, 45f) == 35 * 60, "the lock from the record: 35 minutes left");
+            Check(PanelMath.LockSeconds(held, null, OpNow + OpMinutes(40), 45f) == 0, "...over");
+            Check(PanelMath.LockSeconds(held, null, OpNow, 0f) == 0, "a lock of 0 minutes is no lock");
+            Check(PanelMath.LockSeconds(neutral, null, OpNow, 45f) == 0 && PanelMath.LockSeconds(plain, null, OpNow, 45f) == 0 && PanelMath.LockSeconds(null, null, OpNow, 45f) == 0, "nothing held, nothing locked");
+            var locked = new CaptureStatus { TerritoryId = 7, Phase = CapturePhase.Shielded, Shield = ShieldReason.Locked, LockSecondsLeft = 900 };
+            Check(PanelMath.LockSeconds(held, locked, OpNow, 45f) == 900, "a fresh status from the server is taken whole: its clock decides");
+            var away = new CaptureStatus { TerritoryId = 7, Phase = CapturePhase.Shielded, Shield = ShieldReason.HoldersAway };
+            Check(PanelMath.LockSeconds(held, away, OpNow, 45f) == 0, "a status that says the lock is over (holders away) beats this game's clock");
+
+            // Minutes, never seconds: two games' clocks differ by a little.
+            Check(PanelMath.Duration(2100, OpSay) == "ts_panel_dur_min(35)", "35 minutes");
+            Check(PanelMath.Duration(1, OpSay) == "ts_panel_dur_min(1)" && PanelMath.Duration(60, OpSay) == "ts_panel_dur_min(1)" && PanelMath.Duration(61, OpSay) == "ts_panel_dur_min(2)", "rounded up, never under a minute while any time is left");
+            Check(PanelMath.Duration(0, OpSay) == "ts_panel_dur_min(1)", "(and a zero is a minute, not 'nothing')");
+            Check(PanelMath.Duration(3540, OpSay) == "ts_panel_dur_min(59)" && PanelMath.Duration(3600, OpSay) == "ts_panel_dur_hm(1|0)" && PanelMath.Duration(7500, OpSay) == "ts_panel_dur_hm(2|5)", "an hour and more: hours and minutes");
+
+            Check(PanelMath.LockLine(held, null, OpNow, 45f, OpSay) == "ts_panel_lock_left(ts_panel_dur_min(35))", "the lock line");
+            Check(PanelMath.LockLine(held, null, OpNow + OpMinutes(60), 45f, OpSay) == null && PanelMath.LockLine(neutral, null, OpNow, 45f, OpSay) == null, "no lock, no line");
+            Check(PanelMath.FoundedLine(held, OpSay) == null, "not founded: no line");
+            held.Founded = true;
+            Check(PanelMath.FoundedLine(held, OpSay) == "ts_panel_founded" && PanelMath.FoundedLine(plain, OpSay) == null && PanelMath.FoundedLine(null, OpSay) == null, "founded by players");
+
+            // The phase.
+            Check(PanelMath.PhaseLine(null, OpSay) == null, "no status, no phase");
+            var rising = new CaptureStatus { TerritoryId = 7, Phase = CapturePhase.Rising, Progress = 0.424f, SideName = "Wolves" };
+            Check(PanelMath.PhaseLine(rising, OpSay) == "ts_panel_phase_rising(Wolves|42)", $"rising ({PanelMath.PhaseLine(rising, OpSay)})");
+            rising.SideName = "";
+            Check(PanelMath.PhaseLine(rising, OpSay) == "ts_panel_phase_rising(ts_panel_someone|42)", "a side with no name is 'someone'");
+            var falling = new CaptureStatus { TerritoryId = 7, Phase = CapturePhase.Falling, Progress = 0.5f, SideName = "Wolves" };
+            Check(PanelMath.PhaseLine(falling, OpSay) == "ts_panel_phase_falling(Wolves|50)", "falling");
+            Check(PanelMath.PhaseLine(new CaptureStatus { Phase = CapturePhase.Contested, Progress = 0.3f }, OpSay) == "ts_panel_phase_contested", "contested");
+            Check(PanelMath.PhaseLine(locked, OpSay) == "ts_panel_phase_locked" && PanelMath.PhaseLine(away, OpSay) == "ts_panel_phase_away", "shielded by the lock, or because its holders are away");
+            Check(PanelMath.PhaseLine(new CaptureStatus { Phase = CapturePhase.Shielded, Shield = ShieldReason.None }, OpSay) == null && PanelMath.PhaseLine(new CaptureStatus { Phase = CapturePhase.Idle }, OpSay) == null, "idle, or shielded for no reason: nothing to say");
+            Check(PanelMath.PhaseLine(new CaptureStatus { Phase = CapturePhase.Rising, Progress = 7f, SideName = "A" }, OpSay) == "ts_panel_phase_rising(A|100)", "a bar is never over 100");
+
+            // The Here card's block, and the Rules tab's.
+            string card = PanelMath.CardOutpostText(held, locked, OpNow, 45f, OpSay);
+            Check(card == "ts_panel_phase_locked\nts_panel_lock_left(ts_panel_dur_min(15))\nts_panel_founded", $"the card: the phase, the lock, who founded it ({card.Replace("\n", " / ")})");
+            Check(PanelMath.CardOutpostText(OpNeutral(), null, OpNow, 45f, OpSay) == "", "a neutral outpost with no news: nothing, which the panel draws as a blank line");
+            string rules = PanelMath.RulesOutpostText(held, null, OpNow, 45f, OpSay);
+            Check(rules == "ts_panel_holder_now(Ravens)\nts_panel_lock_left(ts_panel_dur_min(35))\nts_panel_founded", "the Rules tab's block: the holder, the lock, who founded it");
+
+            // A status older than five seconds, or about another outpost, is not shown.
+            Check(PanelMath.FreshStatus(rising, 10f, 14f, 7) == rising && PanelMath.FreshStatus(rising, 10f, 15f, 7) == rising, "a status of the last five seconds is shown");
+            Check(PanelMath.FreshStatus(rising, 10f, 15.5f, 7) == null, "...an older one is not");
+            Check(PanelMath.FreshStatus(rising, 10f, 11f, 8) == null && PanelMath.FreshStatus(null, 10f, 11f, 7) == null, "...nor one about another outpost, nor none");
+        }
+
+        private static void OpLines()
+        {
+            Territory held = OpHeld();
+            string ground = held.Ground.Describe();
+
+            string line = PanelMath.AllLine(held, "Svartland", OpNow, 45f, OpSay);
+            Check(line == "#7 - ts_feature_shape_circle(60) - ts_panel_inside_name(Svartland) - ts_panel_all_held(Ravens) - ts_panel_all_locked(ts_panel_dur_min(35))",
+                $"a locked, held outpost ({line})");
+            Check(PanelMath.AllLine(held, null, OpNow + OpMinutes(50), 45f, OpSay).EndsWith(" - ts_panel_all_held(Ravens)"), "held, the lock over: no time");
+            Check(PanelMath.AllLine(OpNeutral(), null, OpNow, 45f, OpSay).EndsWith(" - ts_panel_all_unheld"), "neutral: says so, with no lock");
+            Check(PanelMath.AllLine(held, "Svartland", OpNow, 45f, PEn) == $"#7 - {ground} - inside Svartland - outpost held by Ravens - locked, 35 min left", "in English, the outpost row reads as it did");
+
+            // The old territories' row, word for word as before 9L: number, ground, inside, owner, members.
+            Territory town = Circle(8, 0f, 0f, 20f, TerritoryFlags.None);
+            town.OwnerName = "Wubarrk";
+            town.Members.Add(new TerritoryMember(1, "A"));
+            town.Members.Add(new TerritoryMember(2, "B"));
+            Check(PanelMath.AllLine(town, "Svartland", OpNow, 45f, PEn) == $"#8 - {town.Ground.Describe()} - inside Svartland - owner Wubarrk - 2 member(s)", "a territory with an owner: as it always read");
+            Territory ownerless = Circle(9, 0f, 0f, 20f, TerritoryFlags.None);
+            Check(PanelMath.AllLine(ownerless, null, OpNow, 45f, PEn) == $"#9 - {ownerless.Ground.Describe()} - no owner - 0 member(s)", "a territory with no owner and no parent");
+
+            // The card's feature lines: Territory.FeatureLines is English, and its first line for an outpost is the outpost line.
+            Territory camp = OpHeld();
+            camp.Flags |= TerritoryFlags.BuildProtect | TerritoryFlags.NoMonsterSpawns;
+            List<string> plainLines = camp.FeatureLines(5f).ToList();
+            Check(plainLines.Count >= 3 && plainLines[0].StartsWith("Capturable outpost"), "the outpost line is the FIRST line of Territory.FeatureLines: the panel replaces exactly that one");
+            List<string> words = PanelMath.CardFeatureLines(camp, 5f, PEn);
+            Check(words.Count == plainLines.Count && words[0] == "Capturable outpost" && words.Skip(1).SequenceEqual(plainLines.Skip(1)), "the outpost line is worded; every other line is exactly as it was");
+            Check(PanelMath.CardFeatureLines(camp, 5f, OpSay)[0] == "ts_panel_feature_outpost", "...and it is the panel's own key");
+            Territory ordinary = Circle(9, 0f, 0f, 30f, TerritoryFlags.BuildProtect | TerritoryFlags.NoRaids);
+            Check(PanelMath.CardFeatureLines(ordinary, 5f, PEn).SequenceEqual(ordinary.FeatureLines(5f)), "a territory that is not an outpost: unchanged");
+
+            // The Sanctuary tooltip's who.
+            Territory owned = Circle(9, 0f, 0f, 30f, TerritoryFlags.Sanctuary);
+            owned.OwnerName = "Wubarrk";
+            Check(PanelMath.TooltipWho(owned, PEn) == "Owner: Wubarrk" && PanelMath.TooltipWho(owned, OpSay) == "ts_panel_tip_owner(Wubarrk)" && PanelMath.TooltipWho(Circle(10, 0f, 0f, 30f, TerritoryFlags.Sanctuary), OpSay) == null, "any other territory: 'Owner:' as ever, or nothing");
+            Check(PanelMath.TooltipWho(held, OpSay) == "ts_panel_tip_holder(Ravens)", "a held outpost: 'Holder:' where the owner stood");
+            held.OwnerName = "Wubarrk";
+            Check(PanelMath.TooltipWho(held, OpSay) == "ts_panel_tip_holder(Ravens)", "an outpost's owner field means nothing there");
+            Check(PanelMath.TooltipWho(OpNeutral(), OpSay) == null, "a neutral outpost: no holder, no line");
+            Territory dollar = OpHeld();
+            dollar.SetHolder(CaptureSide.Guild(5, "Cash$Money"));
+            Check(PanelMath.TooltipWho(dollar, OpSay) == "ts_panel_tip_holder(CashMoney)", "the game localizes a status effect's tooltip, so a $ is dropped: it would read as a token");
+
+            // Who counts as a holder in the Here card's standing line: not the owner, not a listed member - those keep their own words.
+            Territory post = OpHeld();
+            post.SetHolder(CaptureSide.Player(42, "Skald"));
+            post.OwnerId = 5;
+            post.Members.Add(new TerritoryMember(6, "Listed"));
+            Check(PanelMath.HoldsOutpost(post, 42), "the lone player who holds it");
+            Check(!PanelMath.HoldsOutpost(post, 5) && !PanelMath.HoldsOutpost(post, 6) && !PanelMath.HoldsOutpost(post, 99), "the owner and a listed member keep their own line, and a stranger is not a holder");
+            Check(!PanelMath.HoldsOutpost(Circle(9, 0f, 0f, 30f, TerritoryFlags.None), 42) && !PanelMath.HoldsOutpost(null, 42) && !PanelMath.HoldsOutpost(OpNeutral(), 42), "no outpost, or nobody holds it");
+            Territory guildPost = OpHeld();
+            CaptureView.Reset();
+            CaptureView.LocalPlayerId = 9;
+            CaptureView.LocalSide = CaptureSide.Guild(4, "Ravens");
+            Check(PanelMath.HoldsOutpost(guildPost, 9) && !PanelMath.HoldsOutpost(guildPost, 10), "a guild holds it: this game's player, as the SERVER said which guild it is in, and nobody else's");
+            CaptureView.Reset();
+            Check(!PanelMath.HoldsOutpost(guildPost, 9), "(before the server has said anything, nobody is)");
+        }
+
+        private static void OpMap()
+        {
+            Territory held = OpHeld();
+            Check(PanelMath.MapName(held, true, OpSay) == "Raven Camp\n<size=80%>Ravens</size>", "the large map: the name, and the holder under it");
+            Check(PanelMath.MapName(OpNeutral(), true, OpSay) == "Raven Camp\n<size=80%>ts_panel_map_unheld</size>", "...or 'Unheld'");
+            Check(PanelMath.MapName(held, false, OpSay) == "Raven Camp", "the minimap's names are the name alone");
+            Territory plain = Circle(9, 0f, 0f, 30f, TerritoryFlags.ShowOnMap);
+            plain.Name = "Hrafnborg";
+            Check(PanelMath.MapName(plain, true, OpSay) == "Hrafnborg", "any other territory: the name alone");
+            Territory unnamed = Circle(10, 0f, 0f, 30f, TerritoryFlags.ShowOnMap | TerritoryFlags.Capturable);
+            unnamed.Name = "";
+            Check(PanelMath.MapName(unnamed, true, PEn) == "Territory 10\n<size=80%>Unheld</size>" && PanelMath.MapName(unnamed, true, OpSay).StartsWith("ts_feature_territory_n(10)\n"), "(an unnamed outpost keeps its 'Territory N', worded in the player's language)");
+
+            Check(PanelMath.LabelWithHolder(held, OpSay) == "Raven Camp (Ravens)" && PanelMath.LabelWithHolder(OpNeutral(), OpSay) == "Raven Camp (ts_panel_map_unheld)", "the minimap's label: 'Name (Holder)' or 'Name (Unheld)'");
+
+            Check(PanelMath.CutShort("Rav...") && PanelMath.CutShort("<size=55%>Rav...</size>") && !PanelMath.CutShort("Raven Camp") && !PanelMath.CutShort(null), "cut short: NameFit's dots, inside its size tag or not");
+            Check(PanelMath.SizePercent("<size=75%>x</size>") == 75 && PanelMath.SizePercent("plain") == 100 && PanelMath.SizePercent("<size=bad%>x</size>") == 100 && PanelMath.SizePercent(null) == 100, "the size NameFit chose");
+            Check(PanelMath.HolderFits("Raven Camp", "Raven Camp (Ravens)"), "the holder fits where the name did");
+            Check(!PanelMath.HolderFits("Raven Camp", "Raven Camp (Rav..."), "...not when NameFit cut it short");
+            Check(!PanelMath.HolderFits("Raven Camp", "<size=60%>Raven Camp (Ravens)</size>"), "...nor when the name had to shrink for it");
+            Check(PanelMath.HolderFits("<size=80%>Raven Camp</size>", "<size=80%>Raven Camp (Ravens)</size>"), "a long name that already shrank: the holder rides along when it costs no more");
+
+            // End to end with NameFit, on a label that measures one unit a letter at 100%.
+            Func<string, float> width = piece => Regex.Replace(piece, "<[^>]+>", "").Length * PanelMath.SizePercent(piece) / 100f;
+            string name = NameFit.Fit("Camp", 20f, width), both = NameFit.Fit("Camp (Ravens)", 20f, width);
+            Check(PanelMath.HolderFits(name, both) && both == "Camp (Ravens)", "a roomy label shows the holder");
+            name = NameFit.Fit("Camp", 12f, width);
+            both = NameFit.Fit("Camp (Ravens)", 12f, width);
+            Check(!PanelMath.HolderFits(name, both) && name == "Camp", $"a label where it would make the name shrink shows the name alone ({both})");
+            name = NameFit.Fit("Camp", 7f, width);
+            both = NameFit.Fit("Camp (Ravens)", 7f, width);
+            Check(!PanelMath.HolderFits(name, both), $"a label where it would be cut short shows the name alone ({both})");
+        }
+
+        private static void PanelHammerWhy([CallerFilePath] string here = "")
+        {
+            string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", ".."));
+            string bridge = File.ReadAllText(Path.Combine(root, "Integration", "InfinityHammerBridge.cs"));
+            int found = 0;
+            foreach (Match m in Regex.Matches(bridge, "why = (\\$?)\"((?:[^\"\\\\]|\\\\.)*)\";"))
+            {
+                string english = Regex.Unescape(m.Groups[2].Value);
+                if (english.Length == 0) continue;
+                if (m.Groups[1].Value == "$") english = english.Replace("{verb}", "place");
+                found++;
+                string worded = PanelMath.HammerWhy(english, OpSay);
+                Check(worded != english && worded.StartsWith("ts_panel_ih_"), $"the bridge's reason '{english}' is worded ({worded})");
+                Check(PanelMath.HammerWhy(english, PEn) == english, $"...and in English it reads exactly as the bridge wrote it ({PanelMath.HammerWhy(english, PEn)})");
+            }
+            Check(found == 4, $"the bridge gives four reasons ({found} found): a fifth would need its own key");
+            Check(PanelMath.HammerWhy("something else", OpSay) == "something else" && PanelMath.HammerWhy(null, OpSay) == null && PanelMath.HammerWhy("", OpSay) == "", "anything else is shown as it came");
+        }
+
+        private static void PanelTags()
+        {
+            Check(PanelMath.TagWord(PanelMath.TagSelf, PEn) == "itself" && PanelMath.TagWord(PanelMath.TagInside, PEn) == "inside it" && PanelMath.TagWord(PanelMath.TagDeep, PEn) == "too deep", "the three tags, in English");
+            Check(PanelMath.TagWord(PanelMath.TagDeep, OpSay) == "ts_panel_tag_deep" && PanelMath.TagWord("other", OpSay) == "other", "keys, and an unknown tag is shown as it is");
+            Check(PEn("ts_panel_actions_inside_one").Contains("the 1 territory inside it") && PEn("ts_panel_actions_inside_many", "5").Contains("the 5 territories inside it"), "the Delete hint: a key for one, a key for several, the English as before");
+            Check(PEn("ts_panel_n_members", "3") == "3 member(s)", "the member count keeps its '(s)': a language words it as it needs");
+        }
+
+        /// <summary>
+        /// 9L, as a gate: no string literal that reads as English may stay in the panel's source. A literal is allowed when it is a key, a format or
+        /// a symbol (no two letters in a row), an identifier the panel uses as a key or a name, or sits on a line that is the console's, the log's or a
+        /// config key (those stay English: 9L trap 6). Anything else is a sentence a player would read in English whatever their language.
+        /// </summary>
+        private static void PanelNoEnglishLeft([CallerFilePath] string here = "")
+        {
+            string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", ".."));
+            // Identifiers, not words a player reads: what the panel names its click-twice buttons by, the names it patches the game by, the
+            // sample text it measures with, the syntax an admin types in the holder field (guild: / player:), the tags of the picker's rows
+            // (TagWord words them) and the markup of a map label.
+            string[] allowedWords =
+            {
+                "TerroritySmellatory.Panel", "org.bepinex.plugins.guilds", "world pvp", "people follow", "follow all", "clear holder", "delete", "delete tree",
+                "split", "remove", "join", "Panel", "Ag", "TerroritySmellatory_", "itself", "inside it", "too deep", "none", "_tip", "TakeInput",
+                "Internal_GetMouseScrollWheel", "guild:", "player:", "<size="
+            };
+            foreach (string file in new[] { Path.Combine("UI", "TerritoryPanel.cs"), Path.Combine("UI", "PanelMath.cs"), Path.Combine("UI", "TSWindow.cs") })
+            {
+                string[] lines = File.ReadAllLines(Path.Combine(root, file));
+                int bad = 0;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i];
+                    string trimmed = line.TrimStart();
+                    if (trimmed.StartsWith("//") || trimmed.StartsWith("///") || trimmed.StartsWith("*")) continue;
+                    // The console and the log stay English: they are lines that print to one or write one.
+                    if (line.Contains("Plugin.Log") || line.Contains("TerritoryClient.Print") || line.Contains("Chainloader") || line.Contains("nameof(") || line.Contains("GetHashCode")) continue;
+                    if (line.Contains("// English")) continue;   // a line that says it is English on purpose (the console's overload, the bridge's own words)
+                    string code = line;
+                    int comment = code.IndexOf(" // ", StringComparison.Ordinal);
+                    if (comment >= 0) code = code.Substring(0, comment);
+                    foreach (Match m in Regex.Matches(code, "\\$?@?\"((?:[^\"\\\\]|\\\\.)*)\""))
+                    {
+                        string literal = m.Groups[1].Value;
+                        if (literal.StartsWith("ts_panel_") || literal.StartsWith("ts_wire_")) continue;
+                        // The words of a literal, with its interpolation holes and its markup taken out: "clear holder {t.Id}" is "clear holder".
+                        string words = Regex.Replace(Regex.Replace(literal, "\\{[^}]*\\}", ""), "<[^>]*>", "").Replace("\\n", "").Trim();
+                        if (!Regex.IsMatch(words, "[A-Za-z]{2}")) continue;             // formats, symbols, numbers, markup: "0.#", "x0.##", "+0", " - ", "</size>"
+                        if (Array.IndexOf(allowedWords, words) >= 0) continue;
+                        bad++;
+                        Check(false, $"{file}:{i + 1} holds an English literal that is not a row: \"{literal}\"");
+                    }
+                }
+                Check(bad == 0, $"{file}: no English literal left ({bad} found)");
+            }
+        }
+
+        /// <summary>
+        /// The sentences the panel's maths said in the tests above are in the table, and the table's text takes exactly the words they were given: a
+        /// missing row shows on screen as its own key, a $2 with one word given shows as "$2", and a word nobody uses is a sentence that lost it.
+        /// </summary>
+        private static void OpSentencesHaveRows([CallerFilePath] string here = "")
+        {
+            string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", ".."));
+            string table = File.ReadAllText(Path.Combine(root, "UI", "PanelText.cs"));
+            var rows = new Dictionary<string, string>();
+            foreach (Match m in Regex.Matches(table, "\\(\\s*\"(ts_panel_[a-z0-9_]+)\"\\s*,\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*\\)"))
+            {
+                Check(!rows.ContainsKey(m.Groups[1].Value), $"{m.Groups[1].Value} is in the panel's table once");
+                rows[m.Groups[1].Value] = m.Groups[2].Value;
+            }
+            Check(rows.Count >= 250, $"the panel's table was found and read ({rows.Count} rows)");
+            Check(OpSaid.Count >= 60, $"the panel tests said {OpSaid.Count} different sentences");
+
+            foreach (KeyValuePair<string, HashSet<int>> said in OpSaid)
+            {
+                Check(rows.TryGetValue(said.Key, out string english), $"{said.Key} has a row");
+                if (english == null) continue;
+                var used = new HashSet<int>(Regex.Matches(english, "\\$(\\d+)").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)));
+                foreach (int given in said.Value)
+                    Check(used.SetEquals(Enumerable.Range(1, given)), $"{said.Key} is given {given} word(s) and its text uses ${string.Join(" $", used.OrderBy(n => n))}");
+            }
+
+            foreach (KeyValuePair<string, string> row in rows)
+            {
+                Check(Regex.Replace(row.Value, "\\$\\d+", "").IndexOf('$') < 0, $"{row.Key} has a $ that is not a word");
+                Check(!Regex.IsMatch(row.Value, "\\[[A-Za-z0-9_]+\\]"), $"{row.Key} holds a [word], which reads as a missing token");
+                Check(row.Value.IndexOf('—') < 0 && row.Value.IndexOf('–') < 0, $"{row.Key} holds a dash a player would read as an em dash");
+            }
+
+            // The sentences the panel names itself, without the maths (TerritoryPanel.cs, MapOverlay.cs): each is in the table.
+            foreach (string file in new[] { Path.Combine("UI", "TerritoryPanel.cs"), Path.Combine("UI", "PanelMath.cs"), Path.Combine("UI", "TSWindow.cs"), Path.Combine("Visuals", "MapOverlay.cs"), Path.Combine("Visuals", "MapBiomeLabel.cs"), Path.Combine("Rules", "Sanctuary.cs") })
+                foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(root, file)), "\"(ts_panel_[a-z0-9_]*)\""))
+                    Check(rows.ContainsKey(m.Groups[1].Value), $"{file} asks for {m.Groups[1].Value}, which has no row");
         }
     }
 }

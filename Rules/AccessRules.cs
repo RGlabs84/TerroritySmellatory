@@ -129,12 +129,15 @@ namespace TerroritySmellatory
 
         internal static void Denied(Territory t, TerritoryFlags protection)
         {
+            // In the player's language (9L). The territory's name is never read as a token: Territory.CleanName drops '$' from every name, so the
+            // whole line can go through MessageHud.ShowMessage's Localize as it is.
+            string name = t.NameFor(TSLocalization.L);
             string text;
             switch (protection)
             {
-                case TerritoryFlags.BuildProtect: text = $"{t.DisplayName}: only members may build here"; break;
-                case TerritoryFlags.HarvestProtect: text = $"{t.DisplayName}: only members may harvest here"; break;
-                default: text = $"{t.DisplayName}: only members may use this"; break;
+                case TerritoryFlags.BuildProtect: text = TSLocalization.L("ts_rule_denied_build", name); break;
+                case TerritoryFlags.HarvestProtect: text = TSLocalization.L("ts_rule_denied_harvest", name); break;
+                default: text = TSLocalization.L("ts_rule_denied_use", name); break;
             }
 
             if (text == _last && Time.time - _lastAt < 2f) return;

@@ -90,6 +90,8 @@ namespace TerroritySmellatory
             Guarded("server", () => TerritoryServer.Tick(dt));
             Guarded("client", () => TerritoryClient.Tick(dt));
             Guarded("presence", () => Presence.Tick(dt));
+            // The player's own end of the capture rule: the bar's numbers and the god / ghost key (Rules/CaptureHud.cs, which runs CaptureClient.Tick).
+            Guarded("capture hud", CaptureHud.Tick);
             // A static method group, not a lambda: C# caches its delegate, so the hold that runs every frame near a
             // barrier allocates nothing here (Rules/Barrier.cs).
             Guarded("barrier", BarrierTick);
@@ -98,6 +100,9 @@ namespace TerroritySmellatory
             Guarded("doors", DoorCloser.Tick);
             // The server keeps every territory's guards at their posts (Rules/Guards.cs); a client returns at once.
             Guarded("guards", Guards.Tick);
+            // The capture rule, run by the server alone (Rules/Capture.cs once a second; Rules/CaptureStandards.cs the standards, founding and supply).
+            Guarded("capture", () => Capture.Tick(dt));
+            Guarded("standards", CaptureStandards.Tick);
             Guarded("panel", TerritoryPanel.Tick);
         }
 
@@ -106,6 +111,7 @@ namespace TerroritySmellatory
         private void OnGUI()
         {
             Guarded("panel draw", TerritoryPanel.OnGUI);
+            Guarded("capture bar", CaptureHud.OnGUI);
         }
 
         private void OnDestroy()

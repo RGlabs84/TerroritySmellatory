@@ -87,7 +87,7 @@ namespace TerroritySmellatory
             Territory t = TerritoryIndex.GoverningAt(player.transform.position);
             if (t == null || !t.Has(TerritoryFlags.NoSkillLoss)) return true;
 
-            player.Message(MessageHud.MessageType.TopLeft, $"{t.DisplayName} spared your skills");
+            player.Message(MessageHud.MessageType.TopLeft, TSLocalization.L("ts_rule_skills_spared", t.NameFor(TSLocalization.L)));
             return false;
         }
     }

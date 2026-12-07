@@ -20,7 +20,7 @@ namespace TerroritySmellatory.Tests
             Run("wire: a request carries its value LAST, and one from an older sender reads as 0", WorldWireRequest);
             Run("file: worldPvp round-trips, is written only when the world forces something, and is absent from every older file", WorldFile);
             Run("file: worldPvp by name in any case or by number; a number that is no rule is refused", WorldFileHandWritten);
-            Run("file: version 7, and the self-check notices a writer that loses the world's rule", WorldFileVersion);
+            Run("file: version 8 (0.7.0), and the self-check notices a writer that loses the world's rule", WorldFileVersion);
             Run("check: the file checker names the world's rule, what is in force at a spot, and keeps it through --link", WorldFileChecker);
         }
 
@@ -169,7 +169,7 @@ namespace TerroritySmellatory.Tests
 
         private static void WorldWireSnapshot()
         {
-            Check(Protocol.Version == 3, "protocol 3");
+            Check(Protocol.Version == 4, "protocol 4 (0.7.0's outposts; the world's rule came in protocol 3 and is still where it was)");
 
             foreach (PvPRule rule in new[] { PvPRule.Unchanged, PvPRule.ForcedOff, PvPRule.ForcedOn })
             {
@@ -184,7 +184,7 @@ namespace TerroritySmellatory.Tests
             // that reader - which stops after the roster - is on familiar ground to its last byte.
             byte[] now = Protocol.WriteSnapshot(555L, 9, true, true, Array.Empty<Territory>(), null, PvPRule.ForcedOn).GetArray();
             var old = new ZPackage();
-            old.Write(3);       // the protocol number the new writer puts first
+            old.Write(Protocol.Version);   // the protocol number the new writer puts first
             old.Write(555L);    // world uid
             old.Write(9);       // revision
             old.Write(3);       // flags: admin | bypass
@@ -222,7 +222,7 @@ namespace TerroritySmellatory.Tests
             Check((int)RequestOp.SetWorldPvP == 12, "SetWorldPvP is op 12 (appended: the numbers are on the wire)");
 
             Protocol.Request r = Protocol.ReadRequest(Protocol.WriteRequest(31, RequestOp.SetWorldPvP, null, 0, value: (int)PvPRule.ForcedOn).Transmit());
-            Check(r.Protocol == 3 && r.RequestId == 31 && r.Op == RequestOp.SetWorldPvP && r.Record == null && r.TargetId == 0 && r.Value == (int)PvPRule.ForcedOn,
+            Check(r.Protocol == Protocol.Version && r.RequestId == 31 && r.Op == RequestOp.SetWorldPvP && r.Record == null && r.TargetId == 0 && r.Value == (int)PvPRule.ForcedOn,
                 "a world-rule request: no territory, the rule in Value");
 
             Protocol.Request off = Protocol.ReadRequest(Protocol.WriteRequest(32, RequestOp.SetWorldPvP, null, 0, value: (int)PvPRule.ForcedOff).Transmit());
@@ -296,9 +296,9 @@ namespace TerroritySmellatory.Tests
 
         private static void WorldFileVersion()
         {
-            Check(TerritoryJson.FileVersion == 7, "this build writes file version 7");
-            Check(TerritoryJson.Write(new TerritoryJson.FileData()).Contains("\"version\": 7"), "...and says so in the file");
-            Check(!TerritoryJson.Read("{ \"version\": 7 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 8 }").FromNewerBuild, "version 7 is this build's, version 8 a newer one's");
+            Check(TerritoryJson.FileVersion == 8, "this build writes file version 8");
+            Check(TerritoryJson.Write(new TerritoryJson.FileData()).Contains("\"version\": 8"), "...and says so in the file");
+            Check(!TerritoryJson.Read("{ \"version\": 8 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 9 }").FromNewerBuild, "version 8 is this build's, version 9 a newer one's");
 
             Check(TerritoryJson.RoundTripProblem() == "", $"the shipping self-check passes [{TerritoryJson.RoundTripProblem()}]");
 

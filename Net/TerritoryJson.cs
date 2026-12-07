@@ -74,6 +74,16 @@ namespace TerroritySmellatory
     /// a newer build's - it skips the key, enforces the territories, and does not save over it - but it does not hold the world's
     /// rule, and neither do its players' games: rolling back switches a war world's open country back to each player's own toggle.
     ///
+    /// VERSION 8 (0.7.0) adds outposts: one flag name, "Capturable" (in "flags" like any other rule), and ten keys on a territory, each written ONLY
+    /// when set - "standardX" and "standardZ" together (the admin-placed capture point), "holderGuild" and "holderGuildName", "holderPlayer" and
+    /// "holderPlayerName", "capturedUtc" and "holderSeenUtc" (UTC ticks), "founded" (true), and "neutralUtc" (UTC ticks) - so a file with no
+    /// outposts is written exactly as version 7 wrote it but for the number. They are NEVER followed: a sub-territory's absent key means "not
+    /// set", not "as the parent has it", so these ride beside the follow rules and are read the same on a territory with a parent or without.
+    /// The holder, the times and "founded" are the SERVER's to write; a hand editor may set a holder by id and name, and the store sanitises it
+    /// on load (Territory.Sanitize), as it does everything. A 0.6.x server rolled back to treats a version 8 file as a newer build's - it skips
+    /// the keys, enforces the territories as ordinary ones (the "Capturable" name is skipped as a flag it does not know), and does not save over
+    /// it - so rolling back never loses an outpost, but it is no longer one while it is rolled back.
+    ///
     /// NEWER FILES. From 0.2.0, a file whose version is higher than this build writes is enforced as read but never
     /// saved over (FileData.FromNewerBuild), so a server rolled back from a later build keeps that build's keys
     /// until it runs it again. The guard has to be in the build a server rolls back TO, which is why it came with
@@ -82,7 +92,7 @@ namespace TerroritySmellatory
     /// </remarks>
     internal static class TerritoryJson
     {
-        internal const int FileVersion = 7;
+        internal const int FileVersion = 8;
 
         /// <summary>The most extra parts one territory record may claim on the wire: Territory.Read's own limit.</summary>
         internal const int WireMaxExtraParts = 4096;
@@ -172,6 +182,18 @@ namespace TerroritySmellatory
             [JsonProperty("createdBy")] public string CreatedBy = "";
             [JsonProperty("createdTicks")] public long CreatedTicks;
             [JsonProperty("revision")] public int Revision;
+
+            // 0.7.0: outposts. Every one is left out when it is not set, and none is ever "followed": absent means not set, on a sub-territory too.
+            [JsonProperty("standardX", NullValueHandling = NullValueHandling.Ignore)] public float? StandardX;
+            [JsonProperty("standardZ", NullValueHandling = NullValueHandling.Ignore)] public float? StandardZ;
+            [JsonProperty("holderGuild", NullValueHandling = NullValueHandling.Ignore)] public int? HolderGuild;
+            [JsonProperty("holderGuildName", NullValueHandling = NullValueHandling.Ignore)] public string HolderGuildName;
+            [JsonProperty("holderPlayer", NullValueHandling = NullValueHandling.Ignore)] public long? HolderPlayer;
+            [JsonProperty("holderPlayerName", NullValueHandling = NullValueHandling.Ignore)] public string HolderPlayerName;
+            [JsonProperty("capturedUtc", NullValueHandling = NullValueHandling.Ignore)] public long? CapturedUtc;
+            [JsonProperty("holderSeenUtc", NullValueHandling = NullValueHandling.Ignore)] public long? HolderSeenUtc;
+            [JsonProperty("founded", NullValueHandling = NullValueHandling.Ignore)] public bool? Founded;
+            [JsonProperty("neutralUtc", NullValueHandling = NullValueHandling.Ignore)] public long? NeutralUtc;
         }
 
         /// <summary>One extra part: the first part's keys and defaults, without the height a part does not have.</summary>
@@ -322,6 +344,21 @@ namespace TerroritySmellatory
                 foreach (TerritoryShape p in t.ExtraParts)
                     dto.Parts.Add(new PartDto { Shape = p.Kind, X = p.CenterX, Z = p.CenterZ, HalfX = p.HalfX, HalfZ = p.HalfZ, Yaw = p.Yaw });
             }
+
+            // Outposts (0.7.0): each key only when it says something, and never through the follow rules above - a sub-territory's outpost is its own.
+            if (t.HasStandard)
+            {
+                dto.StandardX = t.StandardX;
+                dto.StandardZ = t.StandardZ;
+            }
+            if (t.HolderGuildId != 0) dto.HolderGuild = t.HolderGuildId;
+            if (!string.IsNullOrEmpty(t.HolderGuildName)) dto.HolderGuildName = t.HolderGuildName;
+            if (t.HolderPlayerId != 0L) dto.HolderPlayer = t.HolderPlayerId;
+            if (!string.IsNullOrEmpty(t.HolderPlayerName)) dto.HolderPlayerName = t.HolderPlayerName;
+            if (t.CapturedUtcTicks != 0L) dto.CapturedUtc = t.CapturedUtcTicks;
+            if (t.HolderSeenUtcTicks != 0L) dto.HolderSeenUtc = t.HolderSeenUtcTicks;
+            if (t.Founded) dto.Founded = true;
+            if (t.NeutralUtcTicks != 0L) dto.NeutralUtc = t.NeutralUtcTicks;
             return dto;
         }
 
@@ -404,6 +441,27 @@ namespace TerroritySmellatory
             }
 
             ReadFlags(t, d.Flags, sub, where, path);
+
+            // Outposts (0.7.0). Read the same whether or not the territory has a parent: none of these is followed, so a key that is absent is
+            // simply not set. The capture point is a pair - one coordinate alone is a typing slip worth saying so, not a point at the origin.
+            if (d.StandardX.HasValue != d.StandardZ.HasValue)
+                throw new FormatException($"{where}: 'standardX' and 'standardZ' go together ({path}); only one of them is there");
+            if (d.StandardX.HasValue)
+            {
+                RequireFinite(d.StandardX.Value, where, "standardX");
+                RequireFinite(d.StandardZ.Value, where, "standardZ");
+                t.HasStandard = true;
+                t.StandardX = d.StandardX.Value;
+                t.StandardZ = d.StandardZ.Value;
+            }
+            t.HolderGuildId = d.HolderGuild ?? 0;
+            t.HolderGuildName = d.HolderGuildName ?? "";
+            t.HolderPlayerId = d.HolderPlayer ?? 0L;
+            t.HolderPlayerName = d.HolderPlayerName ?? "";
+            t.CapturedUtcTicks = d.CapturedUtc ?? 0L;
+            t.HolderSeenUtcTicks = d.HolderSeenUtc ?? 0L;
+            t.Founded = d.Founded ?? false;
+            t.NeutralUtcTicks = d.NeutralUtc ?? 0L;
 
             // A part is counted from 1 along its own "parts" list, as a territory is along "territories" - so the
             // number is the entry to look at, not the panel's part number (which counts the first part as 1).
@@ -533,6 +591,10 @@ namespace TerroritySmellatory
         /// </summary>
         internal static string RoundTripProblem() => RoundTripProblem(Write, Read);
 
+        private static bool HasCapture(Territory t) =>
+            t.HasStandard || t.StandardX != 0f || t.StandardZ != 0f || t.HolderGuildId != 0 || !string.IsNullOrEmpty(t.HolderGuildName) || t.HolderPlayerId != 0L ||
+            !string.IsNullOrEmpty(t.HolderPlayerName) || t.CapturedUtcTicks != 0L || t.HolderSeenUtcTicks != 0L || t.Founded || t.NeutralUtcTicks != 0L;
+
         /// <summary>The same check through a given writer and reader: how the harness proves it can fail.</summary>
         internal static string RoundTripProblem(Func<FileData, string> write, Func<string, FileData> read)
         {
@@ -550,10 +612,11 @@ namespace TerroritySmellatory
                 Color = new Color32(60, 165, 160, 255),
                 OwnerId = 7654321987654321L,
                 OwnerName = "Owner",
-                // Every flag this build knows, 0.3.0's RunicBarrier and BarrierKeepsOutVisitors included: the two names
+                // Every flag this build knows but one, 0.3.0's RunicBarrier and BarrierKeepsOutVisitors included: the two names
                 // have to come back from a save. All on also satisfies the barrier's prerequisites, so it is a record
-                // the server would keep as it stands.
-                Flags = Territory.KnownFlags,
+                // the server would keep as it stands. The one left off is Capturable (0.7.0): it takes StructureProtect and
+                // BarrierKeepsOutVisitors away, so the two cannot both be on a record the server keeps; it has a territory of its own below.
+                Flags = Territory.KnownFlags & ~TerritoryFlags.Capturable,
                 PvP = PvPRule.ForcedOn,
                 Priority = -3,
                 HealthRegen = 1.5f,
@@ -606,13 +669,48 @@ namespace TerroritySmellatory
                 Revision = 2
             };
 
-            var file = new FileData { WorldName = "self-check", WorldUid = -4611686018427387904L, NextId = 9, WorldPvP = PvPRule.ForcedOn };
+            // An OUTPOST (0.7.0), inside the first territory, with every capture field set - both kinds of holder at once, which a record the server
+            // keeps never has, so that losing either is caught - and none of them followed: it follows what it can and sets the rest, and the
+            // capture keys are written beside the follow rules, not through them. Odd numbers again: a point with no short decimal form, and ticks
+            // far past what a double holds exactly.
+            var post = new Territory
+            {
+                Id = 9,
+                Name = "Vorposten",
+                Kind = TerritoryShapeKind.Circle,
+                X = 1250f,
+                Y = 29.5f,
+                Z = -990f,
+                HalfX = 9f,
+                HalfZ = 9f,
+                ParentId = 7,
+                FollowFlags = Territory.KnownFlags & ~(TerritoryFlags.Capturable | TerritoryFlags.StructureProtect | TerritoryFlags.BarrierKeepsOutVisitors | TerritoryFlags.BuildProtect),
+                Follow = TerritoryFollow.All & ~TerritoryFollow.PvP,
+                Flags = TerritoryFlags.Capturable | TerritoryFlags.BuildProtect,
+                PvP = PvPRule.ForcedOn,
+                HasStandard = true,
+                StandardX = 1252.3f,
+                StandardZ = -988.7f,
+                HolderGuildId = 1234567,
+                HolderGuildName = "W\u00f6lfe \"von\" Ymir",
+                HolderPlayerId = -7654321987654321L,
+                HolderPlayerName = "Einzelg\u00e4nger",
+                CapturedUtcTicks = 638700000000000123L,
+                HolderSeenUtcTicks = 638700000000000456L,
+                Founded = true,
+                NeutralUtcTicks = 638700000000000789L,
+                CreatedBy = "Self-check",
+                Revision = 5
+            };
+
+            var file = new FileData { WorldName = "self-check", WorldUid = -4611686018427387904L, NextId = 10, WorldPvP = PvPRule.ForcedOn };
             file.Territories.Add(sample);
             file.Territories.Add(sub);
+            file.Territories.Add(post);
             FileData back = read(write(file));
-            Territory t = back.Territories.Count == 2 ? back.Territories[0] : null;
+            Territory t = back.Territories.Count == 3 ? back.Territories[0] : null;
 
-            if (back.WorldUid != file.WorldUid || back.NextId != 9 || back.WorldName != "self-check") return "file header";
+            if (back.WorldUid != file.WorldUid || back.NextId != 10 || back.WorldName != "self-check") return "file header";
             if (back.WorldPvP != PvPRule.ForcedOn) return "the world's PvP rule";
             if (t == null) return "territory list";
             if (t.Id != 7 || t.Name != sample.Name || t.Kind != sample.Kind) return "id/name/shape";
@@ -635,6 +733,19 @@ namespace TerroritySmellatory
             if (u.LeaveMessage != "Back to the wild" || u.EnterMessage != "") return "sub-territory: its own text";
             if (u.OwnerId != 0L || u.Members.Count != 0 || u.Color.r != Territory.DefaultColor.r) return "sub-territory: what it follows stays at the defaults";
             if (u.X != 1240f || u.Z != -980f || u.HalfX != 6.5f || u.Revision != 2) return "sub-territory: ground and history";
+
+            // A territory that is no outpost gains none of the capture fields from a save.
+            if (HasCapture(t) || HasCapture(u)) return "outpost: a territory that is not one gained capture fields";
+
+            Territory o = back.Territories[2];
+            if (o.Id != 9 || o.Name != "Vorposten" || o.ParentId != 7 || o.Revision != 5) return "outpost: id/name/parent";
+            if (o.Flags != post.Flags || o.PvP != PvPRule.ForcedOn) return "outpost: its rules";
+            if (o.FollowFlags != post.FollowFlags || o.Follow != post.Follow) return "outpost: what it follows";
+            if (!o.HasStandard || o.StandardX != 1252.3f || o.StandardZ != -988.7f) return "outpost: the capture point";
+            if (o.HolderGuildId != 1234567 || o.HolderGuildName != post.HolderGuildName) return "outpost: the holding guild";
+            if (o.HolderPlayerId != -7654321987654321L || o.HolderPlayerName != post.HolderPlayerName) return "outpost: the holding player";
+            if (o.CapturedUtcTicks != 638700000000000123L || o.HolderSeenUtcTicks != 638700000000000456L) return "outpost: when it was taken and when its holders were seen";
+            if (!o.Founded || o.NeutralUtcTicks != 638700000000000789L) return "outpost: founded, and neutral since";
             return "";
         }
     }

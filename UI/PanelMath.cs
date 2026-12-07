@@ -16,14 +16,18 @@ namespace TerroritySmellatory
         internal const float TouchSlack = 1f;
 
         /// <summary>"overlaps", "touches" or "N m away" for a <see cref="Gap"/>.</summary>
-        internal static string Where(float gap) =>
-            gap < -TouchSlack ? "overlaps"
-            : gap <= TouchSlack ? "touches"
-            : gap.ToString("0", CultureInfo.InvariantCulture) + " m away";
+        internal static string Where(float gap, TextSay say) =>
+            gap < -TouchSlack ? say("ts_panel_gap_overlaps")
+            : gap <= TouchSlack ? say("ts_panel_gap_touches")
+            : say("ts_panel_gap_away", gap.ToString("0", CultureInfo.InvariantCulture));
 
-        /// <summary>"20 x 60 m at (120, -340)": one part, as the Ground list and terr_list show it.</summary>
+        /// <summary>"20 x 60 m at (120, -340)": one part, as the Ground list shows it. The shape's words are the Core's own (TerritoryShape.Describe), shared with the console and the tooltip.</summary>
+        internal static string PartSummary(TerritoryShape p, TextSay say) =>
+            say("ts_panel_part_summary", p.Describe(say), p.CenterX.ToString("0", CultureInfo.InvariantCulture), p.CenterZ.ToString("0", CultureInfo.InvariantCulture));
+
+        /// <summary>The same in English, for the console's terr_list, which stays English.</summary>
         internal static string PartSummary(TerritoryShape p) =>
-            $"{p.Describe()} at ({p.CenterX.ToString("0", CultureInfo.InvariantCulture)}, {p.CenterZ.ToString("0", CultureInfo.InvariantCulture)})";
+            $"{p.Describe()} at ({p.CenterX.ToString("0", CultureInfo.InvariantCulture)}, {p.CenterZ.ToString("0", CultureInfo.InvariantCulture)})";   // English: the console
 
         // ─────────────────────────────────────────────────────────────
         // GAP - how far apart two grounds are
@@ -104,7 +108,9 @@ namespace TerroritySmellatory
         // ─────────────────────────────────────────────────────────────
 
         /// <summary>The words in the follow marks column: "follows" is the parent's setting, "own" is this territory's.</summary>
-        internal const string MarkFollows = "follows", MarkOwn = "own";
+        internal static string MarkFollows(TextSay say) => say("ts_panel_mark_follows");
+
+        internal static string MarkOwn(TextSay say) => say("ts_panel_mark_own");
 
         /// <summary>The marks column is drawn: the territory has a parent, or (a draft) will be given one by the server.</summary>
         internal static bool HasMarks(Territory t) => t != null && t.ParentId != 0;
@@ -121,60 +127,77 @@ namespace TerroritySmellatory
         /// <summary>This group follows a parent that is not known yet.</summary>
         internal static bool UnknownGroup(Territory t, TerritoryFollow group) => t != null && t.ParentId < 0 && FollowsGroup(t, group);
 
-        /// <summary>Every rule and every group follows the parent: "follow all" has nothing left to do.</summary>
-        internal static bool AllFollow(Territory t) =>
-            HasMarks(t) && (t.FollowFlags & Territory.KnownFlags) == Territory.KnownFlags && (t.Follow & TerritoryFollow.All) == TerritoryFollow.All;
+        /// <summary>
+        /// Every rule and every group follows the parent: "follow all" has nothing left to do.
+        /// </summary>
+        /// <remarks>
+        /// 0.7.0: Capturable is never followed, and an OUTPOST follows neither of the two rules it can never have nor its PvP (Territory.Sanitize
+        /// strips those marks), so "everything" excludes them. Compared against <see cref="Territory.KnownFlags"/> whole, a Capturable outpost
+        /// could never read as following everything and "Follow all" would stay lit for ever.
+        /// </remarks>
+        internal static bool AllFollow(Territory t)
+        {
+            if (!HasMarks(t)) return false;
+            TerritoryFlags rules = Territory.KnownFlags & ~TerritoryFlags.Capturable;
+            TerritoryFollow groups = TerritoryFollow.All;
+            if (t.IsCapturable)
+            {
+                rules &= ~Territory.OutpostForbidden;
+                groups &= ~TerritoryFollow.PvP;
+            }
+            return (t.FollowFlags & rules) == rules && (t.Follow & groups) == groups;
+        }
 
         /// <summary>The Inside row's text: where the territory sits. <paramref name="parent"/> is the parent's record, or null when it is not in the list.</summary>
-        internal static string ParentLine(Territory t, Territory parent)
+        internal static string ParentLine(Territory t, Territory parent, TextSay say)
         {
-            if (t.ParentId < 0) return "Automatic: inside whatever it is marked in";
-            if (t.ParentId == 0) return "Nothing (top level)";
-            return parent != null ? $"{parent.DisplayName} (#{parent.Id})" : $"#{t.ParentId} (no longer exists)";
+            if (t.ParentId < 0) return say("ts_panel_parent_auto");
+            if (t.ParentId == 0) return say("ts_panel_parent_none");
+            return parent != null ? say("ts_panel_parent_named", parent.NameFor(say), N(parent.Id)) : say("ts_panel_parent_gone", N(t.ParentId));
         }
 
         /// <summary>"inside Svartland" / "at the top level": where the next placement will put the draft, to finish a sentence.</summary>
-        internal static string PlacedWhere(Territory t, Territory parent)
+        internal static string PlacedWhere(Territory t, Territory parent, TextSay say)
         {
-            if (t.ParentId < 0) return "inside whatever it is marked in";
-            if (t.ParentId == 0) return "at the top level";
-            return parent != null ? $"inside {parent.DisplayName}" : $"inside #{t.ParentId}";
+            if (t.ParentId < 0) return say("ts_panel_placed_auto");
+            if (t.ParentId == 0) return say("ts_panel_placed_top");
+            return say("ts_panel_placed_in", parent != null ? parent.NameFor(say) : "#" + N(t.ParentId));
         }
 
         /// <summary>The parent's name for a sentence, or a stand-in while it is automatic or gone.</summary>
-        internal static string ParentName(Territory t, Territory parent) =>
-            t.ParentId < 0 ? "the territory it is marked in" : parent != null ? parent.DisplayName : $"#{t.ParentId}";
+        internal static string ParentName(Territory t, Territory parent, TextSay say) =>
+            t.ParentId < 0 ? say("ts_panel_parent_it_is_marked_in") : parent != null ? parent.NameFor(say) : "#" + N(t.ParentId);
 
         /// <summary>The caption over the Members tab: whose people these are.</summary>
-        internal static string PeopleCaption(Territory t, Territory parent, bool follows) =>
-            !follows ? "Its own owner and members"
-            : t.ParentId < 0 ? "Following the people of the territory it is marked in"
-            : $"Following {ParentName(t, parent)}'s people";
+        internal static string PeopleCaption(Territory t, Territory parent, bool follows, TextSay say) =>
+            !follows ? say("ts_panel_people_own")
+            : t.ParentId < 0 ? say("ts_panel_people_follow_auto")
+            : say("ts_panel_people_follow", ParentName(t, parent, say));
 
         /// <summary>The line under the Members tab's caption: what is on the page, and what the button does about it.</summary>
-        internal static string PeopleHint(Territory t, Territory parent, bool follows)
+        internal static string PeopleHint(Territory t, Territory parent, bool follows, TextSay say)
         {
             if (follows)
                 return t.ParentId < 0
-                    ? "Its owner and members are those of the territory it is marked in. Setting its own list stops that."
-                    : $"The owner and members below are {ParentName(t, parent)}'s, now and whenever they change. Setting its own list copies them here and stops following.";
+                    ? say("ts_panel_people_hint_follow_auto")
+                    : say("ts_panel_people_hint_follow", ParentName(t, parent, say));
             return t.ParentId < 0
-                ? "These are this territory's own. Following drops them: the territory it is marked in supplies the people."
-                : $"These are this territory's own. Following {ParentName(t, parent)} drops them and takes {ParentName(t, parent)}'s people instead.";
+                ? say("ts_panel_people_hint_own_auto")
+                : say("ts_panel_people_hint_own", ParentName(t, parent, say));
         }
 
         /// <summary>The line under "Follow all": what the marks column says, for the parent the territory has (or will be given).</summary>
-        internal static string MarksHint(Territory t, Territory parent) =>
+        internal static string MarksHint(Territory t, Territory parent, TextSay say) =>
             t.ParentId < 0
-                ? "A setting marked 'follows' takes the value of the territory it is marked in. Change one and it becomes 'own'; click 'own' to follow again."
-                : $"A setting marked 'follows' is {ParentName(t, parent)}'s, now and when it changes. Change one and it becomes 'own'; click 'own' to follow again.";
+                ? say("ts_panel_marks_hint_auto")
+                : say("ts_panel_marks_hint", ParentName(t, parent, say));
 
         /// <summary>"Inside: Hrafnborg > Svartland": what a territory sits in, nearest first (Inheritance.Ancestors); empty for a top-level one.</summary>
-        internal static string InsideChain(IReadOnlyList<Territory> all, Territory t)
+        internal static string InsideChain(IReadOnlyList<Territory> all, Territory t, TextSay say)
         {
             if (t == null || t.ParentId <= 0) return "";
             var names = new List<string>();
-            foreach (Territory above in Inheritance.Ancestors(all, t.Id)) names.Add(above.DisplayName);
+            foreach (Territory above in Inheritance.Ancestors(all, t.Id)) names.Add(above.NameFor(say));
             return string.Join(" > ", names);
         }
 
@@ -194,9 +217,15 @@ namespace TerroritySmellatory
             /// <summary>Why it cannot be the parent, in the server's own words (Inheritance.CheckParent); null when it can.</summary>
             public string Refusal;
 
-            /// <summary>The refusal in a word or two for the row itself: "itself", "inside it" or "too deep"; null when it can.</summary>
+            /// <summary>The refusal in a word or two for the row itself, as one of <see cref="TagSelf"/>, <see cref="TagInside"/> or <see cref="TagDeep"/>; null when it can. An identifier: <see cref="TagWord"/> words it.</summary>
             public string Tag;
         }
+
+        internal const string TagSelf = "itself", TagInside = "inside it", TagDeep = "too deep";
+
+        /// <summary>The row's refusal tag in the player's words, for the end of the row.</summary>
+        internal static string TagWord(string tag, TextSay say) =>
+            tag == TagSelf ? say("ts_panel_tag_itself") : tag == TagInside ? say("ts_panel_tag_inside") : tag == TagDeep ? say("ts_panel_tag_deep") : tag;
 
         /// <summary>
         /// The picker's rows in tree order, every territory listed: the ones the server would refuse as the parent of territory
@@ -211,20 +240,17 @@ namespace TerroritySmellatory
                 string why = Inheritance.CheckParent(all, targetId, id);
                 string tag = null;
                 if (why != null)
-                    tag = targetId != 0 && id == targetId ? "itself"
-                        : targetId != 0 && Inheritance.IsInside(all, id, targetId) ? "inside it"
-                        : "too deep";
+                    tag = targetId != 0 && id == targetId ? TagSelf
+                        : targetId != 0 && Inheritance.IsInside(all, id, targetId) ? TagInside
+                        : TagDeep;
                 rows.Add(new PickRow { Territory = row.Territory, Depth = row.Depth, Refusal = why, Tag = tag });
             }
             return rows;
         }
 
-        /// <summary>"1 sub-territory", "3 sub-territories".</summary>
-        internal static string Plural(int n, string one, string many) => n == 1 ? $"{n} {one}" : $"{n} {many}";
-
-        /// <summary>The Delete button's face for a territory with territories inside it: what happens to them.</summary>
-        internal static string DeleteKeepsLabel(int inside) =>
-            inside == 1 ? "Delete (its 1 sub-territory keeps its rules)" : $"Delete (its {inside} sub-territories keep their rules)";
+        /// <summary>The Delete button's face for a territory with territories inside it: what happens to them. One key for one, one for several: each language words both as it can.</summary>
+        internal static string DeleteKeepsLabel(int inside, TextSay say) =>
+            inside == 1 ? say("ts_panel_delete_keeps_one") : say("ts_panel_delete_keeps_many", N(inside));
 
         // ─────────────────────────────────────────────────────────────
         // THE COPY BEING EDITED - what a pick or a click does to it (the panel's draft, or the placed territory it edits)
@@ -299,6 +325,374 @@ namespace TerroritySmellatory
             t.Set(rule, !on);
             t.Flags = Territory.CleanFlags(t.Flags);
             Resync(t, find, fresh);
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // OUTPOSTS (0.7.0) - what the panel, the map and the tooltip say about a Capturable territory, and what they allow
+        //
+        // Every sentence here is built through a Say, which is TSLocalization.L in the game (the player's language, "$1" and "$2" filled in)
+        // and a stand-in in the harness, which has no localization: a test reads the KEY and the WORDS the panel would use. A function that
+        // needs the clock is given it (UTC ticks), so a test can set it. Nothing here touches the game.
+        // ─────────────────────────────────────────────────────────────
+
+        /// <summary>How old a status from the server may be and still be shown (the server sends one a second while it matters).</summary>
+        internal const float StatusMaxAge = 5f;
+
+        private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+        private static string Metres(float m) => Mathf.Round(m).ToString("0", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The status the server last sent, if it is about <paramref name="territoryId"/> and not older than <see cref="StatusMaxAge"/> on the
+        /// clock it was stamped with (CaptureView.StatusAt, which the player's game stamps with Time.time: Rules/CaptureClient.cs); else null.
+        /// </summary>
+        internal static CaptureStatus FreshStatus(CaptureStatus status, float statusAt, float now, int territoryId)
+        {
+            if (status == null || status.TerritoryId != territoryId) return null;
+            return now - statusAt <= StatusMaxAge ? status : null;
+        }
+
+        // -- the switch --
+
+        /// <summary>
+        /// Why Capturable cannot be switched ON for this copy, in the player's words - or null when it can. The server refuses both (TerritoryEdits.Update
+        /// refuses an outpost with territories inside it; Inheritance.CheckParent refuses one whose parent is an outpost), so the panel greys the
+        /// switch instead of sending a request that comes back refused. An outpost can always be switched OFF, whatever state a hand-edited file left it in.
+        /// </summary>
+        internal static string SwitchLockWhy(IReadOnlyList<Territory> all, Territory t, TextSay say)
+        {
+            if (t == null || t.IsCapturable) return null;
+
+            if (t.Id > 0)
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i].ParentId == t.Id && all[i].Id != t.Id) return say("ts_panel_cap_why_children");
+
+            if (t.ParentId > 0)
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i].Id == t.ParentId)
+                    {
+                        if (all[i].IsCapturable) return say("ts_panel_cap_why_parent", all[i].NameFor(say));
+                        break;
+                    }
+            return null;
+        }
+
+        /// <summary>
+        /// Capturable was switched on in the copy: it is what the server will make of it. PvP is forced on, the two rules an outpost can never carry are
+        /// off, and no mark lets a parent put any of it back (the same things Territory.Sanitize does to the record, so what the admin sees is what is saved).
+        /// </summary>
+        internal static void MakeOutpost(Territory t)
+        {
+            t.Flags = Territory.CleanFlags(t.Flags | TerritoryFlags.Capturable);
+            t.PvP = PvPRule.ForcedOn;
+            t.FollowFlags &= ~(TerritoryFlags.Capturable | Territory.OutpostForbidden);
+            t.Follow &= ~TerritoryFollow.PvP;
+        }
+
+        /// <summary>A click on the Capturable switch. Everything ToggleRule does, and, when it was switched ON, <see cref="MakeOutpost"/> after it.</summary>
+        internal static void ToggleCapturable(Territory t, Territory fresh, Func<int, Territory> find)
+        {
+            bool was = t.IsCapturable;
+            ToggleRule(t, TerritoryFlags.Capturable, fresh, find);
+            if (!was) MakeOutpost(t);
+        }
+
+        // -- what the server-side buttons may do --
+
+        /// <summary>Where the Rules tab's outpost buttons stand: the standard and the holder are the SERVER's, so they need a saved outpost.</summary>
+        internal enum OutpostOps
+        {
+            /// <summary>The server has this territory as an outpost and the copy agrees.</summary>
+            Ready,
+
+            /// <summary>The next territory to be marked: nothing to ask the server about yet.</summary>
+            Draft,
+
+            /// <summary>The territory has gone from the server.</summary>
+            Gone,
+
+            /// <summary>The copy has Capturable off.</summary>
+            SwitchedOff,
+
+            /// <summary>The copy has Capturable on and the server does not know yet: Save changes first.</summary>
+            Unsaved
+        }
+
+        internal static OutpostOps OpsOf(Territory edit, Territory live, bool draft)
+        {
+            if (draft) return OutpostOps.Draft;
+            if (live == null) return OutpostOps.Gone;
+            if (edit == null || !edit.IsCapturable) return OutpostOps.SwitchedOff;
+            if (!live.IsCapturable) return OutpostOps.Unsaved;
+            return OutpostOps.Ready;
+        }
+
+        /// <summary>Why the standard and holder buttons are greyed, or null when they are not.</summary>
+        internal static string OpsWhy(OutpostOps ops, TextSay say)
+        {
+            switch (ops)
+            {
+                case OutpostOps.Draft: return say("ts_panel_ops_draft");
+                case OutpostOps.Gone: return say("ts_panel_ops_gone");
+                case OutpostOps.SwitchedOff: return say("ts_panel_ops_off");
+                case OutpostOps.Unsaved: return say("ts_panel_ops_unsaved");
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// The capture point has to be on the outpost's ground, and the admin's own position is what "here" means: the server refuses a point outside
+        /// it (TerritoryEdits.OutsideStandard), so the button is greyed with the reason. Null when the position is on the ground.
+        /// </summary>
+        internal static string StandardPlaceWhy(Territory live, float x, float y, float z, TextSay say) =>
+            live != null && live.Ground.Contains(new Vector3(x, y, z)) ? null : say("ts_panel_std_outside");
+
+        /// <summary>"Capture point: placed at (x, z), 45 m from you", or "...the middle of the first part...", or the draft's.</summary>
+        internal static string StandardLine(Territory shown, bool draft, float playerX, float playerZ, TextSay say)
+        {
+            if (draft || shown == null) return say("ts_panel_point_draft");
+            shown.GetStandardPoint(out float x, out float z);
+            float dx = x - playerX, dz = z - playerZ;
+            string away = Metres(Mathf.Sqrt(dx * dx + dz * dz));
+            return shown.HasStandard ? say("ts_panel_point_placed", Metres(x), Metres(z), away) : say("ts_panel_point_middle", away);
+        }
+
+        /// <summary>The request that puts the capture point at (x, z) - or, with <paramref name="place"/> false, back in the middle. The server reads only these fields.</summary>
+        internal static Territory StandardRequest(int id, bool place, float x, float z) =>
+            new Territory { Id = id, HasStandard = place, StandardX = place ? x : 0f, StandardZ = place ? z : 0f };
+
+        /// <summary>
+        /// What an admin typed in the holder field, as the one name the server is to look up, and which kind: <c>guild:Name</c> and <c>player:Name</c> say so
+        /// themselves; a bare name is the player when one ONLINE has exactly that name (the roster an admin's panel is sent), and a guild otherwise. The same
+        /// reading as the console's terr_holder, so a name means the same in both. False when nothing is left to look up (empty, only a prefix, or only
+        /// characters a name may not hold): that is never "clear the holder", which has a button of its own.
+        /// </summary>
+        internal static bool HolderTarget(string typed, IReadOnlyList<TerritoryMember> online, out string guildName, out string playerName)
+        {
+            guildName = "";
+            playerName = "";
+            string name = (typed ?? "").Trim();
+            if (name.Length == 0) return false;
+
+            if (name.StartsWith("guild:", StringComparison.OrdinalIgnoreCase)) guildName = Territory.CleanName(name.Substring(6), Territory.MaxNameLength);
+            else if (name.StartsWith("player:", StringComparison.OrdinalIgnoreCase)) playerName = Territory.CleanName(name.Substring(7), Territory.MaxNameLength);
+            else
+            {
+                string clean = Territory.CleanName(name, Territory.MaxNameLength);
+                string exact = null;
+                if (online != null)
+                    for (int i = 0; i < online.Count && exact == null; i++)
+                        if (string.Equals(online[i].Name, clean, StringComparison.OrdinalIgnoreCase)) exact = online[i].Name;
+                if (exact != null) playerName = Territory.CleanName(exact, Territory.MaxNameLength);
+                else guildName = clean;
+            }
+            return guildName.Length > 0 || playerName.Length > 0;
+        }
+
+        /// <summary>The request that makes what was typed the holder, or null when there is nothing to look up (<see cref="HolderTarget"/>). Exactly one of the two names is set: the server refuses a request that names both.</summary>
+        internal static Territory HolderRequest(int id, string typed, IReadOnlyList<TerritoryMember> online) =>
+            HolderTarget(typed, online, out string guild, out string player) ? new Territory { Id = id, HolderGuildName = guild, HolderPlayerName = player } : null;
+
+        /// <summary>The request that makes the outpost neutral: both names empty, which is what the server reads as "clear the holder".</summary>
+        internal static Territory ClearHolderRequest(int id) => new Territory { Id = id };
+
+        // -- who holds it, and for how long --
+
+        /// <summary>The holder's name for a sentence: its own name, or a stand-in for a side that has none.</summary>
+        internal static string HolderLabel(Territory t, TextSay say) =>
+            t.HolderName.Length > 0 ? t.HolderName : say("ts_panel_unnamed");
+
+        /// <summary>The Rules tab's holder line.</summary>
+        internal static string RulesHolderLine(Territory t, TextSay say) =>
+            !t.IsCapturable ? say("ts_panel_holder_off")
+            : t.IsHeld ? say("ts_panel_holder_now", HolderLabel(t, say))
+            : say("ts_panel_holder_none");
+
+        /// <summary>The Here card's holder line (it stands where "Owner:" does on any other territory).</summary>
+        internal static string CardHolderLine(Territory t, TextSay say) =>
+            t.IsHeld ? say("ts_panel_card_held", HolderLabel(t, say)) : say("ts_panel_card_unheld");
+
+        /// <summary>
+        /// Seconds of lock left on a held outpost. With a fresh status from the server the SERVER's word is taken whole (its clock decides when a lock
+        /// ends: this game's may differ by a little); without one the record's capture time and the synced lock length are used.
+        /// </summary>
+        internal static int LockSeconds(Territory t, CaptureStatus fresh, long nowUtcTicks, float lockMinutes)
+        {
+            if (t == null || !t.IsCapturable || !t.IsHeld) return 0;
+            if (fresh != null) return fresh.Shield == ShieldReason.Locked ? Math.Max(0, fresh.LockSecondsLeft) : 0;
+            return CaptureMath.LockSecondsLeft(t.CapturedUtcTicks, nowUtcTicks, lockMinutes);
+        }
+
+        /// <summary>A time left in MINUTES (the clocks of two games differ by a little, so seconds would lie): "12 min", and "2 h 5 min" from an hour up. Never under a minute while any time is left.</summary>
+        internal static string Duration(int seconds, TextSay say)
+        {
+            int minutes = Math.Max(1, (Math.Max(0, seconds) + 59) / 60);
+            return minutes >= 60
+                ? say("ts_panel_dur_hm", N(minutes / 60), N(minutes % 60))
+                : say("ts_panel_dur_min", N(minutes));
+        }
+
+        /// <summary>The phase of the fight over the outpost the player stands in, in words; null when nothing is happening (Idle) or nothing was sent.</summary>
+        internal static string PhaseLine(CaptureStatus fresh, TextSay say)
+        {
+            if (fresh == null) return null;
+            string side = string.IsNullOrEmpty(fresh.SideName) ? say("ts_panel_someone") : fresh.SideName;
+            string percent = N(Mathf.RoundToInt(Mathf.Clamp01(fresh.Progress) * 100f));
+            switch (fresh.Phase)
+            {
+                case CapturePhase.Rising: return say("ts_panel_phase_rising", side, percent);
+                case CapturePhase.Falling: return say("ts_panel_phase_falling", side, percent);
+                case CapturePhase.Contested: return say("ts_panel_phase_contested");
+                case CapturePhase.Shielded:
+                    return fresh.Shield == ShieldReason.Locked ? say("ts_panel_phase_locked")
+                        : fresh.Shield == ShieldReason.HoldersAway ? say("ts_panel_phase_away")
+                        : null;
+                default: return null;
+            }
+        }
+
+        /// <summary>"Locked: 12 min left.", or null when there is no lock.</summary>
+        internal static string LockLine(Territory t, CaptureStatus fresh, long nowUtcTicks, float lockMinutes, TextSay say)
+        {
+            int left = LockSeconds(t, fresh, nowUtcTicks, lockMinutes);
+            return left > 0 ? say("ts_panel_lock_left", Duration(left, say)) : null;
+        }
+
+        /// <summary>"Founded by players.", or null.</summary>
+        internal static string FoundedLine(Territory t, TextSay say) => t != null && t.IsCapturable && t.Founded ? say("ts_panel_founded") : null;
+
+        /// <summary>The lines that are not null, one per line; "" when there are none.</summary>
+        internal static string JoinLines(params string[] lines)
+        {
+            var kept = new List<string>(lines.Length);
+            foreach (string line in lines)
+                if (!string.IsNullOrEmpty(line)) kept.Add(line);
+            return string.Join("\n", kept);
+        }
+
+        /// <summary>The Here card's text under the standing line: the phase, the lock, who founded it. "" when there is nothing to say.</summary>
+        internal static string CardOutpostText(Territory t, CaptureStatus fresh, long nowUtcTicks, float lockMinutes, TextSay say) =>
+            JoinLines(PhaseLine(fresh, say), LockLine(t, fresh, nowUtcTicks, lockMinutes, say), FoundedLine(t, say));
+
+        /// <summary>The Rules tab's holder block: the holder line, the lock, who founded it.</summary>
+        internal static string RulesOutpostText(Territory t, CaptureStatus fresh, long nowUtcTicks, float lockMinutes, TextSay say) =>
+            JoinLines(RulesHolderLine(t, say), LockLine(t, fresh, nowUtcTicks, lockMinutes, say), FoundedLine(t, say));
+
+        /// <summary>This player's side holds the outpost (not as a listed owner or member, which the Here card words as it always did).</summary>
+        internal static bool HoldsOutpost(Territory t, long playerId) =>
+            t != null && t.IsCapturable && t.IsHeld && playerId != t.OwnerId && !t.Members.Exists(m => m.Id == playerId) && t.IsMember(playerId);
+
+        /// <summary>
+        /// The Here card's feature lines. Territory.FeatureLines is plain English (it is compiled into the harness, which has no localization),
+        /// and for an outpost its FIRST line is the outpost line with the holder in it; here that one line is the localized "Capturable outpost" (the
+        /// holder has a line of its own) and every other line is exactly as it was.
+        /// </summary>
+        internal static List<string> CardFeatureLines(Territory t, float autoCloseSeconds, TextSay say)
+        {
+            var lines = new List<string>();
+            bool outpostLine = t.IsCapturable;
+            foreach (string line in t.FeatureLines(autoCloseSeconds, say))
+            {
+                if (outpostLine)
+                {
+                    outpostLine = false;
+                    lines.Add(say("ts_panel_feature_outpost"));
+                    continue;
+                }
+                lines.Add(line);
+            }
+            return lines;
+        }
+
+        /// <summary>The Sanctuary tooltip's "who" line: "Owner: ..." as ever, and on a held outpost "Holder: ..." in its place. Null when there is none. A $ is dropped: the tooltip is localized by the game, which would read "$word" as a token.</summary>
+        internal static string TooltipWho(Territory t, TextSay say)
+        {
+            if (t.IsCapturable) return t.IsHeld ? say("ts_panel_tip_holder", HolderLabel(t, say).Replace("$", "")) : null;
+            return string.IsNullOrEmpty(t.OwnerName) ? null : say("ts_panel_tip_owner", t.OwnerName);
+        }
+
+        /// <summary>
+        /// The All tab's second line for any territory: its number, its ground, where it sits ("inside X", or null at the top level), and then
+        /// who holds it (an outpost: the holder, or that nobody does, and while the lock lasts, how long) or who owns it and how many members it has.
+        /// Parts are joined with " - ", which needs no translation.
+        /// </summary>
+        internal static string AllLine(Territory t, string insideName, long nowUtcTicks, float lockMinutes, TextSay say)
+        {
+            var parts = new List<string> { "#" + N(t.Id), t.Ground.Describe(say) };
+            if (insideName != null) parts.Add(say("ts_panel_inside_name", insideName));
+            if (t.IsCapturable)
+            {
+                parts.Add(t.IsHeld ? say("ts_panel_all_held", HolderLabel(t, say)) : say("ts_panel_all_unheld"));
+                int left = LockSeconds(t, null, nowUtcTicks, lockMinutes);
+                if (left > 0) parts.Add(say("ts_panel_all_locked", Duration(left, say)));
+            }
+            else
+            {
+                parts.Add(string.IsNullOrEmpty(t.OwnerName) ? say("ts_panel_no_owner") : say("ts_panel_owner_is", t.OwnerName));
+                parts.Add(say("ts_panel_n_members", N(t.Members.Count)));
+            }
+            return string.Join(" - ", parts);
+        }
+
+        // -- the maps --
+
+        /// <summary>
+        /// A territory's name on the LARGE map: for an outpost, the name and under it, smaller, who holds it or "Unheld". Anything else, and the minimap's
+        /// names, are the name alone. The holder's name is already clean (Territory.Sanitize drops angle brackets), so it cannot open a rich-text tag.
+        /// </summary>
+        internal static string MapName(Territory t, bool largeMap, TextSay say)
+        {
+            if (!largeMap || !t.IsCapturable) return t.NameFor(say);
+            return t.NameFor(say) + "\n<size=80%>" + (t.IsHeld ? HolderLabel(t, say) : say("ts_panel_map_unheld")) + "</size>";
+        }
+
+        /// <summary>The minimap's biome label for an outpost: "Name (Holder)", or "Name (Unheld)", to be fitted on ONE line (NameFit).</summary>
+        internal static string LabelWithHolder(Territory t, TextSay say) =>
+            t.NameFor(say) + " (" + (t.IsHeld ? HolderLabel(t, say) : say("ts_panel_map_unheld")) + ")";
+
+        /// <summary>NameFit gave up and cut the text short (it ends in its dots, inside the size tag or not): the holder did not fit.</summary>
+        internal static bool CutShort(string fitted) =>
+            fitted != null && (fitted.EndsWith(NameFit.Dots, StringComparison.Ordinal) || fitted.EndsWith(NameFit.Dots + "</size>", StringComparison.Ordinal));
+
+        /// <summary>The size NameFit chose, in percent of the label's own: its <c>&lt;size=NN%&gt;</c> tag, or 100 when the text needed none.</summary>
+        internal static int SizePercent(string fitted)
+        {
+            const string open = "<size=";
+            if (fitted == null || !fitted.StartsWith(open, StringComparison.Ordinal)) return 100;
+            int end = fitted.IndexOf('%', open.Length);
+            return end > open.Length && int.TryParse(fitted.Substring(open.Length, end - open.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int percent) ? percent : 100;
+        }
+
+        /// <summary>
+        /// Does the holder go on the minimap's label? When "Name (Holder)" fits where the name alone did: not cut short, and no smaller than the name
+        /// alone had to be shrunk to. A long name that already had to shrink keeps its size and shows without a holder rather than shrinks further.
+        /// </summary>
+        internal static bool HolderFits(string nameFitted, string bothFitted) => !CutShort(bothFitted) && SizePercent(bothFitted) >= SizePercent(nameFitted);
+
+        // -- the hammer --
+
+        // English on purpose: these are what the bridge RETURNS, compared with here (a test reads the bridge's source and keeps the two together).
+        private const string HammerMissing = "Infinity Hammer is not installed on this machine.";   // English
+        private const string HammerConsole = "The console is not ready yet.";   // English
+        private const string HammerDevcommands = "Infinity Hammer's tools need devcommands on - enable them first (Server Devcommands).";   // English
+        private const string HammerCommandHead = "Infinity Hammer's '";   // English
+        private const string HammerCommandTail = "' command is missing - is Infinity Hammer 1.84 or newer loaded?";   // English
+
+        /// <summary>
+        /// The reason Integration/InfinityHammerBridge.cs gives when a tool cannot be put in the hammer, in the player's words. The bridge returns its
+        /// reasons as English sentences, which the panel shows in its status line; this maps each of its four back to a key (the harness reads the
+        /// bridge's source and fails if a reason it gives is not one of these). Anything else is shown as it came.
+        /// </summary>
+        internal static string HammerWhy(string english, TextSay say)
+        {
+            if (string.IsNullOrEmpty(english)) return english;
+            if (english == HammerMissing) return say("ts_panel_ih_missing");
+            if (english == HammerConsole) return say("ts_panel_ih_console");
+            if (english == HammerDevcommands) return say("ts_panel_ih_devcommands");
+            if (english.Length > HammerCommandHead.Length + HammerCommandTail.Length &&
+                english.StartsWith(HammerCommandHead, StringComparison.Ordinal) && english.EndsWith(HammerCommandTail, StringComparison.Ordinal))
+                return say("ts_panel_ih_command", english.Substring(HammerCommandHead.Length, english.Length - HammerCommandHead.Length - HammerCommandTail.Length));
+            return english;
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -401,6 +795,11 @@ namespace TerroritySmellatory
             // The owner is never also listed as a member: the server drops it, and the panel's Make owner takes
             // them off the list, which the merge above reads as the admin taking them off.
             if (t.OwnerId != 0L) t.Members.RemoveAll(m => m.Id == t.OwnerId);
+
+            // 0.7.0: an outpost is what the server will make of it. The admin's switch of Capturable and another admin's change of PvP (or of a
+            // rule an outpost cannot have) can meet here, and the copy must never show a war zone that is not one. The capture point and the
+            // server's own fields (holder, times, founded) are the server's and arrive in the clone above: the panel never changes them in the copy.
+            if (t.IsCapturable) MakeOutpost(t);
             return t;
         }
 

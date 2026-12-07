@@ -468,7 +468,7 @@ namespace TerroritySmellatory
             _lastSay = now;
             try
             {
-                MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, $"The runes of {zone.T.DisplayName} turn you back");
+                MessageHud.instance?.ShowMessage(MessageHud.MessageType.Center, TSLocalization.L("ts_rule_barrier_turned", zone.T.NameFor(TSLocalization.L)));
             }
             catch (Exception ex)
             {

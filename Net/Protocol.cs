@@ -37,7 +37,21 @@ namespace TerroritySmellatory
         // 0.6.0 - what holds for the whole world (Core/WorldSettings.cs).
 
         /// <summary>The world's PvP rule becomes Request.Value (a PvPRule). No territory is named or carried.</summary>
-        SetWorldPvP = 12
+        SetWorldPvP = 12,
+
+        // 0.7.0 - outposts (Core/CaptureMath.cs). Both are admin requests, checked by the server like every other.
+
+        /// <summary>
+        /// TargetId's capture point becomes the position in Record.StandardX / StandardZ (the admin's own, as their game reports it), and must lie
+        /// on its ground. A Record with HasStandard false puts it back to the middle of the first part. Only for a Capturable territory.
+        /// </summary>
+        SetStandard = 13,
+
+        /// <summary>
+        /// TargetId's holder becomes the guild named in Record.HolderGuildName, or the player named in Record.HolderPlayerName, resolved by the
+        /// SERVER (a name is all an admin has; ids are the server's to look up). Both empty clears it: the outpost is neutral.
+        /// </summary>
+        SetHolder = 14
     }
 
     // THE WIRE.
@@ -69,12 +83,21 @@ namespace TerroritySmellatory
         /// <summary>
         /// 2 (0.2.0): requests carry OtherId, Part and BaseRevision; territory records carry their extra parts.
         /// 3 (0.6.0): a snapshot ends with the world's PvP rule, and a request with Value.
+        /// 4 (0.7.0): territory records carry the capture fields (Territory.RecordVersion 4), and a second server-to-client message, <see cref="RpcCapture"/>.
+        /// Nothing about the snapshot or the request changes shape: a protocol 3 reader of a protocol 4 snapshot reads every record it knows and stops.
         /// </summary>
-        internal const int Version = 3;
+        internal const int Version = 4;
 
         internal const string RpcSnapshot = "TerroritySmellatory_Snapshot";
         internal const string RpcRequest = "TerroritySmellatory_Request";
         internal const string RpcResult = "TerroritySmellatory_Result";
+
+        /// <summary>
+        /// 0.7.0: what the server tells ONE player about outposts (see <see cref="WriteCaptureState"/> and <see cref="WriteCaptureNotice"/>). Server to
+        /// client on the per-peer ZRpc, like the snapshot; a game without the mod never registers it and drops it silently. A client sends nothing
+        /// new for the capture rule: standing in a circle is something the server sees for itself.
+        /// </summary>
+        internal const string RpcCapture = "TerroritySmellatory_Capture";
 
         /// <summary>
         /// 0.4.0: one piece of a territory list that is too big for one message (Net/SnapshotParts.cs). Server to client, on the same
@@ -251,6 +274,134 @@ namespace TerroritySmellatory
             }
             if (r.Protocol >= 3) r.Value = pkg.ReadInt();
             return r;
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // CAPTURE (server -> one player, 0.7.0)
+        //
+        // One package type with a kind byte, so the next thing the server wants to tell a player is a new kind, not a new RPC:
+        //   protocol (int), kind (byte)
+        //   kind 1, STATE:  the player's own id (long), their guild id (int; 0 = none), the name of their side (string), has-status (bool),
+        //                   then if true: territory id (int), phase (int), progress (float, 0 to 1), the progress owner's name (string),
+        //                   shield (int), lock seconds left (int)
+        //   kind 2, NOTICE: kind of notice (int), text 0 (string), text 1 (string), number (int)
+        // A STATE is the server telling a player who it resolved them to - never the other way round - and what outpost they stand in, if any.
+        // A NOTICE is what happened, as a kind with the names in it: the player's own game words it in the player's own language.
+        // ─────────────────────────────────────────────────────────────
+
+        internal const byte CaptureKindState = 1;
+        internal const byte CaptureKindNotice = 2;
+
+        /// <summary>
+        /// What one player is told once a second while it matters: who the server says they are, and the outpost they stand in (null: none).
+        /// <paramref name="side"/> is the side the SERVER resolved this player to (a guild, or the player alone).
+        /// </summary>
+        internal static ZPackage WriteCaptureState(long playerId, CaptureSide side, CaptureStatus statusOrNull)
+        {
+            var pkg = new ZPackage();
+            pkg.Write(Version);
+            pkg.Write(CaptureKindState);
+            pkg.Write(playerId);
+            pkg.Write(side.GuildId);
+            pkg.Write(side.Name ?? "");
+            pkg.Write(statusOrNull != null);
+            if (statusOrNull != null)
+            {
+                pkg.Write(statusOrNull.TerritoryId);
+                pkg.Write((int)statusOrNull.Phase);
+                pkg.Write(statusOrNull.Progress);
+                pkg.Write(statusOrNull.SideName ?? "");
+                pkg.Write((int)statusOrNull.Shield);
+                pkg.Write(statusOrNull.LockSecondsLeft);
+            }
+            return pkg;
+        }
+
+        /// <summary>One thing that happened, for one player or for everyone: see <see cref="CaptureNoticeKind"/> for who gets which.</summary>
+        internal static ZPackage WriteCaptureNotice(CaptureNotice notice)
+        {
+            var pkg = new ZPackage();
+            pkg.Write(Version);
+            pkg.Write(CaptureKindNotice);
+            pkg.Write((int)notice.Kind);
+            pkg.Write(notice.Text0 ?? "");
+            pkg.Write(notice.Text1 ?? "");
+            pkg.Write(notice.Number);
+            return pkg;
+        }
+
+        /// <summary>
+        /// Reads one capture package. Returns its kind - <see cref="CaptureKindState"/> (fills <paramref name="playerId"/>, <paramref name="side"/> and,
+        /// when the server sent one, <paramref name="status"/>) or <see cref="CaptureKindNotice"/> (fills <paramref name="notice"/>) - or 0 for a package this
+        /// build cannot read: too short, from before protocol 4, a kind or a notice it does not know. Never throws: a truncated package is a message to
+        /// ignore, not a reason to drop the connection; the outs not filled are left empty.
+        /// </summary>
+        internal static int ReadCapture(ZPackage pkg, out CaptureSide side, out long playerId, out CaptureStatus status, out CaptureNotice notice)
+        {
+            side = CaptureSide.None;
+            playerId = 0L;
+            status = null;
+            notice = null;
+            try
+            {
+                int protocol = pkg.ReadInt();
+                if (protocol < 4) return 0;
+                byte kind = pkg.ReadByte();
+
+                if (kind == CaptureKindState)
+                {
+                    long id = pkg.ReadLong();
+                    int guildId = pkg.ReadInt();
+                    string name = pkg.ReadString();
+                    CaptureStatus read = null;
+                    if (pkg.ReadBool())
+                    {
+                        read = new CaptureStatus
+                        {
+                            TerritoryId = pkg.ReadInt(),
+                            Phase = (CapturePhase)pkg.ReadInt(),
+                            Progress = pkg.ReadSingle(),
+                            SideName = pkg.ReadString(),
+                            Shield = (ShieldReason)pkg.ReadInt(),
+                            LockSecondsLeft = pkg.ReadInt()
+                        };
+                        // A value a later build added reads as the quiet one (Idle, no shield), and a bar is a fraction whatever arrived.
+                        if (!Enum.IsDefined(typeof(CapturePhase), read.Phase)) read.Phase = CapturePhase.Idle;
+                        if (!Enum.IsDefined(typeof(ShieldReason), read.Shield)) read.Shield = ShieldReason.None;
+                        if (float.IsNaN(read.Progress)) read.Progress = 0f;
+                        read.Progress = read.Progress < 0f ? 0f : read.Progress > 1f ? 1f : read.Progress;
+                        if (read.LockSecondsLeft < 0) read.LockSecondsLeft = 0;
+                    }
+
+                    playerId = id;
+                    side = guildId != 0 ? CaptureSide.Guild(guildId, name) : id != 0L ? CaptureSide.Player(id, name) : CaptureSide.None;
+                    status = read;
+                    return CaptureKindState;
+                }
+
+                if (kind == CaptureKindNotice)
+                {
+                    var read = new CaptureNotice
+                    {
+                        Kind = (CaptureNoticeKind)pkg.ReadInt(),
+                        Text0 = pkg.ReadString(),
+                        Text1 = pkg.ReadString(),
+                        Number = pkg.ReadInt()
+                    };
+                    if (!Enum.IsDefined(typeof(CaptureNoticeKind), read.Kind)) return 0;   // a later build's notice: nothing this one could word
+                    notice = read;
+                    return CaptureKindNotice;
+                }
+                return 0;
+            }
+            catch (Exception)
+            {
+                side = CaptureSide.None;
+                playerId = 0L;
+                status = null;
+                notice = null;
+                return 0;
+            }
         }
 
         // ─────────────────────────────────────────────────────────────

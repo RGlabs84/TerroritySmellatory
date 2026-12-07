@@ -90,7 +90,8 @@ namespace TerrAutoTest
 
             string file = TerritoryStore.FilePath;
             string text = File.Exists(file) ? File.ReadAllText(file) : "";
-            Check(text.Contains("\"worldPvp\": \"ForcedOn\"") && text.Contains("\"version\": 7"), "P13 the world's territory file holds \"worldPvp\": \"ForcedOn\" at version 7", File.Exists(file) ? file : "no file at " + file);
+            // The file's version is 8 since 0.7.0 (outposts): read from the build this driver was compiled against, and the driver is rebuilt with the mod.
+            Check(text.Contains("\"worldPvp\": \"ForcedOn\"") && text.Contains($"\"version\": {TerritoryJson.FileVersion}"), $"P13 the world's territory file holds \"worldPvp\": \"ForcedOn\" at version {TerritoryJson.FileVersion}", File.Exists(file) ? file : "no file at " + file);
 
             // The inventory's toggle: shown on, locked, and a click on it changes nothing.
             InventoryGui.instance.Show(null);

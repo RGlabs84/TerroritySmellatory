@@ -34,6 +34,10 @@ namespace TerroritySmellatory
     /// because the pulse's Animator owns the first two and vanilla's label is not ours to reconfigure, and a tag
     /// needs no undoing: vanilla's next write replaces it.
     ///
+    /// OUTPOSTS (0.7.0): a Capturable territory's label reads "Name (Holder)", or "Name (Unheld)", when NameFit fits that on the one line as well as
+    /// it fitted the name alone (PanelMath.HolderFits); otherwise the name, as before. The text is made again when the record's revision moves (a
+    /// capture changes it) or the language changes, never every frame.
+    ///
     /// Server Devcommands appends coordinates to this label in a default-priority postfix, every frame. This
     /// patch's methods run at Priority.High, before it, and compare the label's text each frame rather than
     /// assigning it, taking "our text, a new line, anything" as ours: SDC's lines stay, and a write that is not
@@ -68,6 +72,7 @@ namespace TerroritySmellatory
 
         private static Territory _textFor;
         private static int _textRevision;
+        private static int _textWords;
         private static string _text;
 
         internal static void BeforeUpdate(Minimap map, Player player, bool originalRuns)
@@ -158,18 +163,28 @@ namespace TerroritySmellatory
         private static bool Shows(string now, string text) =>
             now != null && now.StartsWith(text, StringComparison.Ordinal) && (now.Length == text.Length || now[text.Length] == '\n');
 
-        /// <summary>The label's text for a territory, made once per territory and revision (a rename, a new colour).</summary>
+        /// <summary>The label's text for a territory, made once per territory, revision and language (a rename, a new colour, a holder's name, a language switch).</summary>
         private static string TextFor(Territory t, TMP_Text label)
         {
-            if (t == _textFor && t.Revision == _textRevision && _text != null) return _text;
+            if (t == _textFor && t.Revision == _textRevision && _textWords == TSLocalization.Generation && _text != null) return _text;
             _textFor = t;
             _textRevision = t.Revision;
+            _textWords = TSLocalization.Generation;
 
             Color c = t.Color;
             Color32 tint = new Color(Mathf.Lerp(c.r, 1f, 0.5f), Mathf.Lerp(c.g, 1f, 0.5f), Mathf.Lerp(c.b, 1f, 0.5f), 1f);
             // Measured on the label itself, so its font, size and rich text decide what fits. The label's width, not the room's
             // shape: a frame drawn round around the minimap (another mod's) is that mod's to size the label for.
-            string fitted = NameFit.Fit(t.DisplayName, label.rectTransform.rect.width, piece => label.GetPreferredValues(piece).x);
+            float room = label.rectTransform.rect.width;
+            Func<string, float> widthOf = piece => label.GetPreferredValues(piece).x;
+            string fitted = NameFit.Fit(t.NameFor(TSLocalization.L), room, widthOf);
+            if (t.IsCapturable)
+            {
+                // 0.7.0: an outpost's holder after its name - "Name (Holder)", or "Name (Unheld)" - when NameFit fits both on the one line as well as it
+                // fitted the name alone (PanelMath.HolderFits): not cut short, and not shrunk further. The name alone otherwise.
+                string both = NameFit.Fit(PanelMath.LabelWithHolder(t, TSLocalization.L), room, widthOf);
+                if (PanelMath.HolderFits(fitted, both)) fitted = both;
+            }
             _text = "<color=" + Territory.ColorToHex(tint) + "><nobr>" + fitted + "</nobr></color>";
             return _text;
         }
