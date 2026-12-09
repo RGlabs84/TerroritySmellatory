@@ -398,5 +398,20 @@ namespace TerroritySmellatory
         /// </summary>
         internal static string WithPvPLine(string text, bool? pvpOn) =>
             pvpOn.HasValue ? text + "\n" + PvPLine(pvpOn.Value) : text;
+
+        /// <summary>
+        /// 0.7.1: the Epic banner's PvP line, under the territory's name, where the notch's gem used to sit in the braid (the owner,
+        /// 2026-12-09: "that dot is stupid, maybe a configable sub heading ... it shows PvP status: red On, Green Off"; shown only
+        /// where PvP is forced, under the name). "PvP: On" in red or "PvP: Off" in green, in the player's language; null where the
+        /// ground leaves PvP to the player, exactly where the notch had no gem. A player who does not want it switches it off
+        /// (TSConfig.BannerPvPLine).
+        /// </summary>
+        internal static string BannerLine(PvPRule rule, TextSay say)
+        {
+            NotchMark mark = For(rule);
+            if (mark == NotchMark.None) return null;
+            bool on = mark == NotchMark.On;
+            return "<color=" + Hex(Colour(on)) + ">" + say(on ? "ts_banner_pvp_on" : "ts_banner_pvp_off") + "</color>";
+        }
     }
 }

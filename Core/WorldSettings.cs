@@ -45,7 +45,8 @@ namespace TerroritySmellatory
         /// <paramref name="world"/>: the territory's own when it sets one, the world's otherwise.
         /// </summary>
         internal static PvPRule EffectivePvP(Territory governing, PvPRule world) =>
-            governing != null && governing.PvP != PvPRule.Unchanged ? governing.PvP : Clean(world);
+            governing != null && governing.IsDuel ? PvPRule.ForcedOn   // 0.7.1: duel ground is always a war zone, its own rule or its parent's
+            : governing != null && governing.PvP != PvPRule.Unchanged ? governing.PvP : Clean(world);
 
         /// <summary>
         /// The word an admin types for a rule (terr_world pvp ...): on, off or choose, with the panel's and the file's own names

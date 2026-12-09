@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "repo": "https://github.com/RGlabs84/TerroritySmellatory",
+  "tag": "v{version}",
+  "plan": {
+    "new_in": [
+      {
+        "id": "no-friendly-fire",
+        "claim": "Group mates and guild mates never hurt each other",
+        "visible": false,
+        "why": "an absence of damage between two players: nothing a still picture can show"
+      },
+      {
+        "id": "duel-ground",
+        "claim": "Duel ground",
+        "visible": true
+      }
+    ],
+    "windows": [
+      {
+        "id": "panel",
+        "claim": "Every rule is a switch in the panel"
+      }
+    ]
+  },
+  "shots": [
+    {
+      "file": "screenshots/01-hero-entry-banner.jpg",
+      "sha256": "4233f12755b465d7284a6f7b298351f989476fb5d71ad85c333f0db22ab1f875",
+      "kind": "hero",
+      "covers": "hero",
+      "claim": "walking in announces the territory",
+      "shows": "the entry banner for a territory named Plot at night, PvP: On in red under the name, the game's PvP notice above it",
+      "mod_version": "0.7.1",
+      "game_version": "1.0.32",
+      "date": "2026-12-09",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    },
+    {
+      "file": "screenshots/02-duel-ground-rules.jpg",
+      "sha256": "09ed1771e00860c4f2473fc0a32c8ca9b24837d8c39609415ea6eb4a405e5e9b",
+      "kind": "new-in",
+      "covers": "duel-ground",
+      "claim": "Duel ground",
+      "shows": "the panel's Rules tab for duel ground Ring of Ymir: Duel ground switched on and the PvP row locked on Forced on",
+      "mod_version": "0.7.1",
+      "game_version": "1.0.32",
+      "date": "2026-12-09",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    },
+    {
+      "file": "screenshots/03-panel-all-territories.jpg",
+      "sha256": "ae538d7be75a59b568e1a3b2933d408f8c80f2c3ae2b768199aeca8e0701a11e",
+      "kind": "window",
+      "covers": "panel",
+      "claim": "Every rule is a switch in the panel",
+      "shows": "the panel's All tab: six territories with their sizes, two outposts, the duel ring, and the world PvP row",
+      "mod_version": "0.7.1",
+      "game_version": "1.0.32",
+      "date": "2026-12-09",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    },
+    {
+      "file": "screenshots/04-capture-bar.jpg",
+      "sha256": "b9e2516847ea833f9788c93098d64e25bcb38b96a55b947d2b4251a1375ea9e5",
+      "kind": "feature",
+      "covers": "capture-bar",
+      "claim": "The capture bar",
+      "shows": "an outpost's capture bar filling while the test character alone stands in its circle",
+      "mod_version": "0.7.1",
+      "game_version": "1.0.32",
+      "date": "2026-12-09",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    }
+  ]
+}

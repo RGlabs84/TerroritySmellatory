@@ -1,8 +1,8 @@
 {
   "name": "TerroritySmellatory",
-  "version_number": "0.7.0",
-  "website_url": "https://ravenirongames.com/",
-  "description": "Admin-marked multiplayer territories: protection, safe and war zones, guards, sanctuary bonuses - and outposts that any guild or player can capture and hold. Mark the ground with Infinity Hammer; every player's game enforces it.",
+  "version_number": "0.7.1",
+  "website_url": "https://wubarrk.rossgilsonlabs.dev/",
+  "description": "Admin-marked multiplayer territories: protection, safe and war zones, guards, sanctuary bonuses, capturable outposts - and no friendly fire between group or guild mates, except on duel ground. Every player's game enforces it.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "ValheimModding-JsonDotNET-13.0.4"

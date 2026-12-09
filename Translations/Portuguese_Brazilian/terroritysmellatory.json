@@ -471,5 +471,12 @@
   "ts_panel_all_locked": "protegido, faltam $1",
   "ts_panel_map_unheld": "Sem dominador",
   "ts_panel_tip_holder": "Dominador: $1",
-  "ts_panel_tip_owner": "Dono: $1"
+  "ts_panel_tip_owner": "Dono: $1",
+  "ts_feature_duel": "Campo de duelo: companheiros de grupo e de guilda podem se ferir aqui",
+  "ts_panel_rule_duel": "Campo de duelo",
+  "ts_panel_rule_duel_hint": "Companheiros de grupo e de guilda podem se ferir enquanto ambos estiverem aqui. Em qualquer outro lugar, nunca. O PvP fica forçado.",
+  "ts_panel_locked_duel": "Sempre desligado em um posto avançado: lá, o pessoal de um mesmo lado luta lado a lado.",
+  "ts_panel_pvp_duel": "Um campo de duelo é sempre uma zona de guerra: o PvP fica ligado à força enquanto Campo de duelo estiver ligado.",
+  "ts_banner_pvp_on": "PvP: ligado",
+  "ts_banner_pvp_off": "PvP: desligado"
 }

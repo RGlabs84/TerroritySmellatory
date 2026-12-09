@@ -29,6 +29,7 @@ namespace TerroritySmellatory.Tests
         static partial void CaptureClientGroups(); // tests/CaptureClientTests.cs - 0.7.0: the capture rule on the player's own game - circles, founding asked first, the bar, notices, the refund
         static partial void RulesGroups();        // tests/RulesTextTests.cs - 0.7.0: 9L of the rules' own words - the table, the territory's lines, the guards, the world's rule
         static partial void WireGroups();         // tests/WireTextTests.cs - 0.7.0 9L: the server's English answers as templates, matched back by the player's game
+        static partial void FriendlyFireGroups(); // tests/FriendlyFireTests.cs - 0.7.1: no friendly fire between mates, and duel ground
 
         private static int Main(string[] args)
         {
@@ -91,6 +92,9 @@ namespace TerroritySmellatory.Tests
             CaptureClientGroups();
             RulesGroups();
             WireGroups();
+
+            // 0.7.1 groups.
+            FriendlyFireGroups();
 
             Console.WriteLine();
             Console.WriteLine($"{_passed} passed, {_failed} failed");

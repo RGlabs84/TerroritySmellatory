@@ -1,0 +1,15 @@
+{
+  "batch": "redo1",
+  "subject": "icon-viking-plants-banner-b-v2",
+  "seed": 23,
+  "prompt": "Bold cartoon sticker logo for a Viking game mod, cheerful menace: hand-painted, a thick dark outline around one bold silhouette that still reads at a small size, earthy Norse palette of iron grey, weathered wood, burnt orange and old gold with one glowing teal rune accent, soft painted shading, centred on a plain flat white background with nothing else around it. No text, no labels, no letters, no frame, no border. A grinning Viking with bright fiery red hair and a big bright fiery red beard, in an iron helmet driving a banner spear into the ground with both hands, the war banner carrying a single glowing rune, a faint glowing line on the ground behind him marking a border.",
+  "width": 768,
+  "height": 768,
+  "steps": 16,
+  "cfg_scale": 1.0,
+  "seconds": 10.4,
+  "model": "FLUX klein Q8_0 + flux2 VAE, Qwen3-VL-4B text encoder",
+  "sampler": "euler",
+  "tool": "stable-diffusion.cpp sd-server (CUDA, RTX 4070 Laptop)",
+  "date": "2026-12-09"
+}

@@ -325,6 +325,13 @@ namespace TerroritySmellatory
             t.Set(rule, !on);
             t.Flags = Territory.CleanFlags(t.Flags);
             Resync(t, find, fresh);
+
+            // 0.7.1: duel ground is a war zone. Switched on, the copy says so at once, as the server's Sanitize will (Territory.Sanitize).
+            if (rule == TerritoryFlags.Duel && t.IsDuel)
+            {
+                t.PvP = PvPRule.ForcedOn;
+                t.Follow &= ~TerritoryFollow.PvP;
+            }
         }
 
         // ─────────────────────────────────────────────────────────────

@@ -122,7 +122,7 @@ namespace TerroritySmellatory.Tests
             Check(!r.Ok && r.Has("no-id") && r.Render().Contains("RESULT: FAILED"), "a territory with no id: an error, and the verdict is FAILED");
             r = WorldFileCheck.Run(@"{ ""version"": 4, ""territories"": [ { ""id"": 7, ""name"": ""A"", ""x"": 0, ""z"": 0, ""halfX"": 10 }, { ""id"": 7, ""name"": ""B"", ""x"": 50, ""z"": 0, ""halfX"": 10 } ] }");
             Check(!r.Ok && r.Has("dup-id"), "two territories with one id: an error");
-            r = WorldFileCheck.Run(@"{ ""version"": 9, ""territories"": [ { ""id"": 1, ""name"": ""A"", ""x"": 0, ""z"": 0, ""halfX"": 10 } ] }");
+            r = WorldFileCheck.Run(@"{ ""version"": 10, ""territories"": [ { ""id"": 1, ""name"": ""A"", ""x"": 0, ""z"": 0, ""halfX"": 10 } ] }");
             Check(r.Ok && r.Has("newer"), "a file from a newer build: loads, warns that the server would never save over it");
             r = WorldFileCheck.Run(@"{ ""version"": 4, ""territories"": [] }");
             Check(r.Ok && r.Findings.Count == 0 && r.Header[0].Contains("0 territories"), "an empty file is a valid file");
@@ -258,7 +258,7 @@ namespace TerroritySmellatory.Tests
 
             // THE FILE AGAIN: saved and re-read, nothing lost - and version 4.
             string saved = TerritoryJson.Write(file);
-            Check(saved.Contains("\"version\": 8"), "saved as file version 8");
+            Check(saved.Contains("\"version\": 9"), "saved as file version 9");
             TerritoryJson.FileData again = TerritoryJson.Read(saved);
             Check(again.Territories.Count == 152 && again.Territories[0].PartCount == 3 && again.Territories[0].Has(TerritoryFlags.MapNameOnly), "and read back whole");
             Check(TerritoryJson.Write(again) == saved, "write -> read -> write is stable at this size");

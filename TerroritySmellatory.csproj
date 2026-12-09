@@ -21,7 +21,7 @@
          (records are length-prefixed and versioned, Core/Territory.cs, so an older reader skips it), but
          it still needs a floor raise whenever an older client would enforce or show something wrong
          without it, as 0.2.0's parts do. -->
-    <TSVersion>0.7.0</TSVersion>
+    <TSVersion>0.7.1</TSVersion>
     <!-- 0.3.0: the runic barrier is enforced by whichever game simulates a creature (its ZDO owner) and by a
          visitor's own game; a 0.2.x client reads the new flags as nothing and would let the monsters it owns,
          and itself, walk straight in.
@@ -48,7 +48,10 @@
          enforce StructureProtect-less ground as an ordinary territory (no shield, no capture circle), let a holder who is not a listed member be
          refused in the outpost they hold, and it has no RpcCapture handler, so it would never be told who holds what. A 0.6.x admin's panel does
          not know the bit and its CleanFlags would strip Capturable from every territory it saves. -->
-    <TSSyncFloor>0.7.0</TSSyncFloor>
+    <!-- 0.7.1: no friendly fire between group and guild mates (Rules/FriendlyFire.cs) and duel ground (TerritoryFlags.Duel, bit 17). A hit on a
+         player is settled by the victim's own game, so a 0.7.0 client would still take damage from a mate's bomb or blast spell; and a 0.7.0 admin's
+         panel does not know the bit and its CleanFlags would strip Duel from every territory it saves. -->
+    <TSSyncFloor>0.7.1</TSSyncFloor>
     <Version>$(TSVersion)</Version>
 
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>

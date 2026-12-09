@@ -50,7 +50,7 @@ namespace TerroritySmellatory
 
         private static bool _resolved;
         private static bool _available;
-        private static MethodInfo _fromRpc, _getPlayerGuild, _getOwnGuild, _getGuildByName, _getGuildById, _getGuilds;
+        private static MethodInfo _fromRpc, _getPlayerGuild, _getOwnGuild, _getGuildByName, _getGuildById, _getGuilds, _getGuildOfPlayer;
         private static FieldInfo _guildName, _guildGeneral, _generalId, _generalColor, _guildListField;
 
         private struct Cached
@@ -109,6 +109,8 @@ namespace TerroritySmellatory
                 _getGuildByName = api.GetMethod("GetGuild", pub, null, new[] { typeof(string) }, null);
                 _getGuildById = api.GetMethod("GetGuild", pub, null, new[] { typeof(int) }, null);
                 _getGuilds = api.GetMethod("GetGuilds", pub, null, Type.EmptyTypes, null);
+                // 0.7.1, friendly fire: API.GetPlayerGuild(Player), the overload Guilds' own friendly-fire patch calls on the victim's game.
+                _getGuildOfPlayer = api.GetMethod("GetPlayerGuild", pub, null, new[] { typeof(Player) }, null);
                 _guildName = guild.GetField("Name");
                 _guildGeneral = guild.GetField("General");
                 _generalId = general.GetField("id");
@@ -218,6 +220,28 @@ namespace TerroritySmellatory
             {
                 Fail("finding the host's own guild", ex);
                 return _haveLocal && _local.PlayerId == pid && now - _local.At < StaleKeepSeconds ? Refresh(_local.Side, alone) : alone;
+            }
+        }
+
+        /// <summary>
+        /// 0.7.1, friendly fire, on THIS game: is <paramref name="other"/> in the local player's guild? Asked the way Guilds' own friendly-fire
+        /// patch asks (API.GetOwnGuild against API.GetPlayerGuild(Player), Guilds' Patches.FriendlyFirePatch), but by the guild's number, which a
+        /// rename never changes. False without Guilds, without a guild, or when Guilds throws (logged once a minute): no guild, no mate.
+        /// </summary>
+        internal static bool IsGuildMate(Player other)
+        {
+            if (other == null || !Available || _getGuildOfPlayer == null) return false;
+            try
+            {
+                object mine = _getOwnGuild.Invoke(null, null);
+                if (mine == null || !TryRead(mine, out GuildInfo own) || own.Id == 0) return false;
+                object theirs = _getGuildOfPlayer.Invoke(null, new object[] { other });
+                return theirs != null && TryRead(theirs, out GuildInfo info) && info.Id == own.Id;
+            }
+            catch (Exception ex)
+            {
+                Fail("asking whether a player is a guild mate", ex);
+                return false;
             }
         }
 

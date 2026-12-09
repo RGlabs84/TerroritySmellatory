@@ -73,6 +73,9 @@ namespace TerroritySmellatory
         internal static ConfigEntry<float> GuardCallCooldown;
         internal static ConfigEntry<float> GuardLingerSeconds;
 
+        // 1 - Server, friendly fire (0.7.1): Rules/FriendlyFire.cs. Synced and locked to the server.
+        internal static ConfigEntry<bool> FriendlyFireBetweenMates;
+
         // 1 - Server, outposts (0.7.0): the capture rule (Core/CaptureMath.cs), founding, and the supply cache. All synced and locked to the server.
         internal static ConfigEntry<float> CaptureSeconds;
         internal static ConfigEntry<float> CaptureRadius;
@@ -102,6 +105,7 @@ namespace TerroritySmellatory
         internal static ConfigEntry<bool> Banners;
         internal static ConfigEntry<BannerStyle> EntryBanner;
         internal static ConfigEntry<StingerMode> EntryStinger;
+        internal static ConfigEntry<bool> BannerPvPLine;
         internal static ConfigEntry<float> BannerCooldown;
         internal static ConfigEntry<bool> MinimapName;
         internal static ConfigEntry<bool> BarrierEffects;
@@ -196,6 +200,12 @@ namespace TerroritySmellatory
                 new ConfigDescription("A guard who appeared for a call stays this many seconds after the fight is over, then goes.",
                     new AcceptableValueRange<float>(5f, 300f)));
             Sync.AddConfigEntry(GuardLingerSeconds);
+
+            // Friendly fire (0.7.1, Rules/FriendlyFire.cs). A hit on a player is settled by the victim's own game, so every game applies the
+            // server's value of this; a player cannot change it for themselves.
+            FriendlyFireBetweenMates = cfg.Bind("1 - Server", "FriendlyFireBetweenMates", false,
+                "Off (default): players in the same Groups group or the same Guilds guild can never hurt each other - no damage, no push, no stagger, no burning or poison - with any weapon, bombs and area spells included, wherever they are and whatever PvP says. Heals, shields and other help still reach them. On territories with the 'Duel ground' rule they can, while both stand on the same duel ground. On: this mod leaves mates alone, and only Groups' and Guilds' own settings apply (those let area blasts through). Needs Groups and/or Guilds; without either nobody is anybody's mate.");
+            Sync.AddConfigEntry(FriendlyFireBetweenMates);
 
             // Outposts. A territory with the Capturable rule can be taken by any guild or lone player who holds its capture circle, and the server
             // runs all of it once a second (Rules/Capture.cs): nothing a player's own game says decides who holds what.
@@ -309,6 +319,10 @@ namespace TerroritySmellatory
 
             EntryStinger = cfg.Bind("2 - Client", "EntrySound", StingerMode.FirstEntry,
                 "The biome-discovery sound with an Epic entry banner: FirstEntry (the first time you enter each territory in a session), EveryEntry, or Off.");
+
+            // 0.7.1: the Epic banner's PvP line under the name (it replaced 0.4.0's gem). A personal UI choice: local, never synced.
+            BannerPvPLine = cfg.Bind("2 - Client", "EntryBannerPvPLine", true,
+                "Show 'PvP: On' (red) or 'PvP: Off' (green) under a territory's name on the Epic entry banner, where its ground (or the world) forces PvP. Off: the banner shows the name alone. Ground that leaves PvP to you never shows the line.");
 
             BannerCooldown = cfg.Bind("2 - Client", "BannerCooldownSeconds", 90f,
                 new ConfigDescription("After a territory's entry banner, walking back into it within this many seconds shows no new banner, so a path along a border cannot spam them. 0 turns the cooldown off.",

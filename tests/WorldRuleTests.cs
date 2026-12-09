@@ -296,9 +296,9 @@ namespace TerroritySmellatory.Tests
 
         private static void WorldFileVersion()
         {
-            Check(TerritoryJson.FileVersion == 8, "this build writes file version 8");
-            Check(TerritoryJson.Write(new TerritoryJson.FileData()).Contains("\"version\": 8"), "...and says so in the file");
-            Check(!TerritoryJson.Read("{ \"version\": 8 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 9 }").FromNewerBuild, "version 8 is this build's, version 9 a newer one's");
+            Check(TerritoryJson.FileVersion == 9, "this build writes file version 9");
+            Check(TerritoryJson.Write(new TerritoryJson.FileData()).Contains("\"version\": 9"), "...and says so in the file");
+            Check(!TerritoryJson.Read("{ \"version\": 9 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 10 }").FromNewerBuild, "version 9 is this build's, version 10 a newer one's");
 
             Check(TerritoryJson.RoundTripProblem() == "", $"the shipping self-check passes [{TerritoryJson.RoundTripProblem()}]");
 

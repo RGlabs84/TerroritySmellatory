@@ -41,6 +41,9 @@ namespace TerroritySmellatory
         {
             // ── the entry and exit banner's default words (an admin's own text replaces them; $1 is the territory's name)
             ("ts_banner_entering", "Entering $1"),
+            // 0.7.1: the Epic banner's PvP line (BannerNotch.BannerLine), coloured by the code.
+            ("ts_banner_pvp_on", "PvP: On"),
+            ("ts_banner_pvp_off", "PvP: Off"),
             ("ts_banner_leaving", "Leaving $1"),
 
             // ── a refusal, said once (Rules/AccessRules.cs Feedback); $1 is the territory's name
@@ -89,6 +92,7 @@ namespace TerroritySmellatory
             ("ts_feature_raids", "No raids"),
             ("ts_feature_doors", "Doors close by themselves after $1 s"),
             ("ts_feature_skills", "No skill loss on death"),
+            ("ts_feature_duel", "Duel ground: group and guild mates can hurt each other here"),
             ("ts_feature_pvp_off", "PvP: forced off (safe zone)"),
             ("ts_feature_pvp_on", "PvP: forced on (war zone)"),
             ("ts_feature_regen_health", "Health regen x$1"),

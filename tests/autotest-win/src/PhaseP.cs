@@ -119,13 +119,14 @@ namespace TerrAutoTest
             yield return Expect("P31 walking into the plot: PvP is ON and held (the world's rule, the plot sets none)", () => Presence.Current != null && Presence.Current.Name == "Plot" && Forced(true), 6f);
             Check(WorldSettings.InheritedLine(Presence.Current != null ? Presence.Current.PvP : PvPRule.ForcedOff, WorldSettings.PvP) == "PvP: forced on (the world's rule)", "P32 the plot's card line says the world's rule holds", State());
 
-            // The entry banner for the plot wears the RED notch: the rule in force, not the plot's own "Players choose".
+            // The entry banner for the plot carries the RED "PvP: On" line under its name (0.7.1; it replaced the notch's gem): the rule in
+            // force, not the plot's own "Players choose".
             yield return WaitFor(() => EntryBanner._mine != null, 15f);
-            Transform gem = EntryBanner._mine != null ? global::Utils.FindChild(EntryBanner._mine.transform, "TS_PvPNotchGem") : null;
-            Image gemImage = gem != null ? gem.GetComponent<Image>() : null;
-            Color32 gemColour = gemImage != null ? (Color32)gemImage.color : new Color32(0, 0, 0, 0);
-            Check(gemImage != null && gemColour.r == BannerNotch.Red.r && gemColour.g == BannerNotch.Red.g && gemColour.b == BannerNotch.Red.b,
-                "P33 the plot's entry banner carries a red PvP notch", EntryBanner._mine == null ? "no banner of ours came up within 15 s" : gemImage == null ? "the banner has no notch" : $"notch colour #{gemColour.r:X2}{gemColour.g:X2}{gemColour.b:X2}");
+            Transform lineT = EntryBanner._mine != null ? global::Utils.FindChild(EntryBanner._mine.transform, "TS_PvPLine") : null;
+            TMPro.TMP_Text lineText = lineT != null ? lineT.GetComponent<TMPro.TMP_Text>() : null;
+            bool oldGem = EntryBanner._mine != null && global::Utils.FindChild(EntryBanner._mine.transform, "TS_PvPNotchGem") != null;
+            Check(lineText != null && lineText.text == "<color=#E23B3B>PvP: On</color>" && !oldGem,
+                "P33 the plot's entry banner says PvP: On in red under its name, and has no gem", EntryBanner._mine == null ? "no banner of ours came up within 15 s" : lineText == null ? "the banner has no PvP line" : $"line '{lineText.text}', old gem {oldGem}");
             yield return Shot("P3-plot-banner-red-notch");
 
             // ---- P4: back out into open country
@@ -153,6 +154,38 @@ namespace TerrAutoTest
             var panelErrors = ErrorWatch.Since(mark);
             Check(panelErrors.Count == 0, "P51 the Here, All and Rules tabs drew for 4 s with no error or exception line", panelErrors.Count == 0 ? "0 lines" : string.Join(" || ", panelErrors.Take(3).Select(Short)));
 
+            // ---- P5b (0.7.1): duel ground - a war zone whatever the world says, named on the Here card (the README's NEW IN shot)
+            Vector3 ringAt = home + new Vector3(-90f, 0f, 0f);
+            TerritoryClient.Send(RequestOp.Create, Record("Ring of Ymir", ringAt, 20f, PvPRule.Unchanged,
+                TerritoryFlags.Announce | TerritoryFlags.ShowOnMap | TerritoryFlags.ShowBorder | TerritoryFlags.Duel));
+            yield return WaitFor(() => Named("Ring of Ymir") != null, 5f);
+            Territory ring = Named("Ring of Ymir");
+            Check(waitOk && ring != null && ring.IsDuel && ring.PvP == PvPRule.ForcedOn, "P52 a duel ground 'Ring of Ymir' is created, and the server holds it to PvP Forced on",
+                ring == null ? TerritoryClient.LastResult : $"duel {ring.IsDuel}, pvp {ring.PvP}");
+            yield return MoveTo(ringAt);
+            yield return Expect("P53 on the duel ground the player's PvP is ON and held there", () => Presence.Current != null && Presence.Current.Name == "Ring of Ymir" && Forced(true), 6f);
+            mark = ErrorWatch.Mark();
+            TerritoryPanel.Open();
+            TerritoryPanel._tab = TerritoryPanel.Tab.Here;
+            yield return Sec(1.5f);
+            yield return Shot("P5b-panel-here-duel-ground");
+            // The duel ring's own options (the owner, on the README shots: "retake of terrority options"): its Rules tab, scrolled down to the
+            // Players section where the Duel ground switch sits, at two depths so one of them frames the row whole.
+            if (ring != null) TerritoryPanel.BeginEdit(ring, -1);
+            yield return Sec(1.2f);
+            TerritoryPanel._scroll = new Vector2(0f, 560f);
+            yield return Sec(1.0f);
+            yield return Shot("P5c-panel-rules-duel-a");
+            TerritoryPanel._scroll = new Vector2(0f, 760f);
+            yield return Sec(1.0f);
+            yield return Shot("P5c-panel-rules-duel-b");
+            TerritoryPanel.EndEdit();
+            TerritoryPanel.Close();
+            yield return Sec(0.5f);
+            panelErrors = ErrorWatch.Since(mark);
+            Check(panelErrors.Count == 0, "P54 the Here card drew on duel ground with no error or exception line", panelErrors.Count == 0 ? "0 lines" : string.Join(" || ", panelErrors.Take(3).Select(Short)));
+            yield return MoveTo(wild);
+
             // ---- P6: a hand edit of the file, and terr_reload
             text = File.ReadAllText(file);
             Check(text.Contains("\"Haven\"") && text.Contains("\"Plot\"") && text.Contains("\"worldPvp\": \"ForcedOn\""), "P60 the file holds both territories and the world's rule", file);
@@ -160,7 +193,7 @@ namespace TerrAutoTest
             Run("terr_reload");
             yield return Expect("P61 after a hand edit to ForcedOff and 'terr_reload': the world's rule is Forced off", () => WorldSettings.PvP == PvPRule.ForcedOff, 6f);
             yield return Expect("P62 in open country the player's PvP goes OFF and is held there", () => Presence.Current == null && Forced(false));
-            Check(TerritoryIndex.All.Count == 2, "P63 both territories survived the reload", $"{TerritoryIndex.All.Count} territories");
+            Check(TerritoryIndex.All.Count == 3, "P63 all three territories survived the reload (Haven, Plot, and 0.7.1's duel ground)", $"{TerritoryIndex.All.Count} territories");
             yield return MoveTo(plotAt);
             yield return Expect("P64 in the plot (no rule of its own): OFF, the world's rule", () => Presence.Current != null && Presence.Current.Name == "Plot" && Forced(false), 6f);
 

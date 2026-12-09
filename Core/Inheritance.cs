@@ -462,6 +462,7 @@ namespace TerroritySmellatory
                 case TerritoryFlags.MapNameOnly: return "Name only on the map";
                 case TerritoryFlags.Guards: return "Guards";
                 case TerritoryFlags.Capturable: return "Capturable outpost";
+                case TerritoryFlags.Duel: return "Duel ground";
                 default: return rule.ToString();
             }
         }

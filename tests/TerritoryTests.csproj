@@ -55,6 +55,7 @@
     <Compile Include="../Rules/DoorMath.cs" Link="Mod/DoorMath.cs" />
     <Compile Include="../Rules/GuardMath.cs" Link="Mod/GuardMath.cs" />
     <Compile Include="../Rules/CaptureClientMath.cs" Link="Mod/CaptureClientMath.cs" />
+    <Compile Include="../Rules/FriendlyFireMath.cs" Link="Mod/FriendlyFireMath.cs" />
     <Compile Include="../Rules/RulesText.cs" Link="Mod/RulesText.cs" />
     <Compile Include="../Visuals/BarrierPattern.cs" Link="Mod/BarrierPattern.cs" />
     <Compile Include="../Visuals/BarrierRuneGlyphs.cs" Link="Mod/BarrierRuneGlyphs.cs" />

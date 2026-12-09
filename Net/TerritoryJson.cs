@@ -84,6 +84,10 @@ namespace TerroritySmellatory
     /// the keys, enforces the territories as ordinary ones (the "Capturable" name is skipped as a flag it does not know), and does not save over
     /// it - so rolling back never loses an outpost, but it is no longer one while it is rolled back.
     ///
+    /// VERSION 9 (0.7.1) adds no key - one more flag name, "Duel" (duel ground, where group and guild mates may hurt each other), which a 0.7.0
+    /// server would skip as unknown and then drop on its next save. So the number moves, as it did for Guards: a 0.7.0 server rolled back to
+    /// treats the file as a newer build's and does not save over it. A version 1 to 8 file loads here writable, and is written as 9.
+    ///
     /// NEWER FILES. From 0.2.0, a file whose version is higher than this build writes is enforced as read but never
     /// saved over (FileData.FromNewerBuild), so a server rolled back from a later build keeps that build's keys
     /// until it runs it again. The guard has to be in the build a server rolls back TO, which is why it came with
@@ -92,7 +96,7 @@ namespace TerroritySmellatory
     /// </remarks>
     internal static class TerritoryJson
     {
-        internal const int FileVersion = 8;
+        internal const int FileVersion = 9;
 
         /// <summary>The most extra parts one territory record may claim on the wire: Territory.Read's own limit.</summary>
         internal const int WireMaxExtraParts = 4096;

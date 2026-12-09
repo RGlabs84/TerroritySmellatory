@@ -279,16 +279,20 @@ namespace TerroritySmellatory
         private const float SubtitleMinSize = 16f;
         private const float SubtitleMaxSize = 28f;
 
-        // The PvP notch (BannerNotch, 0.4.0): a gem set in the LOWER braid's knot. That braid is the prefab's "braid (1)", the
-        // upper one turned upside down: its flat line runs along its top edge (y -31 to -33.5, the side that faces the title)
-        // and its knot hangs from the line down to -50, about 80 units wide and centred (BraidLineHorisontalMedium, 504 x 17
-        // pixels, read from the bundle 2026-10-11). Centred on the braid, at y -40, a 14-unit square turned 45 degrees (19.8
-        // units across) sits in the middle of the knot. Its 2-unit rim (an 18-unit square, 25.5 across) stands 2.7 units clear
-        // of the braid above and below, and ends 5.3 above the subtitle's top edge (-58).
-        private const string NotchName = "TS_PvPNotch";
-        private const float NotchY = -40f;
-        private const float NotchGem = 14f;
-        private const float NotchRim = 2f;
+        // The PvP line (0.7.1, replacing 0.4.0's gem in the lower braid's knot): "PvP: On" in red or "PvP: Off" in green, UNDER the name and
+        // above the lower braid (the owner's choice), on ground that forces PvP. The title box is 80 units high, centred, and the lower braid's
+        // line runs at y -31 to -33.5; so, when the line is shown, the title is lifted LineLift units and made LineTitleHeight high (y -10 to
+        // +40), and the line takes the band from y -7 to -31 under it, one line, autosized from 24 pt down to 14. The admin's entry text keeps
+        // its place under the braid (SubtitleTop), so the three never overlap. (First cut, 16 units at 12 to 20 pt, read too small in the
+        // game's own 1920 x 1080 frame: client run 20261209-061943.)
+        private const string LineName = "TS_PvPLine";
+        private const float LineLift = 15f;
+        private const float LineTitleHeight = 50f;
+        private const float LineCentreY = -19f;
+        private const float LineHeight = 24f;
+        private const float LineWidth = 420f;
+        private const float LineMinSize = 14f;
+        private const float LineMaxSize = 24f;
 
         // The black screen of a teleport, a respawn or sleep (Hud.m_loadingScreen) sits on the HUD canvas, BELOW
         // MessageHud's: a banner shown under it would play out over black and be gone before the world appears.
@@ -336,17 +340,19 @@ namespace TerroritySmellatory
                 string entry = string.IsNullOrEmpty(t.EnterMessage) ? null : Localization.instance.Localize(t.FillPlaceholders(t.EnterMessage, TSLocalization.L));
                 if (!string.IsNullOrEmpty(entry)) AddSubtitle(hud, title, entry);
 
-                // Last of the children, so it is drawn over the braids, and inside this try like the rest: a failure here
-                // destroys the half-built banner and the caller shows the centre line (which then carries the PvP line).
-                // The rule in force on its ground: its own, or the world's when it leaves PvP alone (0.6.0).
-                AddPvPNotch(title.transform.parent, WorldSettings.EffectivePvP(t));
+                // 0.7.1: the PvP line under the name, inside this try like the rest: a failure here destroys the half-built banner and the
+                // caller shows the centre line (which then carries the PvP line). The rule in force on its ground: its own, or the world's
+                // when it leaves PvP alone (0.6.0). A player who switched the line off (TSConfig.BannerPvPLine) gets none.
+                string pvpLine = TSConfig.BannerPvPLine != null && !TSConfig.BannerPvPLine.Value ? null : BannerNotch.BannerLine(WorldSettings.EffectivePvP(t), TSLocalization.L);
+                if (pvpLine != null) AddPvPLine(hud, title, pvpLine);
 
                 // textWrappingMode, not enableWordWrapping: that one is obsolete in this TextMeshPro, and a warning.
                 title.textWrappingMode = TextWrappingModes.NoWrap;
                 title.enableAutoSizing = true;
                 title.fontSizeMin = TitleMinSize;
                 title.fontSizeMax = TitleMaxSize;
-                title.rectTransform.sizeDelta = new Vector2(TitleWidth, TitleHeight);
+                title.rectTransform.sizeDelta = new Vector2(TitleWidth, pvpLine != null ? LineTitleHeight : TitleHeight);
+                if (pvpLine != null) title.rectTransform.anchoredPosition += new Vector2(0f, LineLift);
                 // Names cannot carry markup or a $token (Territory.CleanName strips both), so vanilla's Localize
                 // would hand it back unchanged.
                 title.text = t.NameFor(TSLocalization.L);
@@ -394,46 +400,32 @@ namespace TerroritySmellatory
         }
 
         /// <summary>
-        /// The PvP notch: on a territory that forces PvP, a gem in the lower braid's knot, green where PvP is held off and red
-        /// where it is held on (BannerNotch). A territory that leaves the player's toggle alone gets none.
+        /// The PvP line (0.7.1): a copy of the title, renamed so vanilla still finds its own "Title" first, in the letters of vanilla's
+        /// centre messages (as the entry text is), one line, centred under the name. A child of the title's own parent, so it fades with
+        /// the banner's CanvasGroup and is destroyed with the banner. The text is rich text: the colour tag is the state's colour.
         /// </summary>
-        /// <remarks>
-        /// ONE object, "TS_PvPNotch", a child of the Title's own parent (the UnlockMessage, where TS_EntryText lives too): it
-        /// fades with the banner's CanvasGroup and is destroyed with the banner, so nothing about it needs tidying up. Inside it
-        /// the dark rim ("TS_PvPNotchRim") comes first and the coloured gem ("TS_PvPNotchGem") after it, so the gem is drawn over
-        /// the rim. Both are plain squares of UnityEngine.UI.Image - no sprite, no file - and the object that holds them is turned
-        /// 45 degrees, which makes them diamonds. Neither takes a raycast, and the UnlockMessage has no layout group to disturb,
-        /// so the title and the subtitle are exactly as they were.
-        /// </remarks>
-        private static void AddPvPNotch(Transform parent, PvPRule rule)
+        private static void AddPvPLine(MessageHud hud, TMP_Text title, string text)
         {
-            NotchMark mark = BannerNotch.For(rule);
-            if (mark == NotchMark.None) return;
+            TMP_Text line = Object.Instantiate(title.gameObject, title.transform.parent).GetComponent<TMP_Text>();
+            line.gameObject.name = LineName;
 
-            RectTransform notch = NewNotchRect(NotchName, parent, NotchGem + 2f * NotchRim);
-            notch.anchoredPosition = new Vector2(0f, NotchY);
-            notch.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            TMP_Text body = hud.m_messageCenterText;
+            if (body != null)
+            {
+                line.font = body.font;
+                line.fontSharedMaterial = body.fontSharedMaterial;
+            }
+            line.richText = true;
+            line.textWrappingMode = TextWrappingModes.NoWrap;
+            line.enableAutoSizing = true;
+            line.fontSizeMin = LineMinSize;
+            line.fontSizeMax = LineMaxSize;
+            line.alignment = TextAlignmentOptions.Center;
 
-            NewNotchSquare("TS_PvPNotchRim", notch, NotchGem + 2f * NotchRim, BannerNotch.Rim);
-            NewNotchSquare("TS_PvPNotchGem", notch, NotchGem, BannerNotch.Colour(mark == NotchMark.On));
-        }
-
-        private static RectTransform NewNotchRect(string name, Transform parent, float side)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;   // the banner's own (UI): a new object starts on Default
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(side, side);
-            return rect;
-        }
-
-        private static void NewNotchSquare(string name, Transform parent, float side, Color32 colour)
-        {
-            var image = NewNotchRect(name, parent, side).gameObject.AddComponent<Image>();
-            image.color = colour;
-            image.raycastTarget = false;
+            RectTransform rect = line.rectTransform;
+            rect.sizeDelta = new Vector2(LineWidth, LineHeight);
+            rect.anchoredPosition = new Vector2(title.rectTransform.anchoredPosition.x, LineCentreY);
+            line.text = text;
         }
 
         /// <summary>Fades ours out from wherever it is in its animation, and is then rid of it. Nothing pops.</summary>

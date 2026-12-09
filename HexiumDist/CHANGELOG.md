@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1
+
+**No friendly fire between group and guild mates, and duel ground.**
+
+- **Mates never hurt each other.** Players in the same Groups group or the same Guilds guild can no longer hurt each other anywhere, whatever PvP says: no damage, no push, no stagger, no burning, poison or other harmful effect, with any weapon. That now includes bombs, fire and staff blasts and other area spells, which Groups and Guilds let through. Heals, shields and other help still reach mates. One server setting, `FriendlyFireBetweenMates` (off by default, synced and locked to the server), leaves mates to Groups' and Guilds' own settings when switched on.
+- **New rule: Duel ground** (panel → Rules → Players, off by default; no existing territory gains it). While both stand on the same duel ground, group and guild mates can hurt each other, so they can spar. A mate outside cannot hit in, and one inside cannot hit out. Duel ground is always a war zone (PvP forced on, the PvP row locked), and an outpost can never be duel ground.
+- **The entry banner says PvP in words.** The red or green gem in the banner's braid is gone; under the territory's name it now says *PvP: On* in red or *PvP: Off* in green, only where the ground (or the world) forces PvP. A new client setting, `EntryBannerPvPLine`, hides it.
+- The world's territory file is version 9 (one more rule name, `Duel`); a 0.7.0 server rolled back to will not save over it. Every player and the server update together (the ServerSync floor is 0.7.1).
+- English plus the nine languages for the new lines.
+
 ## 0.7.0
 
 **Capturable outposts.** Any territory can be an outpost that a guild, or a player on their own, takes by holding its capture circle and keeps until someone else does.

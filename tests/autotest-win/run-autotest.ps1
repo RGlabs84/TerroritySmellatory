@@ -3,7 +3,7 @@
 # TerroritySmellatory's unattended in-game CLIENT test on WINDOWS (2026-12-06, for 0.6.0's world PvP rule; 2026-12-07 phase C for 0.7.0's outposts,
 # phase U for the menus-schema-v2 panel window, phase L for the ten languages and the player's override files).
 # Copied from AwayFromHome's tools/afh-autotest/run-autotest.ps1 (DvergrAllies' before it).
-# The real Valheim client, WINDOWED 1280 x 720 (the panel is IMGUI: a graphics-less client never calls OnGUI), a single-player world
+# The real Valheim client, WINDOWED 1920 x 1080 (Autotester Standard v2.2; it was 1280 x 720 before 0.7.1) (the panel is IMGUI: a graphics-less client never calls OnGUI), a single-player world
 # (so this game is the server AND a player: the listen-host path), BepInEx 5.4.2360 + TerroritySmellatory + the TerrAutoTest driver.
 # -Zip installs a packed release zip instead of bin\TerroritySmellatory.dll: that is the release gate's "clean install of the package".
 #
@@ -166,7 +166,7 @@ try {
     $env:TS_AUTOTEST_KIT = $(if ($WantKit) { "1" } else { "0" })
     $env:TS_AUTOTEST_TRANSLATIONS = $(if ($RunL) { $Translations } else { "" })
     $cliArgs = @("--doorstop-enabled", "true", "--doorstop-target-assembly", "`"$ClientGame\BepInEx\core\BepInEx.Preloader.dll`"",
-        "-screen-fullscreen", "0", "-screen-width", "1280", "-screen-height", "720", "-logFile", "`"$Run\Player.log`"")
+        "-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080", "-logFile", "`"$Run\Player.log`"")
     $client = Start-Process "$ClientGame\valheim.exe" -ArgumentList $cliArgs -WorkingDirectory $ClientGame -PassThru
     Log "started the client (pid $($client.Id)); waiting for $Run\done.txt (up to $($Timeout + 180) s)"
     $t0 = Get-Date

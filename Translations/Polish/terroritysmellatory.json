@@ -471,5 +471,12 @@
   "ts_panel_all_locked": "ochrona, zostało $1",
   "ts_panel_map_unheld": "Bez posiadacza",
   "ts_panel_tip_holder": "Posiadacz: $1",
-  "ts_panel_tip_owner": "Właściciel: $1"
+  "ts_panel_tip_owner": "Właściciel: $1",
+  "ts_feature_duel": "Plac pojedynków: członkowie grupy i gildii mogą się tu ranić",
+  "ts_panel_rule_duel": "Plac pojedynków",
+  "ts_panel_rule_duel_hint": "Członkowie grupy i gildii mogą się ranić, dopóki oboje tu stoją. Nigdzie indziej nigdy. PvP jest wymuszone.",
+  "ts_panel_locked_duel": "Zawsze wyłączone na strażnicy: swoi walczą tam ramię w ramię.",
+  "ts_panel_pvp_duel": "Plac pojedynków to zawsze strefa wojenna: PvP jest wymuszone, gdy Plac pojedynków jest włączony.",
+  "ts_banner_pvp_on": "PvP: wł.",
+  "ts_banner_pvp_off": "PvP: wył."
 }

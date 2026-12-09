@@ -904,10 +904,12 @@ namespace TerroritySmellatory
 
             Section(L("ts_panel_sec_players"));
             Flag(t, TerritoryFlags.NoSkillLoss, L("ts_panel_rule_skill"), null);
+            // 0.7.1: duel ground - group and guild mates may hurt each other only here (Rules/FriendlyFire.cs).
+            Flag(t, TerritoryFlags.Duel, L("ts_panel_rule_duel"), L("ts_panel_rule_duel_hint"), OutpostWhy(t, "ts_panel_locked_duel"));
 
             DrawPvP(t);
-            // On an outpost the same label says why the row is locked: the line stays, its words change.
-            GUILayout.Label(t.IsCapturable ? L("ts_panel_pvp_outpost") : L("ts_panel_pvp_hint"), _hint);
+            // On an outpost or duel ground the same label says why the row is locked: the line stays, its words change.
+            GUILayout.Label(t.IsCapturable ? L("ts_panel_pvp_outpost") : t.IsDuel ? L("ts_panel_pvp_duel") : L("ts_panel_pvp_hint"), _hint);
             // 0.6.0: under a world rule, 'Players choose' is not the player's toggle - it is the world's rule left in force.
             if (WorldSettings.PvP != PvPRule.Unchanged)
                 GUILayout.Label(L("ts_panel_pvp_world_hint", WorldSettings.PvP == PvPRule.ForcedOn ? PvPOn : PvPOff, PvPChoose), _hint);
@@ -1901,7 +1903,7 @@ namespace TerroritySmellatory
         private static void DrawPvP(Territory t)
         {
             Mark mark = Mark.Of(t, TerritoryFollow.PvP);
-            bool locked = t.IsCapturable;   // 0.7.0: an outpost is always a war zone
+            bool locked = t.IsCapturable || t.IsDuel;   // 0.7.0: an outpost is always a war zone; 0.7.1: so is duel ground
             float room = _contentW - (LabelW + 3f * Gap + (mark.Shown ? Gap + MarkW : 0f));
             float[] w = PanelMath.FitWidths(room, GiltFrameTheme.S(130f), _pvpMins);
 

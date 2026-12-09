@@ -41,7 +41,7 @@ UNITS = {
 HIGHLIGHTS = ["RequireClientMod", "AdminsBypassProtection", "MineWorldPieces", "MaxRadius", "MaxTerritories", "MaxParts",
               "GuardsPerPart", "MaxGuardsPerTerritory", "GuardCallRadius", "GuardCallCooldown", "GuardLingerSeconds",
               "AutoCloseDelay", "AutoClosePlayerClearance", "CaptureSeconds", "CaptureRadius", "CaptureLockMinutes", "MinDefendersOnline",
-              "AbandonDays"]
+              "AbandonDays", "FriendlyFireBetweenMates"]
 
 
 def _read(name):

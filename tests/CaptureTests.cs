@@ -705,7 +705,7 @@ namespace TerroritySmellatory.Tests
             TerritoryFlags cap = TerritoryFlags.Capturable, sp = TerritoryFlags.StructureProtect, vis = TerritoryFlags.BarrierKeepsOutVisitors;
             TerritoryFlags nms = TerritoryFlags.NoMonsterSpawns, rune = TerritoryFlags.RunicBarrier, bp = TerritoryFlags.BuildProtect;
 
-            Check(TerritoryFlags.Capturable != 0 && (Territory.OutpostForbidden == (sp | vis)), "the two rules an outpost can never have");
+            Check(TerritoryFlags.Capturable != 0 && (Territory.OutpostForbidden == (sp | vis | TerritoryFlags.Duel)), "the three rules an outpost can never have (0.7.1: duel ground is the third)");
             Check(Territory.CleanFlags(cap | sp | vis | nms | rune | bp) == (cap | nms | rune | bp), "CleanFlags: Capturable clears StructureProtect and the visitors option, and nothing else - the barrier itself stays");
             Check(Territory.CleanFlags(cap) == cap && Territory.CleanFlags(cap | bp) == (cap | bp), "an outpost with neither rule is left as it is");
             Check(Territory.CleanFlags(sp | vis | nms | rune) == (sp | nms | rune | vis), "without Capturable the two rules stand as they always did");
@@ -763,7 +763,7 @@ namespace TerroritySmellatory.Tests
             sub.Follow = TerritoryFollow.All;
             sub.PvP = PvPRule.ForcedOff;
             Check(sub.Sanitize(600f), "a sub-territory outpost that follows everything sanitises");
-            Check((sub.FollowFlags & (cap | sp | vis)) == 0 && sub.FollowFlags == (Territory.KnownFlags & ~(cap | sp | vis)), "its follow marks lose Capturable, StructureProtect and the visitors option, and keep the rest");
+            Check((sub.FollowFlags & (cap | sp | vis)) == 0 && sub.FollowFlags == (Territory.KnownFlags & ~(cap | sp | vis | TerritoryFlags.Duel)), "its follow marks lose Capturable, StructureProtect, the visitors option and Duel, and keep the rest");
             Check((sub.Follow & TerritoryFollow.PvP) == 0 && sub.Follow == (TerritoryFollow.All & ~TerritoryFollow.PvP), "...PvP leaves its follow groups, the rest stay");
             Check(sub.PvP == PvPRule.ForcedOn, "...and its own PvP is Forced on");
             Check((sub.Flags & (sp | vis)) == 0, "...with neither rule in its own flags");
@@ -1344,8 +1344,8 @@ namespace TerroritySmellatory.Tests
             sub.FollowFlags = Territory.KnownFlags & ~(TerritoryFlags.Capturable | Territory.OutpostForbidden);
             sub.Follow = TerritoryFollow.All & ~TerritoryFollow.PvP;
             List<string> own = Inheritance.SetsItself(sub);
-            Check(own.Contains("Capturable outpost") && own.Contains("Buildings cannot be damaged") && own.Contains("Keep non-members out") && own.Contains("PvP") && own.Count == 4,
-                $"an outpost sub-territory sets Capturable, the two rules it cannot have, and PvP itself [{string.Join(", ", own)}]");
+            Check(own.Contains("Capturable outpost") && own.Contains("Buildings cannot be damaged") && own.Contains("Keep non-members out") && own.Contains("Duel ground") && own.Contains("PvP") && own.Count == 5,
+                $"an outpost sub-territory sets Capturable, the three rules it cannot have, and PvP itself [{string.Join(", ", own)}]");
             Territory plainSub = CapLand(6, "Plain", 0f, 0f, 10f);
             plainSub.ParentId = 1;
             plainSub.FollowFlags = Territory.KnownFlags;
@@ -1593,19 +1593,19 @@ namespace TerroritySmellatory.Tests
 
         private static void CapFile()
         {
-            Check(TerritoryJson.FileVersion == 8, "this build writes file version 8");
+            Check(TerritoryJson.FileVersion == 9, "this build writes file version 9");
 
             // A file with no outposts carries none of the new keys and no flag name for them, so it is version 7's text but for the number.
             string plain = TerritoryJson.Write(CapOrdinaryFile());
             foreach (string key in CapKeys) Check(NetCount(plain, "\"" + key + "\"") == 0, $"a file with no outposts has no \"{key}\"");
-            Check(NetCount(plain, "Capturable") == 0 && plain.Contains("\"version\": 8"), "...no Capturable, and says version 8");
-            string asV7 = plain.Replace("\"version\": 8", "\"version\": 7");
+            Check(NetCount(plain, "Capturable") == 0 && plain.Contains("\"version\": 9"), "...no Capturable, and says version 9");
+            string asV7 = plain.Replace("\"version\": 9", "\"version\": 7");
             TerritoryJson.FileData v7 = TerritoryJson.Read(asV7);
             Check(v7.Version == 7 && !v7.FromNewerBuild && v7.Territories.Count == 3 && v7.WorldPvP == PvPRule.ForcedOn, "a version 7 file (0.6.x's) reads: not from a newer build, writable");
             Check(v7.Territories.All(t => !t.HasStandard && !t.IsHeld && !t.Founded && t.CapturedUtcTicks == 0L && t.HolderSeenUtcTicks == 0L && t.NeutralUtcTicks == 0L && !t.IsCapturable), "...every capture field at its default");
             SameTerritory(CapOrdinaryFile().Territories[0], v7.Territories[0], "a version 7 file's territory");
             Check(TerritoryJson.Write(v7) == plain, "saved again it is identical to what this build writes: the version number is the only difference from 0.6.x's text");
-            Check(!TerritoryJson.Read("{ \"version\": 8 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 9 }").FromNewerBuild, "version 8 is this build's, 9 a newer one's");
+            Check(!TerritoryJson.Read("{ \"version\": 9 }").FromNewerBuild && TerritoryJson.Read("{ \"version\": 10 }").FromNewerBuild, "version 9 is this build's, 10 a newer one's");
 
             // An outpost: every key once, the rule by name.
             var file = new TerritoryJson.FileData { WorldName = "Midgard", WorldUid = 42L, NextId = 50 };
@@ -1658,7 +1658,7 @@ namespace TerroritySmellatory.Tests
                 "a point placed exactly at the world's origin is written and read as placed, not as 'none'");
 
             // The version 7 text with an outpost's keys in it (a hand edit, or a rollback): this build reads them and says version 7 is not newer.
-            TerritoryJson.FileData asOld = TerritoryJson.Read(json.Replace("\"version\": 8", "\"version\": 7"));
+            TerritoryJson.FileData asOld = TerritoryJson.Read(json.Replace("\"version\": 9", "\"version\": 7"));
             Check(asOld.Version == 7 && !asOld.FromNewerBuild && asOld.Territories[0].HolderGuildId == 4242, "keys under an older version number are still read");
         }
 

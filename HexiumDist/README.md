@@ -1,12 +1,14 @@
 <!-- README schema v3 -->
 <!-- README schema v3.1 -->
+<!-- README schema v4 -->
+<!-- README schema v4.1 -->
 # 🏰 TerroritySmellatory
 
 ![ᛏ TERRORITYSMELLATORY · MARK THE GROUND, SET THE RULES](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
-![VERSION · 0.7.0](https://img.shields.io/badge/VERSION-0.7.0-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 0.7.1](https://img.shields.io/badge/VERSION-0.7.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER + CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
-| 🛡️ **17** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
+| 🛡️ **18** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
 |:-:|:-:|:-:|:-:|
 | rules, each a switch per territory | levels: a continent down to a district | guards posted in each part, by default | saves the territories, sends them to all |
 
@@ -18,27 +20,31 @@ An admin sets a territory's rules in a small panel and marks its ground with Inf
 
 Players need only this mod: they see territories on the map and on the ground, and walking in announces the territory the way the game announces a new biome. Territories combine into any shape, a continent can hold its towns, each following the continent's rules until it sets its own, and any territory can be made an outpost that guilds and players fight over.
 
+![A territory's entry banner rising over the ground, with PvP: On in red under its name](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/01-hero-entry-banner.jpg)
+
+*Walking in announces the territory the way the game announces a new biome, and says in red when PvP is forced on*
+
 ---
 
-![ᛞ NEW IN 0.7.0 · CAPTURABLE OUTPOSTS](https://img.shields.io/badge/NEW_IN_0.7.0-CAPTURABLE_OUTPOSTS-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 0.7.1 · NO FRIENDLY FIRE · DUEL GROUND](https://img.shields.io/badge/NEW_IN_0.7.1-NO_FRIENDLY_FIRE_%C2%B7_DUEL_GROUND-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Any territory can now be an outpost: a guild, or a player on their own, takes it by holding its capture circle, and holds it until someone else does.** Nobody owns an outpost: its holder is whoever took it last, the holder counts as its member, and the server runs every second of the fight.
+**Group mates and guild mates never hurt each other any more, anywhere, whatever PvP says - bombs and blast spells included.** Groups and Guilds already stopped a mate's sword, but both let every area blast through, so a mate's bomb, fire staff or rune spell still hurt in a war world. Now a mate's hit that would do harm (damage, push, stagger, burning, poison) never lands, and their heals and shields still do.
 
 | You | It |
 |---|---|
-| **switch on Capturable** (panel → **Rules** → *Capturable outpost*) | the territory is an outpost: PvP is forced on, nothing can be built or removed inside its capture circle, and its holders count as its members |
-| **stand alone in the capture circle** | a bar fills in `CaptureSeconds` seconds; a second side in the circle freezes it, and it drains twice as fast once its side has left |
-| **take it** | you become its holder and it is locked for `CaptureLockMinutes` minutes: nobody can start taking it back. With the war-camp kit its standard is raised at the capture point. |
-| **break the standard** (with the kit) | the outpost is neutral at once, and anyone can take it |
-| **build the kit's standard on open ground** | the server founds an outpost round it, held by your guild or by you alone (chapter VII) |
+| **are in a group (Groups) or a guild (Guilds) with someone** | neither of you can hurt the other: no damage, no push, no stagger, no burning or poison, from any weapon, bomb or spell. Help still lands. |
+| **switch on Duel ground** (panel → **Rules** → *Duel ground*) | mates CAN fight each other there, while both stand on the same duel ground: a sparring ring. A mate outside cannot hit in. It is always a war zone. |
+| **want the old way back** | the server's `FriendlyFireBetweenMates` set on hands mates back to Groups' and Guilds' own settings |
 
-🔹 **Everyone updates together.** The ServerSync floor is now 0.7.0: an older game does not know the rule, and an older admin panel would strip it from every territory it saved. 🔹 **Nothing changes until an admin switches *Capturable* on** (or players found an outpost): a world coming from 0.6.0 keeps every territory as it was. 🔹 **The whole mod now speaks ten languages:** English and nine machine translations (German, French, Spanish, Portuguese, Russian, Polish, Chinese, Korean, Japanese), in the language the game is set to. A machine translation can be wrong: a file in `BepInEx/config/TerroritySmellatory/Translations/<Language>/` fixes a word or adds a language, and a language that lacks a word shows it in English (the toolbox says how). 🔹 **The territory panel is a window you can drag.** Drag it by any empty part and it remembers where you left it.
+![The territory panel's Rules tab with the Duel ground switch on for Ring of Ymir](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/02-duel-ground-rules.jpg)
 
-🧪 **Tested (2026-12-07, on the build in this package).** Off the game: 18,158 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server: 0 failed of 14 checks (a world file with outposts loads, a founded outpost left neutral is removed, a held one keeps its holder across a save). In the real game, one player hosting: 255 passed, 0 failed with the war-camp kit installed and 65 passed, 0 failed without it. That run posts a standard, shields it while the lock runs, breaks it, takes the outpost by standing in the circle, moves the capture point, founds an outpost, has one refused and refunded, lets one expire, fills a supply cache, drags and closes the panel, and reads all 473 words back in all ten languages.
+*Duel ground switched on in a territory's rules: its PvP row locks on Forced on*
 
-⚠️ **Not tested yet, and it matters on a war server:** two sides in one circle (contested, a defender freezing an attack), a guild as a side (the Guilds mod is read by reflection and was never loaded in a test), notices reaching other holders, a non-admin's requests being refused, and a real player joined to a dedicated server. Each needs a second player. Try them with a friend before a war depends on them.
+🔹 **Everyone updates together.** The ServerSync floor is now 0.7.1: an older game would still let a mate's blast through, and an older admin panel would strip *Duel ground* from every territory it saved. 🔹 **Nothing else changes.** A world coming from 0.7.0 keeps every territory as it was; *Duel ground* is off until an admin switches it on. 🔹 **The banner says PvP in words.** The little red or green gem under a territory's name is now a line, *PvP: On* in red or *PvP: Off* in green, shown only where PvP is forced; `EntryBannerPvPLine` hides it. 🔹 **Groups and Guilds stay optional.** Without them nobody is anybody's mate, and nothing here does anything.
 
----
+🧪 **Tested (2026-12-08, on the build in this package).** Off the game: 18,232 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server: 0 failed of 14 checks. **With a second party:** a dedicated server running Groups and Guilds and a real game joined to it, 39 passed, 0 failed: a group mate's and a guild mate's blow and blast refused, a poison-only hit refused, a helpful one let through, duel ground letting mates fight and refusing a mate standing outside it, the server's switch reaching the player, and a stranger's hits landing throughout.
+
+⚠️ **What that test could not show:** the second party was a stand-in the server put in the world, not a second real player, and its group and guild were set up through Groups' and Guilds' own code rather than an invite. Try a duel with a friend before a war depends on it.
 
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
@@ -71,6 +77,13 @@ Players need only this mod: they see territories on the map and on the ground, a
 | 🗡️ **PvP** | *Players choose*, *Forced off* (a safe zone) or *Forced on* (a war zone). The inventory toggle locks while you are inside, and your own choice returns when you leave. *Players choose* leaves the **world's rule** in force (panel → **All** → *World PvP*): in a world set to *Forced on*, only a territory set to *Forced off* is a safe haven. |
 | ✨ **Sanctuary effect** | a status effect named after the territory: health, stamina and eitr regen multipliers, bonus carry weight and bonus armour |
 | 🏴 **Capturable** | the territory is an outpost that any guild or player can take and hold (chapter VII). It is always a war zone, and never carries *Buildings cannot be damaged* or *Keep non-members out too*. |
+| 🤺 **Duel ground** | group and guild mates can hurt each other here, while both stand on it; everywhere else they never can. Always a war zone, and never an outpost. |
+
+Every rule is a switch in the panel, and the panel is a window: drag it by any empty part and it opens there next time.
+
+![The territory panel's All tab listing six territories and the world PvP rule](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/03-panel-all-territories.jpg)
+
+*Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule*
 
 <details>
 <summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
@@ -159,13 +172,12 @@ The guards are the town guards of ValtimaOnline - the same bodies, the same atge
 |---|---|
 | 📯 **Entry banner** | the territory's name as the big title, the way the game announces a new biome, with your own text beneath it (`{name}` and `{owner}` filled in) and the discovery sound the first time |
 | 👋 **Exit banner** | "Leaving Hrafnborg", or your own text |
-| 💎 **PvP notch** | a green gem on the banner where PvP is forced off, a red one where it is forced on |
+| 🛡️ **PvP line** | under the territory's name, *PvP: Off* in green where PvP is forced off and *PvP: On* in red where it is forced on; none where PvP is yours. `EntryBannerPvPLine` hides it |
 | 🗺️ **Show on the map** | its real outline and name on the large map and the minimap, a combined territory as one shape, **only over ground you have uncovered**: fog stays fog |
 | 🏷️ **Name only** | just its name on the maps, with no outline and no tint: for a continent or a region that would wash the whole map in one colour |
 | 🧭 **The minimap's name** | while you are inside, its name replaces the biome name above the minimap, on one line |
 | 〰️ **Show its border** | players near the edge see where the border runs on the ground |
 
-<!-- SCREENSHOT SLOT: the epic entry banner over a territory, with the PvP notch (needs a public https:// address) -->
 
 <details>
 <summary>📖 <b>Read the saga</b> — no banner spam, and a map that keeps its fog</summary>
@@ -263,7 +275,11 @@ On neutral ground every side in the circle counts the same, the old holders too.
 | 🌙 **A grace** | when the last holder logs off, the side still counts as awake for `DefenderGraceMinutes` minutes. It does not help while some holders are online but fewer than `MinDefendersOnline`. |
 | 🔓 **Without the kit** | no standard exists, so a held outpost is taken the old way: a bar may only *start* while it is not shielded, defenders in the circle freeze it, and once it is above zero it runs to the end. |
 
-<!-- SCREENSHOT SLOT: the capture bar over an outpost's circle, and its name with the holder on the large map (needs a public https:// address) -->
+The capture bar shows every player inside the outpost who is taking it, how far the bar has filled, and *Contested* when it is frozen.
+
+![The capture bar rising over an outpost while one side stands in its circle](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/04-capture-bar.jpg)
+
+*The capture bar: one side alone in the circle, filling toward taking the outpost*
 
 | For admins | |
 |---|---|
@@ -321,9 +337,10 @@ On neutral ground every side in the circle counts the same, the old holders too.
 | Server | `CaptureLockMinutes` | **45 min** | 0 to 1440 min |
 | Server | `MinDefendersOnline` | **1** | 0 to 10 |
 | Server | `AbandonDays` | **7 days** | 0 to 90 days |
+| Server | `FriendlyFireBetweenMates` | **off** |  |
 
 <details>
-<summary>📜 <b>The whole ledger</b> — all 53 settings: 33 the server's, 20 yours</summary>
+<summary>📜 <b>The whole ledger</b> — all 55 settings: 34 the server's, 21 yours</summary>
 
 🔒 **The server's**
 
@@ -344,6 +361,7 @@ On neutral ground every side in the circle counts the same, the old holders too.
 | Server | `GuardCallRadius` | **80 m** | 10 to 400 m |
 | Server | `GuardCallCooldown` | **10 s** | 1 to 300 s |
 | Server | `GuardLingerSeconds` | **40 s** | 5 to 300 s |
+| Server | `FriendlyFireBetweenMates` | **off** |  |
 | Server | `CaptureSeconds` | **300 s** | 30 to 3600 s |
 | Server | `CaptureRadius` | **12 m** | 4 to 40 m |
 | Server | `CaptureLockMinutes` | **45 min** | 0 to 1440 min |
@@ -375,6 +393,7 @@ On neutral ground every side in the circle counts the same, the old holders too.
 | Client | `EnterLeaveBanners` | **on** |  |
 | Client | `EntryBannerStyle` | **Epic** |  |
 | Client | `EntrySound` | **FirstEntry** |  |
+| Client | `EntryBannerPvPLine` | **on** |  |
 | Client | `BannerCooldownSeconds` | **90 s** | 0 to 3600 s |
 | Client | `MinimapTerritoryName` | **on** |  |
 | Client | `BarrierEffects` | **on** |  |
@@ -501,9 +520,9 @@ If the file cannot be read, the server says exactly where it is broken (line and
 
 | Run by the server, for everyone | Enforced in each player's own game | Needs it on the server and every player |
 |---|---|---|
-| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod (`RequireClientMod`) |
+| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · no friendly fire between mates · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod (`RequireClientMod`) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.0: an older game does not know the Capturable rule, would not be told who holds what, and its admin panel would strip the rule from every territory it saved.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.1: an older game would still let a mate's bomb or blast hurt, and its admin panel would strip *Duel ground* from every territory it saved.
 
 ---
 
@@ -513,7 +532,8 @@ If the file cannot be read, the server says exactly where it is broken (line and
 |---|---|
 | **Infinity Hammer** (1.84 or newer) | Admins only, and only to *mark* territories, with Server Devcommands and World Edit Commands as it requires. Without it everything else still works. Its own default tools are kept beside the territory tools. |
 | **GuildyMcWarface** (the war-camp kit, 0.2.0 or newer) | Optional. It gives outposts their Outpost Standard, the piece that is raised when an outpost is taken and broken to make it neutral, and a supply cache; a player builds the standard to found an outpost. The two mods talk through the standard's own data and need no reference to each other. Without it outposts are taken without a standard (chapter VII). |
-| **Guilds** (Smoothbrain) | Optional. With it a guild is one side and can take and hold outposts; without it every side is one player. Reached by reflection, so it is never a hard dependency. |
+| **Guilds** (Smoothbrain) | Optional. With it a guild is one side and can take and hold outposts, and guild mates never hurt each other; without it every side is one player. Reached by reflection, so it is never a hard dependency. |
+| **Groups** (Smoothbrain) | Optional. With it group mates never hurt each other, area blasts included, except on duel ground. Reached by reflection, never a hard dependency. |
 | **Better Continents** | Compatible. Nothing here assumes a world size, heights come from the game's own (Better Continents-patched) terrain, and a joining player gets the territories well after Better Continents' own download. |
 | **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down), and for outposts `TerroritySmellatory_Capture` (down): a whitelist must allow them. |
 
@@ -545,6 +565,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | 1 - Server | `GuardCallRadius` | how near a posted guard must be to answer a call before one appears beside the caller instead |
 | 1 - Server | `GuardCallCooldown` | seconds before the same player can call the guards again |
 | 1 - Server | `GuardLingerSeconds` | how long a guard who appeared for a call stays after the fight |
+| 1 - Server | `FriendlyFireBetweenMates` | off (default): group and guild mates never hurt each other, area blasts included, except on duel ground. On: mates are left to Groups' and Guilds' own settings |
 | 1 - Server | `CaptureSeconds` | seconds one side alone in an outpost's circle needs to take it; it drains at twice this speed once they leave. Never saved: a restart empties every bar. |
 | 1 - Server | `CaptureRadius` | metres from an outpost's capture point within which a living player counts as in the circle. Nobody builds or removes pieces inside it. |
 | 1 - Server | `CaptureLockMinutes` | minutes after a capture during which the standard takes no damage and nobody can start taking it back; saved with the outpost (0 turns the lock off) |
@@ -570,7 +591,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 | Section | Settings |
 |---|---|
-| **2 - Client** | `PanelKey` · `ShowBorders` (Off, PanelOnly, PanelOrBuilding, Always) · `BorderRange` · `ShowOnMap` · `HideUnexploredTerritories` · `EnterLeaveBanners` · `EntryBannerStyle` (Epic, Simple) · `EntrySound` (FirstEntry, EveryEntry, Off) · `BannerCooldownSeconds` · `MinimapTerritoryName` · `BarrierEffects` · `PanelScale` · `Panel X` · `Panel Y` (where the panel opens, in pixels; -1 centres it; written when you let go of the panel after dragging it) · `CaptureBar X` · `CaptureBar Y` (where the capture bar sits; -1 is the default) · `GuardCallWords` (empty never calls) |
+| **2 - Client** | `PanelKey` · `ShowBorders` (Off, PanelOnly, PanelOrBuilding, Always) · `BorderRange` · `ShowOnMap` · `HideUnexploredTerritories` · `EnterLeaveBanners` · `EntryBannerStyle` (Epic, Simple) · `EntrySound` (FirstEntry, EveryEntry, Off) · `EntryBannerPvPLine` · `BannerCooldownSeconds` · `MinimapTerritoryName` · `BarrierEffects` · `PanelScale` · `Panel X` · `Panel Y` (where the panel opens, in pixels; -1 centres it; written when you let go of the panel after dragging it) · `CaptureBar X` · `CaptureBar Y` (where the capture bar sits; -1 is the default) · `GuardCallWords` (empty never calls) |
 | **3 - Infinity Hammer** | `WriteHammerTool` (keeps the hammer's tool file; delete its first line to take it over yourself) · `InitialRadius` (the Territory tool's starting size) |
 | **9 - Debug** | `VerboseLogging` |
 

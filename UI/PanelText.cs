@@ -164,6 +164,11 @@ namespace TerroritySmellatory
             ("ts_panel_locked_structure", "Always off on an outpost: its holders could make the standard unbreakable."),
             ("ts_panel_locked_visitors", "Always off on an outpost: attackers must be able to walk in."),
             ("ts_panel_pvp_outpost", "An outpost is always a war zone: PvP is forced on while it is Capturable."),
+            // 0.7.1: duel ground (TerritoryFlags.Duel).
+            ("ts_panel_rule_duel", "Duel ground"),
+            ("ts_panel_rule_duel_hint", "Group and guild mates can hurt each other while both stand here. Everywhere else they never can. PvP is forced on."),
+            ("ts_panel_locked_duel", "Always off on an outpost: a side's own people fight beside each other there."),
+            ("ts_panel_pvp_duel", "Duel ground is always a war zone: PvP is forced on while Duel ground is on."),
             ("ts_panel_point_middle", "Capture point: the middle of the first part, $1 m from you."),
             ("ts_panel_point_placed", "Capture point: placed at ($1, $2), $3 m from you."),
             ("ts_panel_point_draft", "Capture point: the middle of the first part, once the territory is marked."),

@@ -111,6 +111,17 @@ namespace TerroritySmellatory
         /// outpost's own and are never followed from a parent.
         /// </summary>
         Capturable = 1 << 16,
+
+        // 0.7.1 - a rule that stands alone, OFF unless an admin switches it on: not in DefaultFlags or DraftFlags, so no territory gains it by
+        // upgrading and a new one does not start with it.
+
+        /// <summary>
+        /// DUEL GROUND (the owner, 2026-12-08: "would need a special duel type Terry"). Everywhere else group and guild mates can never hurt each
+        /// other (Rules/FriendlyFire.cs, TSConfig.FriendlyFireBetweenMates); here they can, so mates may spar. Only while BOTH stand on the same duel
+        /// ground: a mate outside cannot hit in, and one inside cannot hit out. Always a war zone (PvP is forced on here, as on an outpost). An
+        /// outpost can never be duel ground (it is in <see cref="Territory.OutpostForbidden"/>): a guild's own people fight beside each other there.
+        /// </summary>
+        Duel = 1 << 17,
     }
 
     /// <summary>PvP inside a territory. PERSISTED - append only.</summary>
@@ -202,7 +213,8 @@ namespace TerroritySmellatory
             TerritoryFlags.StructureProtect | TerritoryFlags.NoMonsterSpawns | TerritoryFlags.NoRaids |
             TerritoryFlags.NoSkillLoss | TerritoryFlags.Sanctuary | TerritoryFlags.Announce | TerritoryFlags.ShowOnMap |
             TerritoryFlags.ShowBorder | TerritoryFlags.RunicBarrier | TerritoryFlags.BarrierKeepsOutVisitors |
-            TerritoryFlags.AutoCloseDoors | TerritoryFlags.MapNameOnly | TerritoryFlags.Guards | TerritoryFlags.Capturable;
+            TerritoryFlags.AutoCloseDoors | TerritoryFlags.MapNameOnly | TerritoryFlags.Guards | TerritoryFlags.Capturable |
+            TerritoryFlags.Duel;
 
         /// <summary>
         /// What a record with no "flags" key in the territory file reads as, and a bare <c>new Territory()</c>. Kept exactly
@@ -354,6 +366,9 @@ namespace TerroritySmellatory
         public long NeutralUtcTicks;
 
         public bool IsCapturable => Has(TerritoryFlags.Capturable);
+
+        /// <summary>0.7.1: duel ground, where group and guild mates may hurt each other (TerritoryFlags.Duel).</summary>
+        public bool IsDuel => Has(TerritoryFlags.Duel);
 
         public bool IsHeld => HolderGuildId != 0 || HolderPlayerId != 0L;
 
@@ -617,6 +632,14 @@ namespace TerroritySmellatory
 
             SanitizeCapture();
 
+            // 0.7.1: duel ground is a war zone, as an outpost is - a duel nobody can land a blow in is no duel. Its own rule, so it does not
+            // follow a parent's PvP. Ground that follows Duel from its parent is held to the same by WorldSettings.EffectivePvP.
+            if ((Flags & TerritoryFlags.Duel) != 0 && (FollowFlags & TerritoryFlags.Duel) == 0)
+            {
+                PvP = PvPRule.ForcedOn;
+                Follow &= ~TerritoryFollow.PvP;
+            }
+
             HealthRegen = ClampFinite(HealthRegen, 0.1f, 10f, 1f);
             StaminaRegen = ClampFinite(StaminaRegen, 0.1f, 10f, 1f);
             EitrRegen = ClampFinite(EitrRegen, 0.1f, 10f, 1f);
@@ -631,7 +654,8 @@ namespace TerroritySmellatory
         }
 
         /// <summary>The rules an outpost can never carry (rule 9): holders could wall the standard in, or attackers could not enter.</summary>
-        internal const TerritoryFlags OutpostForbidden = TerritoryFlags.StructureProtect | TerritoryFlags.BarrierKeepsOutVisitors;
+        /// 0.7.1: and duel ground - mates fight side by side on an outpost, never against each other.
+        internal const TerritoryFlags OutpostForbidden = TerritoryFlags.StructureProtect | TerritoryFlags.BarrierKeepsOutVisitors | TerritoryFlags.Duel;
 
         /// <summary>
         /// What makes a record an outpost the server can run: PvP always forced on; no rule it can never carry, and no mark that would let a parent
@@ -981,6 +1005,7 @@ namespace TerroritySmellatory
             if (Has(TerritoryFlags.NoRaids)) yield return say("ts_feature_raids");
             if (Has(TerritoryFlags.AutoCloseDoors)) yield return say("ts_feature_doors", autoCloseSeconds.ToString("0.#"));
             if (Has(TerritoryFlags.NoSkillLoss)) yield return say("ts_feature_skills");
+            if (Has(TerritoryFlags.Duel)) yield return say("ts_feature_duel");
             if (PvP == PvPRule.ForcedOff) yield return say("ts_feature_pvp_off");
             if (PvP == PvPRule.ForcedOn) yield return say("ts_feature_pvp_on");
             if (withSanctuary && Has(TerritoryFlags.Sanctuary))

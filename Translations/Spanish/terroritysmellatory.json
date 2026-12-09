@@ -471,5 +471,12 @@
   "ts_panel_all_locked": "bloqueado, quedan $1",
   "ts_panel_map_unheld": "Sin ocupante",
   "ts_panel_tip_holder": "Ocupante: $1",
-  "ts_panel_tip_owner": "Propietario: $1"
+  "ts_panel_tip_owner": "Propietario: $1",
+  "ts_feature_duel": "Terreno de duelo: los compañeros de grupo y de gremio pueden herirse aquí",
+  "ts_panel_rule_duel": "Terreno de duelo",
+  "ts_panel_rule_duel_hint": "Los compañeros de grupo y de gremio pueden herirse mientras ambos estén aquí. En cualquier otro lugar, nunca. El PvP está forzado.",
+  "ts_panel_locked_duel": "Siempre desactivado en un puesto avanzado: allí la gente de un mismo bando lucha codo con codo.",
+  "ts_panel_pvp_duel": "Un terreno de duelo es siempre zona de guerra: el PvP está forzado mientras Terreno de duelo esté activado.",
+  "ts_banner_pvp_on": "PvP: activado",
+  "ts_banner_pvp_off": "PvP: desactivado"
 }

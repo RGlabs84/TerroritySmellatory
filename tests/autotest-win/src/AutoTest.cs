@@ -67,6 +67,13 @@ namespace TerrAutoTest
                 System.Diagnostics.Process.GetCurrentProcess().Kill();
             }) { IsBackground = true, Name = "TerrAutoTest backstop" };
             backstop.Start();
+
+            // 0.7.1: the dedicated server's half of the two-party test (src/Multiplayer.cs): no menus, no player, saves where -savedir says.
+            if (MpRole == "server")
+            {
+                mainRoutine = StartCoroutine(MpServerMain());
+                return;
+            }
             mainRoutine = StartCoroutine(Main());
             StartCoroutine(Watchdog());
         }
@@ -168,6 +175,17 @@ namespace TerrAutoTest
             Log($"saves go to {savePath}");
 
             yield return RunPhase("A", "boot", PhaseA);
+
+            // 0.7.1: the client's half of the two-party test - join the throwaway dedicated server, run phase F (src/Multiplayer.cs), nothing else.
+            if (!string.IsNullOrEmpty(MpTarget))
+            {
+                yield return MpClientMain();
+                phase = "end";
+                ReportErrors(0, "log over the whole run");
+                yield return Quit();
+                yield break;
+            }
+
             yield return RunPhase("W", "into a single-player world", EnterWorld);
             if (inWorld && Player.m_localPlayer != null)
             {
