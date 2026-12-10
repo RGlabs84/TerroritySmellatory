@@ -84,9 +84,9 @@ def stage_pdb(built_dll: pathlib.Path, dist: pathlib.Path) -> pathlib.Path:
     pdb = built_dll.with_suffix(".pdb")
     if not pdb.exists():
         raise SystemExit(f"fold: no PDB beside {built_dll}")
-    check = pathlib.Path.home() / "WubarrkCODING" / "libs-Tools" / "pdb_match.py"
+    check = dist.parent.parent / "libs-Tools" / "pdb_match.py"   # beside the mod, on both machines
     if check.exists():
-        r = subprocess.run([sys.executable, str(check), str(built_dll)], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-X", "utf8", str(check), str(built_dll)], capture_output=True, text=True)
         print("fold: " + (r.stdout.strip().splitlines() or ["pdb_match: no output"])[-1])
         if r.returncode != 0:
             raise SystemExit(f"fold: pdb_match failed for {built_dll}:\n{r.stdout}{r.stderr}")

@@ -84,6 +84,17 @@ namespace TerroritySmellatory
             new Terminal.ConsoleCommand("terr_outposts",
                 "Lists this world's outposts: id, name, who holds it, what it is doing, how long its lock has left, and whether an admin marked it or a player founded it.",
                 Outposts);
+
+            new Terminal.ConsoleCommand("terr_scatterhidden",
+                $"[count] [radius] - hides ready-made, unclaimed outposts (default {ScatteredCamps.DefaultCount} across the whole world, whatever its size), on dry level ground away from every territory, and lists where they are (the search takes a minute or two). Each is raised when a player first comes near it. Needs the war-camp kit (GuildyMcWarface). Admins.",
+                ScatterHidden);
+
+            new Terminal.ConsoleCommand("terr_scattered", "Lists every hidden outpost: where it is (x z), its biome, and whether it is still hidden, unclaimed or held. Admins.",
+                args => { TerritoryClient.Send(RequestOp.ScatterStatus); });
+
+            new Terminal.ConsoleCommand("terr_scatterclear",
+                "Forgets every outpost still hidden and takes down the raised ones nobody holds. Held ones, and any with something in the supply cache, are left standing. Admins.",
+                args => { TerritoryClient.Send(RequestOp.ScatterClear); });
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -504,6 +515,18 @@ namespace TerroritySmellatory
             }
             if (shown == 0)
                 TerritoryClient.Print(TerritoryClient.HasSnapshot || server ? "This world has no outposts. Switch Capturable on for a territory, or let players found one with the war-camp kit." : "No territory list has arrived from the server yet.");
+        }
+
+        private static void ScatterHidden(Terminal.ConsoleEventArgs args)
+        {
+            int count = ScatteredCamps.DefaultCount, radius = 0;
+            if ((args.Args.Length > 1 && (!TryId(args.Args[1], out count) || count < 1 || count > ScatteredCamps.MaxCount)) ||
+                (args.Args.Length > 2 && (!TryId(args.Args[2], out radius) || radius < ScatteredCamps.MinRadius || radius > ScatteredCamps.MaxRadius)))
+            {
+                TerritoryClient.Print($"Usage: terr_scatterhidden [count 1-{ScatteredCamps.MaxCount}] [radius {ScatteredCamps.MinRadius}-{ScatteredCamps.MaxRadius} m]   - no radius is the whole world");
+                return;
+            }
+            TerritoryClient.Send(RequestOp.ScatterHidden, otherId: count, part: radius);
         }
 
         private static void WhoAmI(Terminal.ConsoleEventArgs args)

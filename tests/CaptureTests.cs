@@ -1426,9 +1426,9 @@ namespace TerroritySmellatory.Tests
                 Check(nk == 2 && back != null && back.Kind == k && back.Text0 == n.Text0 && back.Text1 == n.Text1 && back.Number == n.Number && nst == null && npid == 0L && ns.IsNone, $"notice {k} round-trips: kind, both texts, the number");
                 shown++;
             }
-            Check(shown == 7, "seven notices, as the contract lists them");
+            Check(shown == 8, "eight notices, as the contract lists them");
             Check((int)CaptureNoticeKind.UnderAttack == 1 && (int)CaptureNoticeKind.Taken == 2 && (int)CaptureNoticeKind.Fallen == 3 && (int)CaptureNoticeKind.Founded == 4 &&
-                  (int)CaptureNoticeKind.FoundRefused == 5 && (int)CaptureNoticeKind.Expired == 6 && (int)CaptureNoticeKind.Restored == 7, "the notice numbers are the wire's: append only");
+                  (int)CaptureNoticeKind.FoundRefused == 5 && (int)CaptureNoticeKind.Expired == 6 && (int)CaptureNoticeKind.Restored == 7 && (int)CaptureNoticeKind.Marked == 8, "the notice numbers are the wire's: append only");
             Check((int)FoundRefusal.Disabled == 1 && (int)FoundRefusal.TooMany == 2 && (int)FoundRefusal.TooClose == 3 && (int)FoundRefusal.InsideTerritory == 4 &&
                   (int)FoundRefusal.UnknownBuilder == 5 && (int)FoundRefusal.TooManyTerritories == 6 && (int)FoundRefusal.ReadOnly == 7, "...and the refusals'");
             Check((int)CapturePhase.Idle == 0 && (int)CapturePhase.Rising == 1 && (int)CapturePhase.Contested == 2 && (int)CapturePhase.Falling == 3 && (int)CapturePhase.Shielded == 4 &&

@@ -3,6 +3,45 @@ using System.Collections.Generic;
 
 namespace TerroritySmellatory
 {
+    /// <summary>How many founded outposts a side may hold (0.7.2): a guild's limit and a lone player's are two settings. They were one, MaxFoundedPerSide, until 0.7.1.</summary>
+    public static class FoundLimits
+    {
+        public const int OldDefault = 1;
+
+        public static int Of(CaptureSide side, int guild, int player) => side.IsGuild ? guild : player;
+
+        /// <summary>The old single limit out of a settings file, when the server had set it to something of its own and the file has neither new one yet; else null.</summary>
+        public static int? Carried(string[] lines)
+        {
+            int? old = null;
+            foreach (string line in lines ?? new string[0])
+            {
+                int eq = line.IndexOf('=');
+                if (eq < 0 || line.TrimStart().StartsWith("#", StringComparison.Ordinal)) continue;
+                string key = line.Substring(0, eq).Trim();
+                if (key == "MaxFoundedPerGuild" || key == "MaxFoundedPerPlayer") return null;
+                if (key == "MaxFoundedPerSide" && int.TryParse(line.Substring(eq + 1).Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) && n >= 0 && n != OldDefault) old = n;
+            }
+            return old;
+        }
+    }
+
+    /// <summary>What an outpost nobody founded is called until an admin renames it (0.7.2).</summary>
+    public static class OutpostNames
+    {
+        /// <summary>"Outpost 1", "Outpost 2"...: the lowest number no territory in the list uses already (the case of the letters does not matter).</summary>
+        public static string Next(IReadOnlyList<Territory> all)
+        {
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (all != null)
+                foreach (Territory t in all)
+                    if (t != null && !string.IsNullOrEmpty(t.Name)) taken.Add(t.Name.Trim());
+            int n = 1;
+            while (taken.Contains("Outpost " + n.ToString(System.Globalization.CultureInfo.InvariantCulture))) n++;
+            return "Outpost " + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
     /// <summary>The server's capture settings as one value (TSConfig.CaptureSettingsNow), so the rule below takes numbers and no game config.</summary>
     public struct CaptureSettings
     {

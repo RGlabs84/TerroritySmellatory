@@ -100,10 +100,13 @@ namespace TerroritySmellatory
         /// An admin who walks through protections (<paramref name="bypass"/>) is left to the server too: it alone knows whether an admin's standard
         /// is one it founds. The count a side may hold (TooMany) is never judged here: which side a player is on is the server's word.
         /// </summary>
-        internal static FoundRefusal? Founding(bool playersMayFound, bool bypass, float x, float z, IReadOnlyList<Territory> all, float minDistance)
+        /// <param name="marking">0.7.2: an admin building at no cost, whose standard marks an unclaimed outpost: no founding switch and no distance
+        /// apply, and only an outpost's own ground is refused.</param>
+        internal static FoundRefusal? Founding(bool playersMayFound, bool bypass, float x, float z, IReadOnlyList<Territory> all, float minDistance, bool marking = false)
         {
             if (bypass) return null;
-            if (!playersMayFound) return FoundRefusal.Disabled;
+            if (marking) minDistance = 0f;
+            else if (!playersMayFound) return FoundRefusal.Disabled;
             if (all == null || float.IsNaN(x) || float.IsNaN(z)) return null;
 
             var at = new Vector3(x, 0f, z);
@@ -292,6 +295,8 @@ namespace TerroritySmellatory
                     return new NoticeWords { Key = "ts_capture_expired", Words = new[] { post0 }, Centre = false };
                 case CaptureNoticeKind.Restored:
                     return new NoticeWords { Key = "ts_capture_restored", Words = new[] { post0 }, Centre = false };
+                case CaptureNoticeKind.Marked:
+                    return new NoticeWords { Key = "ts_capture_marked", Words = new[] { post0 }, Centre = true };
                 default:
                     return none;
             }
@@ -384,5 +389,8 @@ namespace TerroritySmellatory
         /// honours the key only for a peer it knows is one, and a player who is not cannot be in either mode without a cheat the server does not count.
         /// </summary>
         internal static bool NoCountWanted(bool isAdmin, bool god, bool ghost) => isAdmin && (god || ghost);
+
+        /// <summary>0.7.2: the no-cost key is true for an admin (the server's word) building at no cost by the game's own switch or by Infinity Hammer's.</summary>
+        internal static bool NoCostWanted(bool isAdmin, bool gameNoCost, bool hammerNoCost) => isAdmin && (gameNoCost || hammerNoCost);
     }
 }

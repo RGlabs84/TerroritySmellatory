@@ -5,7 +5,7 @@
 # 🏰 TerroritySmellatory
 
 ![ᛏ TERRORITYSMELLATORY · MARK THE GROUND, SET THE RULES](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
-![VERSION · 0.7.1](https://img.shields.io/badge/VERSION-0.7.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 0.7.2](https://img.shields.io/badge/VERSION-0.7.2-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER + CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🛡️ **18** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
@@ -20,31 +20,35 @@ An admin sets a territory's rules in a small panel and marks its ground with Inf
 
 Players need only this mod: they see territories on the map and on the ground, and walking in announces the territory the way the game announces a new biome. Territories combine into any shape, a continent can hold its towns, each following the continent's rules until it sets its own, and any territory can be made an outpost that guilds and players fight over.
 
-![A territory's entry banner rising over the ground, with PvP: On in red under its name](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/01-hero-entry-banner.jpg)
+![A territory's entry banner rising over the ground, with PvP: On in red under its name](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/01-hero-entry-banner.jpg)
 
 *Walking in announces the territory the way the game announces a new biome, and says in red when PvP is forced on*
 
 ---
 
-![ᛞ NEW IN 0.7.1 · NO FRIENDLY FIRE · DUEL GROUND](https://img.shields.io/badge/NEW_IN_0.7.1-NO_FRIENDLY_FIRE_%C2%B7_DUEL_GROUND-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛟ NEW IN 0.7.2 · HIDDEN OUTPOSTS · UNCLAIMED GROUND](https://img.shields.io/badge/NEW_IN_0.7.2-HIDDEN_OUTPOSTS_%C2%B7_UNCLAIMED_GROUND-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNiZjgzODMiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
-**Group mates and guild mates never hurt each other any more, anywhere, whatever PvP says - bombs and blast spells included.** Groups and Guilds already stopped a mate's sword, but both let every area blast through, so a mate's bomb, fire staff or rune spell still hurt in a war world. Now a mate's hit that would do harm (damage, push, stagger, burning, poison) never lands, and their heals and shields still do.
+**War camps can now hide across the whole world, waiting for whoever finds them first.** One command seeds them, on any size of world. Until a player comes near, nobody's game knows where they are, and then the camp stands there: palisade, gates, tents and braziers, unclaimed, for any guild or lone player to take.
 
 | You | It |
 |---|---|
-| **are in a group (Groups) or a guild (Guilds) with someone** | neither of you can hurt the other: no damage, no push, no stagger, no burning or poison, from any weapon, bomb or spell. Help still lands. |
-| **switch on Duel ground** (panel → **Rules** → *Duel ground*) | mates CAN fight each other there, while both stand on the same duel ground: a sparring ring. A mate outside cannot hit in. It is always a war zone. |
-| **want the old way back** | the server's `FriendlyFireBetweenMates` set on hands mates back to Groups' and Guilds' own settings |
+| **are an admin, and run** `terr_scatterhidden` | hides ready-made camps over every kind of land, on ground the server levels for each one, away from territories, player buildings and the game's own places. `terr_scattered` tells you where they all are. |
+| **are an admin, and build an Outpost Standard at no cost** | an outpost nobody holds: no limit on how many, no least distance, and it never expires. Pay for the standard and it founds a camp of your own, as before. |
+| **found outposts as a player** | a guild and a player without one now have their own limits: `MaxFoundedPerGuild` (10 unless the server says otherwise, all members together) and `MaxFoundedPerPlayer` (6) |
 
-![The territory panel's Rules tab with the Duel ground switch on for Ring of Ymir](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/02-duel-ground-rules.jpg)
+![A palisade war camp with two tents standing on levelled ground in the Plains](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/02-hidden-camp.jpg)
 
-*Duel ground switched on in a territory's rules: its PvP row locks on Forced on*
+*A hidden camp in the Plains, raised as a player came near, on ground the server levelled for it*
 
-🔹 **Everyone updates together.** The ServerSync floor is now 0.7.1: an older game would still let a mate's blast through, and an older admin panel would strip *Duel ground* from every territory it saved. 🔹 **Nothing else changes.** A world coming from 0.7.0 keeps every territory as it was; *Duel ground* is off until an admin switches it on. 🔹 **The banner says PvP in words.** The little red or green gem under a territory's name is now a line, *PvP: On* in red or *PvP: Off* in green, shown only where PvP is forced; `EntryBannerPvPLine` hides it. 🔹 **Groups and Guilds stay optional.** Without them nobody is anybody's mate, and nothing here does anything.
+![The game telling an admin that the outpost just placed is marked and unclaimed](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/03-marked-unclaimed.jpg)
 
-🧪 **Tested (2026-12-08, on the build in this package).** Off the game: 18,232 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server: 0 failed of 14 checks. **With a second party:** a dedicated server running Groups and Guilds and a real game joined to it, 39 passed, 0 failed: a group mate's and a guild mate's blow and blast refused, a poison-only hit refused, a helpful one let through, duel ground letting mates fight and refusing a mate standing outside it, the server's switch reaching the player, and a stranger's hits landing throughout.
+*An admin's standard built at no cost marks an outpost nobody holds, and the game says so*
 
-⚠️ **What that test could not show:** the second party was a stand-in the server put in the world, not a second real player, and its group and guild were set up through Groups' and Guilds' own code rather than an invite. Try a duel with a friend before a war depends on it.
+🔹 **Everyone updates together.** The ServerSync floor is now 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place. 🔹 **Your own limit is kept.** A server that had set the old single limit to a number of its own keeps that number for both. 🔹 **Nothing is seeded by itself.** A world coming from 0.7.1 keeps every territory as it was, and no camp appears until an admin asks. 🔹 **Hidden camps need the war-camp kit,** GuildyMcWarface, on the server and every player. 🔹 **The ground stays levelled** when a camp is cleared with `terr_scatterclear`.
+
+🧪 **Tested (2026-12-10, on the build in this package).** Off the game: 18,727 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server with the war-camp kit: 0 failed of 120 checks, hiding, raising and clearing camps and judging both limits. In the game: 276 passed, 0 failed, with three camps raised as a player came near, all 69 pieces of each still standing 45 seconds later, and one of them then taken by that player: the ground became theirs and their standard went up. A dedicated server with Groups and Guilds and one real game joined to it: 39 passed, 0 failed.
+
+⚠️ **What those tests could not show:** a second real player, so nobody has yet fought another over a hidden camp, and a Better Continents world. The size of a bigger world was checked against one's saved data, not by seeding it.
 
 ![ᚾ BEFORE YOU INSTALL · READ THIS](https://img.shields.io/badge/BEFORE_YOU_INSTALL-READ_THIS-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
@@ -81,7 +85,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 Every rule is a switch in the panel, and the panel is a window: drag it by any empty part and it opens there next time.
 
-![The territory panel's All tab listing six territories and the world PvP rule](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/03-panel-all-territories.jpg)
+![The territory panel's All tab listing six territories and the world PvP rule](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/04-panel-all-territories.jpg)
 
 *Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule*
 
@@ -277,15 +281,24 @@ On neutral ground every side in the circle counts the same, the old holders too.
 
 The capture bar shows every player inside the outpost who is taking it, how far the bar has filled, and *Contested* when it is frozen.
 
-![The capture bar rising over an outpost while one side stands in its circle](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.1/screenshots/04-capture-bar.jpg)
+![The capture bar rising over an outpost while one side stands in its circle](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/05-capture-bar.jpg)
 
 *The capture bar: one side alone in the circle, filling toward taking the outpost*
+
+When the bar is full, that side holds the outpost: everyone is told, its lock begins, and with the war-camp kit its standard goes up at once.
+
+![A player's red standard standing in the middle of a palisade camp just after it was taken](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.2/screenshots/06-camp-taken.jpg)
+
+*The bar is full: the camp is theirs, their standard goes up in its middle, and the lock begins*
 
 | For admins | |
 |---|---|
 | **Rules → Capturable outpost → Capturable**, then **Save changes** | makes the territory an outpost. The switch is greyed, with its reason, while the territory has territories inside it or sits inside an outpost. |
 | **Set the standard here** · **Standard in the middle** | puts the capture point where you stand (it must be on the outpost's ground), or back in the middle of its first part. Console: `terr_standard <id> [here \| middle]`. |
 | **Set holder** · **Clear holder** (click twice) | makes a guild or an online player the holder at once, with a fresh lock, or makes the outpost neutral. Console: `terr_holder <id> <name \| none>`; write `guild:Name` or `player:Name` when a name could be either. |
+| `terr_scatterhidden [count] [radius]` | hides unclaimed war camps across the world for players to find (25 by default; needs GuildyMcWarface) |
+| `terr_scattered` | where every hidden outpost is, and whether it is still hidden, unclaimed or held |
+| `terr_scatterclear` | forgets the hidden ones and takes down those nobody holds |
 | `terr_outposts` | every outpost: who holds it, its lock, what is happening there, where its capture point is |
 
 | For players | |
@@ -299,7 +312,11 @@ The capture bar shows every player inside the outpost who is taking it, how far 
 <details>
 <summary>📖 <b>Read the saga</b>: founding an outpost, supplies, and what the server decides</summary>
 
-**Founding.** Build the kit's **Outpost Standard** on open ground and the server makes an outpost of `FoundedOutpostRadius` round it, held by your guild or by you alone. It is refused, with the reason and your materials back, when `PlayersMayFound` is off, your side already holds `MaxFoundedPerSide` founded outposts, the standard is within `MinOutpostDistance` of another outpost's capture point, it stands inside another territory, or the world's territory list is full or read-only. A founded outpost whose standard fell and that nobody has taken for `FoundedNeutralExpiryMinutes` minutes is deleted (0 keeps it); outposts an admin marked are never deleted.
+**Founding.** Build the kit's **Outpost Standard** on open ground and the server makes an outpost of `FoundedOutpostRadius` round it, held by your guild or by you alone. It is refused, with the reason and your materials back, when `PlayersMayFound` is off, your side already holds its limit of founded outposts (`MaxFoundedPerGuild` for a guild, `MaxFoundedPerPlayer` for a player without one), the standard is within `MinOutpostDistance` of another outpost's capture point, it stands inside another territory, or the world's territory list is full or read-only. A founded outpost whose standard fell and that nobody has taken for `FoundedNeutralExpiryMinutes` minutes is deleted (0 keeps it); outposts an admin marked are never deleted.
+
+**An admin building at no cost marks, and does not found.** With the game's no-cost mode or Infinity Hammer's *No cost* on, an admin's standard marks an outpost nobody holds, with no limit, no least distance and no expiry, and then comes down: a standard goes up for whoever takes it.
+
+**Hidden outposts.** `terr_scatterhidden` hides ready-made war camps across the whole world, whatever its size. A camp is built, on ground the server levels for it, only when a player first comes within 250 m; until then no player's game knows of it.
 
 **Supplies.** A held outpost with the kit's supply cache is topped up every `SupplyIntervalMinutes` minutes with `SupplyItems` and what the ground adds (`SupplyBiomeItems`); `SupplyEnabled` turns it off. A founded outpost's holders also get its Sanctuary effect inside it: faster regeneration, by `FoundedHealthRegen` (health) and `FoundedStaminaRegen` (stamina).
 
@@ -340,7 +357,7 @@ The capture bar shows every player inside the outpost who is taking it, how far 
 | Server | `FriendlyFireBetweenMates` | **off** |  |
 
 <details>
-<summary>📜 <b>The whole ledger</b> — all 55 settings: 34 the server's, 21 yours</summary>
+<summary>📜 <b>The whole ledger</b> — all 56 settings: 35 the server's, 21 yours</summary>
 
 🔒 **The server's**
 
@@ -370,7 +387,8 @@ The capture bar shows every player inside the outpost who is taking it, how far 
 | Server | `DefenderGraceMinutes` | **15 min** | 0 to 120 min |
 | Server | `AbandonDays` | **7 days** | 0 to 90 days |
 | Server | `PlayersMayFound` | **on** |  |
-| Server | `MaxFoundedPerSide` | **1** | 0 to 20 |
+| Server | `MaxFoundedPerGuild` | **10** | 0 to 100 |
+| Server | `MaxFoundedPerPlayer` | **6** | 0 to 100 |
 | Server | `MinOutpostDistance` | **150 m** | 0 to 5000 m |
 | Server | `FoundedOutpostRadius` | **30 m** | 10 to 100 m |
 | Server | `FoundedNeutralExpiryMinutes` | **30 min** | 0 to 1440 min |
@@ -522,7 +540,7 @@ If the file cannot be read, the server says exactly where it is broken (line and
 |---|---|---|
 | saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · no friendly fire between mates · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod (`RequireClientMod`) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.1: an older game would still let a mate's bomb or blast hurt, and its admin panel would strip *Duel ground* from every territory it saved.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place at no cost.
 
 ---
 
@@ -574,7 +592,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | 1 - Server | `DefenderGraceMinutes` | minutes after the last holder logs off that the side still counts as awake (0 = no grace) |
 | 1 - Server | `AbandonDays` | days without any holder connecting after which the outpost is open to attack even with nobody online (0 = never) |
 | 1 - Server | `PlayersMayFound` | players may found outposts by building the kit's standard; off, such a standard is refused and its materials returned |
-| 1 - Server | `MaxFoundedPerSide` | founded outposts one side may hold at once (0 stops founding) |
+| 1 - Server | `MaxFoundedPerGuild` · `MaxFoundedPerPlayer` | founded outposts one guild, and one player without a guild, may hold at once (0 stops them founding) |
 | 1 - Server | `MinOutpostDistance` | the least distance between a new founded outpost's standard and any other outpost's capture point |
 | 1 - Server | `FoundedOutpostRadius` | the radius of the ground a founded outpost covers round its standard |
 | 1 - Server | `FoundedNeutralExpiryMinutes` | minutes a founded outpost may stay neutral before the server deletes it (0 keeps it; outposts an admin marked are never deleted) |
@@ -614,7 +632,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | Rune | Means | Seals |
 |---|---|---|
 | ![ᛏ Tiwaz](https://img.shields.io/badge/-TIWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | Tyr, law and justice | the name: Tyr, law and the held line |
-| ![ᛞ Dagaz](https://img.shields.io/badge/-DAGAZ-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | dawn, a new day | what is new |
+| ![ᛟ Othala](https://img.shields.io/badge/-OTHALA-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNiZjgzODMiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the homestead, heritage | the credits |
 | ![ᚾ Nauthiz](https://img.shields.io/badge/-NAUTHIZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTIgNUw4IDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q3YmM3OCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | need, what must be | what you need to know first |
 | ![ᛉ Algiz](https://img.shields.io/badge/-ALGIZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTUgNkwxIDJNNSA2TDkgMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | the elk, protection | the runic barrier |
 | ![ᛇ Eihwaz](https://img.shields.io/badge/-EIHWAZ-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxVjEzTTUgMUw4IDRNNSAxM0wyIDEwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the yew, endurance |  |
@@ -628,6 +646,5 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | ![ᚷ Gebo](https://img.shields.io/badge/-GEBO-1f4e79?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxTDkgMTNNOSAxTDEgMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzgzOWRiNSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D) | the gift, give and take | multiplayer |
 | ![ᛗ Mannaz](https://img.shields.io/badge/-MANNAZ-2e5e3a?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAxM1YxTDkgN005IDEzVjFMMSA3IiBmaWxsPSJub25lIiBzdHJva2U9IiM4Y2E2OTIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | humankind, the folk | other mods |
 | ![ᛚ Laguz](https://img.shields.io/badge/-LAGUZ-b8860b?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDdiYzc4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B) | water, the flow | the settings |
-| ![ᛟ Othala](https://img.shields.io/badge/-OTHALA-1b1b1b?style=for-the-badge&labelColor=c9a227&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjFiMWIiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D) | the homestead, heritage | the credits |
 
 </details>

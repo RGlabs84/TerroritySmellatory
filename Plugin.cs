@@ -103,6 +103,7 @@ namespace TerroritySmellatory
             // The capture rule, run by the server alone (Rules/Capture.cs once a second; Rules/CaptureStandards.cs the standards, founding and supply).
             Guarded("capture", () => Capture.Tick(dt));
             Guarded("standards", CaptureStandards.Tick);
+            Guarded("hidden outposts", ScatteredCamps.Tick);
             Guarded("panel", TerritoryPanel.Tick);
         }
 

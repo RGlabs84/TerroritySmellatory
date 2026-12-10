@@ -28,23 +28,25 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | NO FRIENDLY FIRE · DUEL GROUND | 8b1e1e}}
+{{rune ᛟ | NEW IN {{version}} | HIDDEN OUTPOSTS · UNCLAIMED GROUND | 8b1e1e}}
 
-**Group mates and guild mates never hurt each other any more, anywhere, whatever PvP says - bombs and blast spells included.** Groups and Guilds already stopped a mate's sword, but both let every area blast through, so a mate's bomb, fire staff or rune spell still hurt in a war world. Now a mate's hit that would do harm (damage, push, stagger, burning, poison) never lands, and their heals and shields still do.
+**War camps can now hide across the whole world, waiting for whoever finds them first.** One command seeds them, on any size of world. Until a player comes near, nobody's game knows where they are, and then the camp stands there: palisade, gates, tents and braziers, unclaimed, for any guild or lone player to take.
 
 | You | It |
 |---|---|
-| **are in a group (Groups) or a guild (Guilds) with someone** | neither of you can hurt the other: no damage, no push, no stagger, no burning or poison, from any weapon, bomb or spell. Help still lands. |
-| **switch on Duel ground** (panel → **Rules** → *Duel ground*) | mates CAN fight each other there, while both stand on the same duel ground: a sparring ring. A mate outside cannot hit in. It is always a war zone. |
-| **want the old way back** | the server's {{key FriendlyFireBetweenMates}} set on hands mates back to Groups' and Guilds' own settings |
+| **are an admin, and run** `terr_scatterhidden` | hides ready-made camps over every kind of land, on ground the server levels for each one, away from territories, player buildings and the game's own places. `terr_scattered` tells you where they all are. |
+| **are an admin, and build an Outpost Standard at no cost** | an outpost nobody holds: no limit on how many, no least distance, and it never expires. Pay for the standard and it founds a camp of your own, as before. |
+| **found outposts as a player** | a guild and a player without one now have their own limits: {{key MaxFoundedPerGuild}} (10 unless the server says otherwise, all members together) and {{key MaxFoundedPerPlayer}} (6) |
 
-{{shot screenshots/02-duel-ground-rules.jpg | The territory panel's Rules tab with the Duel ground switch on for Ring of Ymir | Duel ground switched on in a territory's rules: its PvP row locks on Forced on}}
+{{shot screenshots/02-hidden-camp.jpg | A palisade war camp with two tents standing on levelled ground in the Plains | A hidden camp in the Plains, raised as a player came near, on ground the server levelled for it}}
 
-🔹 **Everyone updates together.** The ServerSync floor is now 0.7.1: an older game would still let a mate's blast through, and an older admin panel would strip *Duel ground* from every territory it saved. 🔹 **Nothing else changes.** A world coming from 0.7.0 keeps every territory as it was; *Duel ground* is off until an admin switches it on. 🔹 **The banner says PvP in words.** The little red or green gem under a territory's name is now a line, *PvP: On* in red or *PvP: Off* in green, shown only where PvP is forced; {{key EntryBannerPvPLine}} hides it. 🔹 **Groups and Guilds stay optional.** Without them nobody is anybody's mate, and nothing here does anything.
+{{shot screenshots/03-marked-unclaimed.jpg | The game telling an admin that the outpost just placed is marked and unclaimed | An admin's standard built at no cost marks an outpost nobody holds, and the game says so}}
 
-🧪 **Tested (2026-12-08, on the build in this package).** Off the game: 18,232 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server: 0 failed of 14 checks. **With a second party:** a dedicated server running Groups and Guilds and a real game joined to it, 39 passed, 0 failed: a group mate's and a guild mate's blow and blast refused, a poison-only hit refused, a helpful one let through, duel ground letting mates fight and refusing a mate standing outside it, the server's switch reaching the player, and a stranger's hits landing throughout.
+🔹 **Everyone updates together.** The ServerSync floor is now 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place. 🔹 **Your own limit is kept.** A server that had set the old single limit to a number of its own keeps that number for both. 🔹 **Nothing is seeded by itself.** A world coming from 0.7.1 keeps every territory as it was, and no camp appears until an admin asks. 🔹 **Hidden camps need the war-camp kit,** GuildyMcWarface, on the server and every player. 🔹 **The ground stays levelled** when a camp is cleared with `terr_scatterclear`.
 
-⚠️ **What that test could not show:** the second party was a stand-in the server put in the world, not a second real player, and its group and guild were set up through Groups' and Guilds' own code rather than an invite. Try a duel with a friend before a war depends on it.
+🧪 **Tested (2026-12-10, on the build in this package).** Off the game: 18,727 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server with the war-camp kit: 0 failed of 120 checks, hiding, raising and clearing camps and judging both limits. In the game: 276 passed, 0 failed, with three camps raised as a player came near, all 69 pieces of each still standing 45 seconds later, and one of them then taken by that player: the ground became theirs and their standard went up. A dedicated server with Groups and Guilds and one real game joined to it: 39 passed, 0 failed.
+
+⚠️ **What those tests could not show:** a second real player, so nobody has yet fought another over a hidden camp, and a Better Continents world. The size of a bigger world was checked against one's saved data, not by seeding it.
 
 {{rune ᚾ | BEFORE YOU INSTALL | READ THIS | b8860b}}
 
@@ -81,7 +83,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 Every rule is a switch in the panel, and the panel is a window: drag it by any empty part and it opens there next time.
 
-{{shot screenshots/03-panel-all-territories.jpg | The territory panel's All tab listing six territories and the world PvP rule | Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule}}
+{{shot screenshots/04-panel-all-territories.jpg | The territory panel's All tab listing six territories and the world PvP rule | Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule}}
 
 <details>
 <summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
@@ -275,13 +277,20 @@ On neutral ground every side in the circle counts the same, the old holders too.
 
 The capture bar shows every player inside the outpost who is taking it, how far the bar has filled, and *Contested* when it is frozen.
 
-{{shot screenshots/04-capture-bar.jpg | The capture bar rising over an outpost while one side stands in its circle | The capture bar: one side alone in the circle, filling toward taking the outpost}}
+{{shot screenshots/05-capture-bar.jpg | The capture bar rising over an outpost while one side stands in its circle | The capture bar: one side alone in the circle, filling toward taking the outpost}}
+
+When the bar is full, that side holds the outpost: everyone is told, its lock begins, and with the war-camp kit its standard goes up at once.
+
+{{shot screenshots/06-camp-taken.jpg | A player's red standard standing in the middle of a palisade camp just after it was taken | The bar is full: the camp is theirs, their standard goes up in its middle, and the lock begins}}
 
 | For admins | |
 |---|---|
 | **Rules → Capturable outpost → Capturable**, then **Save changes** | makes the territory an outpost. The switch is greyed, with its reason, while the territory has territories inside it or sits inside an outpost. |
 | **Set the standard here** · **Standard in the middle** | puts the capture point where you stand (it must be on the outpost's ground), or back in the middle of its first part. Console: `terr_standard <id> [here \| middle]`. |
 | **Set holder** · **Clear holder** (click twice) | makes a guild or an online player the holder at once, with a fresh lock, or makes the outpost neutral. Console: `terr_holder <id> <name \| none>`; write `guild:Name` or `player:Name` when a name could be either. |
+| `terr_scatterhidden [count] [radius]` | hides unclaimed war camps across the world for players to find (25 by default; needs GuildyMcWarface) |
+| `terr_scattered` | where every hidden outpost is, and whether it is still hidden, unclaimed or held |
+| `terr_scatterclear` | forgets the hidden ones and takes down those nobody holds |
 | `terr_outposts` | every outpost: who holds it, its lock, what is happening there, where its capture point is |
 
 | For players | |
@@ -295,7 +304,11 @@ The capture bar shows every player inside the outpost who is taking it, how far 
 <details>
 <summary>📖 <b>Read the saga</b>: founding an outpost, supplies, and what the server decides</summary>
 
-**Founding.** Build the kit's **Outpost Standard** on open ground and the server makes an outpost of {{key FoundedOutpostRadius}} round it, held by your guild or by you alone. It is refused, with the reason and your materials back, when {{key PlayersMayFound}} is off, your side already holds {{key MaxFoundedPerSide}} founded outposts, the standard is within {{key MinOutpostDistance}} of another outpost's capture point, it stands inside another territory, or the world's territory list is full or read-only. A founded outpost whose standard fell and that nobody has taken for {{key FoundedNeutralExpiryMinutes}} minutes is deleted (0 keeps it); outposts an admin marked are never deleted.
+**Founding.** Build the kit's **Outpost Standard** on open ground and the server makes an outpost of {{key FoundedOutpostRadius}} round it, held by your guild or by you alone. It is refused, with the reason and your materials back, when {{key PlayersMayFound}} is off, your side already holds its limit of founded outposts ({{key MaxFoundedPerGuild}} for a guild, {{key MaxFoundedPerPlayer}} for a player without one), the standard is within {{key MinOutpostDistance}} of another outpost's capture point, it stands inside another territory, or the world's territory list is full or read-only. A founded outpost whose standard fell and that nobody has taken for {{key FoundedNeutralExpiryMinutes}} minutes is deleted (0 keeps it); outposts an admin marked are never deleted.
+
+**An admin building at no cost marks, and does not found.** With the game's no-cost mode or Infinity Hammer's *No cost* on, an admin's standard marks an outpost nobody holds, with no limit, no least distance and no expiry, and then comes down: a standard goes up for whoever takes it.
+
+**Hidden outposts.** `terr_scatterhidden` hides ready-made war camps across the whole world, whatever its size. A camp is built, on ground the server levels for it, only when a player first comes within 250 m; until then no player's game knows of it.
 
 **Supplies.** A held outpost with the kit's supply cache is topped up every {{key SupplyIntervalMinutes}} minutes with {{key SupplyItems}} and what the ground adds ({{key SupplyBiomeItems}}); {{key SupplyEnabled}} turns it off. A founded outpost's holders also get its Sanctuary effect inside it: faster regeneration, by {{key FoundedHealthRegen}} (health) and {{key FoundedStaminaRegen}} (stamina).
 
@@ -428,7 +441,7 @@ If the file cannot be read, the server says exactly where it is broken (line and
 |---|---|---|
 | saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · no friendly fire between mates · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod ({{key RequireClientMod}}) |
 
-> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.1: an older game would still let a mate's bomb or blast hurt, and its admin panel would strip *Duel ground* from every territory it saved.
+> ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place at no cost.
 
 ---
 
@@ -480,7 +493,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 | 1 - Server | {{key DefenderGraceMinutes}} | minutes after the last holder logs off that the side still counts as awake (0 = no grace) |
 | 1 - Server | {{key AbandonDays}} | days without any holder connecting after which the outpost is open to attack even with nobody online (0 = never) |
 | 1 - Server | {{key PlayersMayFound}} | players may found outposts by building the kit's standard; off, such a standard is refused and its materials returned |
-| 1 - Server | {{key MaxFoundedPerSide}} | founded outposts one side may hold at once (0 stops founding) |
+| 1 - Server | {{key MaxFoundedPerGuild}} · {{key MaxFoundedPerPlayer}} | founded outposts one guild, and one player without a guild, may hold at once (0 stops them founding) |
 | 1 - Server | {{key MinOutpostDistance}} | the least distance between a new founded outpost's standard and any other outpost's capture point |
 | 1 - Server | {{key FoundedOutpostRadius}} | the radius of the ground a founded outpost covers round its standard |
 | 1 - Server | {{key FoundedNeutralExpiryMinutes}} | minutes a founded outpost may stay neutral before the server deletes it (0 keeps it; outposts an admin marked are never deleted) |

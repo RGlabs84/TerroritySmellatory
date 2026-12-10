@@ -20,6 +20,7 @@ namespace TerroritySmellatory
             ("ts_capture_founded", "$1 raised $2"),
             ("ts_capture_expired", "$1 was never taken and is no more"),
             ("ts_capture_restored", "The standard of $1 fell while it was shielded. It has been put back."),
+            ("ts_capture_marked", "$1 is marked and unclaimed. Its standard goes up for whoever takes it."),
             ("ts_capture_someone", "Someone"),
             ("ts_capture_an_outpost", "an outpost"),
 

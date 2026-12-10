@@ -462,7 +462,7 @@ namespace TerrAutoTest
             CSet(TSConfig.DefenderGraceMinutes, 15f);
             CSet(TSConfig.AbandonDays, 7f);
             CSet(TSConfig.PlayersMayFound, true);
-            CSet(TSConfig.MaxFoundedPerSide, 1);
+            CSet(TSConfig.MaxFoundedPerPlayer, 1);
             CSet(TSConfig.MinOutpostDistance, 60f);
             CSet(TSConfig.FoundedOutpostRadius, 25f);
             CSet(TSConfig.FoundedNeutralExpiryMinutes, 0.25f);
@@ -1089,7 +1089,7 @@ namespace TerrAutoTest
                 Check(allowed2 && second != null && packPaid != packBefore, "C123 a standard far from every outpost passes the client's pre-check, is paid for and built (the server alone knows the side already holds one)", $"pre-check {allowed2}; paid: {packBefore} -> {packPaid}");
                 string tooMany = TSLocalization.L("ts_capture_found_toomany");
                 yield return WaitFor(() => SaidSince(mark2, s => s.StartsWith(tooMany)) != null, 20f);
-                Check(waitOk, "C124 the server refuses it (the side holds as many founded outposts as MaxFoundedPerSide allows) and the builder is told why", $"expected '{tooMany}...'; saw: {SaidLast(mark2, 4)}");
+                Check(waitOk, "C124 the server refuses it (the side holds as many founded outposts as MaxFoundedPerPlayer allows) and the builder is told why", $"expected '{tooMany}...'; saw: {SaidLast(mark2, 4)}");
                 yield return WaitFor(() => CStandards().All(s => Flat(s.GetPosition(), cF2) > 4f), 8f);
                 Check(waitOk && TerritoryStore.Territories.Count(x => x.IsCapturable && x.Founded) == foundedNow, "C125 the refused standard is taken down and no outpost was made", $"{CStandards().Count(s => Flat(s.GetPosition(), cF2) <= 4f)} standard(s) at the site; founded outposts {TerritoryStore.Territories.Count(x => x.IsCapturable && x.Founded)} (was {foundedNow})");
                 yield return Sec(1.5f);
@@ -1197,7 +1197,7 @@ namespace TerrAutoTest
             NotAssessed("C194 a non-admin's terr_holder, terr_standard and founding requests are refused by the server", "needs a second, non-admin client");
             NotAssessed("C195 the TS_noCount key is ignored when a non-admin's character carries it", "needs a second, non-admin client");
             NotAssessed("C196 MinDefendersOnline above 1 with holders joining and leaving, and the grace after the last one logs off", second);
-            NotAssessed("C197 MaxFoundedPerSide counts per side: a second side may found its own while the first is at its limit", second);
+            NotAssessed("C197 the founding limit counts per side: a second side may found its own while the first is at its limit", second);
             NotAssessed("C198 a supply round skips a cache with a player within 12 m of it or with the chest open, and comes back 30 s later", "not driven here (it would add about 90 s), and a second player for the chest being open");
             NotAssessed("C199 everything above on a dedicated server with remote clients (the standard's ZDO owned by a client, the capture message down a real connection)", "needs a dedicated-server rig (tools/server-smoke.ps1 covers the server's own side)");
             yield break;

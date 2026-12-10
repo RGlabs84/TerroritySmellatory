@@ -22,6 +22,10 @@ namespace TerroritySmellatory
         internal const string NoCountKey = "TS_noCount";
         private static readonly int NoCountHash = NoCountKey.GetStableHashCode();
 
+        /// <summary>0.7.2: the key that tells the server an admin is building at no cost, so a standard they build marks an unclaimed outpost.</summary>
+        internal const string NoCostKey = "TS_noCost";
+        private static readonly int NoCostHash = NoCostKey.GetStableHashCode();
+
         private static int _postsRevision = -1;
         private static int _postsWords = -1;
         private static List<CaptureClientMath.Post> _posts = new List<CaptureClientMath.Post>();
@@ -252,12 +256,25 @@ namespace TerroritySmellatory
             ZNetView view = player.m_nview;
             if (view == null || !view.IsValid() || !view.IsOwner()) return;
 
-            bool want = CaptureClientMath.NoCountWanted(TerritoryClient.IsAdmin, player.InGodMode(), player.InGhostMode());
             ZDO zdo = view.GetZDO();
-            if (zdo.GetBool(NoCountHash, false) == want) return;
-            zdo.Set(NoCountHash, want);
-            Plugin.Debug($"[capture] {NoCountKey} is now {want}");
+            Keep(zdo, NoCountHash, NoCountKey, CaptureClientMath.NoCountWanted(TerritoryClient.IsAdmin, player.InGodMode(), player.InGhostMode()));
+            Keep(zdo, NoCostHash, NoCostKey, MarksOutposts(player));
         }
+
+        private static void Keep(ZDO zdo, int hash, string name, bool want)
+        {
+            if (zdo.GetBool(hash, false) == want) return;
+            zdo.Set(hash, want);
+            Plugin.Debug($"[capture] {name} is now {want}");
+        }
+
+        /// <summary>
+        /// 0.7.2: is this player an admin building at no cost, so that a standard marks an unclaimed outpost? No cost is the game's own (devcommands,
+        /// nocost: Player.NoCostCheat) or Infinity Hammer's "No cost" setting, which is separate and does not switch the game's on. The server's own free-build
+        /// world (a world modifier) is not it: that is every player's, and says nothing about what an admin wants.
+        /// </summary>
+        internal static bool MarksOutposts(Player player) =>
+            player != null && CaptureClientMath.NoCostWanted(TerritoryClient.IsAdmin, player.NoCostCheat(), InfinityHammerBridge.NoCost);
 
         // ─────────────────────────────────────────────────────────────
         // THE CIRCLE'S REFUSAL, SAID ONCE
@@ -338,7 +355,7 @@ namespace TerroritySmellatory
             if (!TerritoryClient.HasSnapshot || player.m_placementGhost == null) return true;
 
             Vector3 at = player.m_placementGhost.transform.position;
-            FoundRefusal? why = CaptureClientMath.Founding(TSConfig.PlayersMayFound.Value, TerritoryClient.Bypass, at.x, at.z, TerritoryIndex.All, TSConfig.MinOutpostDistance.Value);
+            FoundRefusal? why = CaptureClientMath.Founding(TSConfig.PlayersMayFound.Value, TerritoryClient.Bypass, at.x, at.z, TerritoryIndex.All, TSConfig.MinOutpostDistance.Value, MarksOutposts(player));
             if (why == null) return true;
 
             try
@@ -482,8 +499,11 @@ namespace TerroritySmellatory
     [HarmonyPatch(typeof(Player), nameof(Player.ConsumeResources))]
     internal static class FoundingLedgerPatch
     {
-        private static void Postfix(Player __instance, Piece.Requirement[] requirements)
+        // __runOriginal: Infinity Hammer's "No cost" skips the original with a prefix, and a postfix still runs. Nothing was paid then, and a note
+        // would turn a refusal into free materials (0.7.2).
+        private static void Postfix(Player __instance, Piece.Requirement[] requirements, bool __runOriginal)
         {
+            if (!__runOriginal) return;
             try
             {
                 CaptureRules.NotePaid(__instance, requirements);

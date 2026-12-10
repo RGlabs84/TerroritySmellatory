@@ -22,6 +22,7 @@ namespace TerroritySmellatory.Tests
             Run("capture client: percent rounds down, the lock reads as a clock, and the bar is always kept on the screen", CapClientPercentClockPlace);
             Run("capture client: each notice finds its sentence and its words; names are cleaned; a blank name falls back", CapClientNotices);
             Run("capture client: the refund split, and the ledger - once per standard this game paid for, inside the window", CapClientRefund);
+            Run("hidden outposts: the layout is the reference camp, turns as one, and a site's line reads back", CampLayoutAndLines);
             Run("capture client: the god and ghost key is an admin's alone", CapClientNoCount);
             Run("capture client: a posted standard goes onto the real ground - buried, floating, level, a miss, under water; the others follow the owner; x and z never change", CapClientSettle);
             Run("capture client: every sentence the code asks for is in the English table, with the words it is given and no stray $ or [word]", () => CapClientTextTable());
@@ -138,6 +139,11 @@ namespace TerroritySmellatory.Tests
 
             // An admin who walks through protections is left to the server, even with founding off: it alone knows whether an admin's standard founds anything.
             Check(CaptureClientMath.Founding(false, true, 1010f, 1000f, list, 150f) == null, "a bypassing admin is never refused here");
+
+            // 0.7.2: an admin building at no cost marks unclaimed outposts: no switch and no distance, only an outpost's own ground.
+            Check(CaptureClientMath.Founding(false, false, 5000f, 5000f, list, 150f, marking: true) == null, "marking: PlayersMayFound off does not stop an admin at no cost");
+            Check(CaptureClientMath.Founding(true, false, 1100f, 1000f, list, 150f, marking: true) == null, "marking: 100 m from another outpost is fine");
+            Check(CaptureClientMath.Founding(true, false, 1010f, 1000f, list, 150f, marking: true) == FoundRefusal.InsideTerritory, "marking: still never inside another outpost");
 
             Check(CaptureClientMath.Founding(true, false, float.NaN, 0f, list, 150f) == null, "a position that is not a number is left to the server");
         }
@@ -271,6 +277,9 @@ namespace TerroritySmellatory.Tests
             w = CaptureClientMath.Wording(CapClientNotice(CaptureNoticeKind.Restored, "North Camp"), someone, anOutpost, metres);
             Check(w.Key == "ts_capture_restored" && w.Words.SequenceEqual(new[] { "North Camp" }) && !w.Centre, "restored: the outpost");
 
+            w = CaptureClientMath.Wording(CapClientNotice(CaptureNoticeKind.Marked, "Outpost 3"), someone, anOutpost, metres);
+            Check(w.Key == "ts_capture_marked" && w.Words.SequenceEqual(new[] { "Outpost 3" }) && w.Centre, "marked (0.7.2): the outpost, in the centre, to the admin who built the standard");
+
             foreach (FoundRefusal r in Enum.GetValues(typeof(FoundRefusal)))
             {
                 w = CaptureClientMath.Wording(CapClientNotice(CaptureNoticeKind.FoundRefused, "", "", (int)r), someone, anOutpost, metres);
@@ -350,6 +359,30 @@ namespace TerroritySmellatory.Tests
         // GOD AND GHOST
         // ─────────────────────────────────────────────────────────────
 
+        private static void CampLayoutAndLines()
+        {
+            // A player's own outpost, piece for piece: a change here is a change the owner must see first.
+            CampPiece[] all = CampLayout.Pieces;
+            Check(all.Length == 69, $"69 pieces ({all.Length})");
+            Check(all.Count(p => p.Prefab == "OP_PalisadeWall") == 44 && all.Count(p => p.Prefab == CampLayout.Gate) == 4 && all.Count(p => p.Prefab == "OP_SpikeBarricade") == 12 &&
+                  all.Count(p => p.Prefab == "OP_SignalBrazier") == 4 && all.Count(p => p.Prefab == CampLayout.Cache) == 1, "44 walls, 4 gates, 12 spike barricades, 4 braziers, 1 supply cache");
+            Check(all.All(p => p.Prefab != "OP_Standard"), "no standard: one goes up only for whoever takes the outpost");
+            Check(all.All(p => Math.Sqrt(p.X * p.X + p.Z * p.Z) < CampLayout.Radius), "all of it stands within the layout's radius");
+
+            CampPiece east = CampLayout.Turned(new CampPiece("x", 0f, 0.1f, 10f, 350f), 90f);
+            Check(Math.Abs(east.X - 10f) < 0.001f && Math.Abs(east.Z) < 0.001f && Math.Abs(east.Yaw - 80f) < 0.001f && east.Up == 0.1f, "a quarter turn takes north to east, and the piece turns with it");
+            CampPiece a = CampLayout.Turned(all[0], 67.5f), b = CampLayout.Turned(all[1], 67.5f);
+            double before = Math.Sqrt(Math.Pow(all[0].X - all[1].X, 2) + Math.Pow(all[0].Z - all[1].Z, 2)), after = Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
+            Check(Math.Abs(before - after) < 0.001, "turning keeps every distance");
+
+            var site = new CampSite { Id = 7, X = -21234.5f, Z = 6789.25f, Yaw = 337.5f, TerritoryId = 12 };
+            CampSite read = CampSite.Parse(site.Line());
+            Check(read != null && read.Id == 7 && read.X == site.X && read.Z == site.Z && read.Yaw == site.Yaw && read.TerritoryId == 12 && read.Raised, "a site's line reads back, far out in a big world too: " + site.Line());
+            Check(!CampSite.Parse("3 1 2 0 0").Raised, "territory 0 is still hidden");
+            foreach (string bad in new[] { null, "", "# a note about it all", "1 2 3", "x 1 2 0 0", "0 1 2 0 0", "1 NaN 2 0 0", "1 1 2 zz 0" })
+                Check(CampSite.Parse(bad) == null, $"'{bad}' is no site");
+        }
+
         private static void CapClientNoCount()
         {
             Check(CaptureClientMath.NoCountWanted(true, true, false), "an admin in god mode is not counted");
@@ -358,6 +391,23 @@ namespace TerroritySmellatory.Tests
             Check(!CaptureClientMath.NoCountWanted(true, false, false), "an admin in neither is counted like anyone");
             Check(!CaptureClientMath.NoCountWanted(false, true, true), "a player the server does not call an admin is always counted");
             Check(!CaptureClientMath.NoCountWanted(false, false, false), "...and so is everyone else");
+
+            // 0.7.2: the no-cost key, which makes an admin's standard mark an unclaimed outpost.
+            Check(CaptureClientMath.NoCostWanted(true, true, false), "an admin in the game's own no-cost mode marks");
+            Check(CaptureClientMath.NoCostWanted(true, false, true), "an admin with Infinity Hammer's No cost on marks");
+            Check(!CaptureClientMath.NoCostWanted(true, false, false), "an admin who pays founds a camp like anyone");
+            Check(!CaptureClientMath.NoCostWanted(false, true, true), "a player the server does not call an admin never marks, whatever its game says");
+
+            // 0.7.2: a guild's limit and a lone player's.
+            Check(FoundLimits.Of(CaptureSide.Guild(3, "Ravens"), 10, 6) == 10 && FoundLimits.Of(CaptureSide.Player(42, "Cora"), 10, 6) == 6, "each side is held to its own kind's limit");
+            Check(FoundLimits.Carried(new[] { "# Default value: 1", "MaxFoundedPerSide = 4" }) == 4, "a server's own old limit is carried over");
+            Check(FoundLimits.Carried(new[] { "MaxFoundedPerSide = 1" }) == null, "the old default is not: the new defaults hold");
+            Check(FoundLimits.Carried(new[] { "MaxFoundedPerSide = 0" }) == 0, "0, nobody founds, is a server's own choice and is kept");
+            Check(FoundLimits.Carried(new[] { "MaxFoundedPerSide = 4", "MaxFoundedPerGuild = 10" }) == null && FoundLimits.Carried(new[] { "MaxFoundedPerPlayer = 6", "MaxFoundedPerSide = 4" }) == null, "once a new one is in the file the old line counts for nothing");
+            Check(FoundLimits.Carried(null) == null && FoundLimits.Carried(new[] { "#MaxFoundedPerSide = 4", "MaxFoundedPerSide = lots", "" }) == null, "no file, a comment or a word: nothing");
+
+            Check(OutpostNames.Next(null) == "Outpost 1" && OutpostNames.Next(new List<Territory>()) == "Outpost 1", "the first marked outpost is Outpost 1");
+            Check(OutpostNames.Next(new List<Territory> { new Territory { Name = "outpost 1" }, new Territory { Name = "Haven" }, new Territory { Name = "Outpost 3" } }) == "Outpost 2", "...and the next takes the lowest number free");
         }
 
         // ─────────────────────────────────────────────────────────────
@@ -422,7 +472,7 @@ namespace TerroritySmellatory.Tests
             var words = new Dictionary<string, int>
             {
                 ["ts_capture_underattack"] = 1, ["ts_capture_taken"] = 2, ["ts_capture_fallen"] = 1, ["ts_capture_fallen_held"] = 2, ["ts_capture_founded"] = 2,
-                ["ts_capture_expired"] = 1, ["ts_capture_restored"] = 1, ["ts_capture_someone"] = 0, ["ts_capture_an_outpost"] = 0,
+                ["ts_capture_expired"] = 1, ["ts_capture_restored"] = 1, ["ts_capture_marked"] = 1, ["ts_capture_someone"] = 0, ["ts_capture_an_outpost"] = 0,
                 ["ts_capture_found_disabled"] = 1, ["ts_capture_found_toomany"] = 1, ["ts_capture_found_tooclose"] = 1, ["ts_capture_found_inside"] = 1,
                 ["ts_capture_found_unknown"] = 1, ["ts_capture_found_territories"] = 1, ["ts_capture_found_readonly"] = 1, ["ts_capture_found_other"] = 1,
                 ["ts_capture_refund"] = 0, ["ts_capture_refund_ground"] = 0, ["ts_capture_no_build"] = 1,

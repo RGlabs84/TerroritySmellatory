@@ -497,7 +497,7 @@ namespace TerroritySmellatory
         /// dropped. A ZDO this server owns, or that nobody live owns (unowned, or owned by a session that has gone - which is what every persistent object
         /// is after a restart), is written directly: nothing can race it.
         /// </summary>
-        private static void WriteOwned(ZDO z, Action write)
+        internal static void WriteOwned(ZDO z, Action write)
         {
             if (!z.IsOwner())
             {
@@ -592,7 +592,7 @@ namespace TerroritySmellatory
         /// A persistent ZDO of one of our prefabs: Guards.Author's recipe (Rules/Guards.cs), copied rather than shared so that file does not change.
         /// The persistent flag is set by hand because ZNetView.Awake does not re-apply the prefab's flag to a ZDO it adopts.
         /// </summary>
-        private static ZDO Author(int prefabHash, Vector3 pos, float yaw, Action<ZDO> keys)
+        internal static ZDO Author(int prefabHash, Vector3 pos, float yaw, Action<ZDO> keys)
         {
             ZDO z = ZDOMan.instance.CreateNewZDO(pos, prefabHash);
             z.SetPrefab(prefabHash);           // CreateNewZDO does not store it
@@ -667,26 +667,49 @@ namespace TerroritySmellatory
 
             _pending.Remove(id);
             _judged.Add(id);
-            FoundOne(z, builder);
+            if (builder.NoCost) MarkOne(z, builder);
+            else FoundOne(z, builder);
         }
 
-        private static void FoundOne(ZDO z, Capture.Person builder)
+        /// <summary>
+        /// 0.7.2: an ADMIN building at no cost is not founding a camp of their own but marking a place to fight over (the owner, 2026-12-10). The outpost
+        /// is the one the panel's Capturable switch makes: held by nobody, not Founded, so it never expires and counts toward nobody's limit.
+        /// PlayersMayFound and MinOutpostDistance are rules for players and do not apply. The standard comes down, as on every outpost nobody holds.
+        /// </summary>
+        private static void MarkOne(ZDO z, Capture.Person builder)
         {
             Vector3 at = z.GetPosition();
-            CaptureSide side = builder.Side;
-
-            FoundRefusal? why = RefusalFor(at, builder, side);
+            FoundRefusal? why = null;
+            foreach (Territory t in TerritoryIndex.All)
+                if (t.IsCapturable && t.Ground.Contains(at)) why = FoundRefusal.InsideTerritory;
+            if (why == null && TerritoryStore.Territories.Count >= TSConfig.MaxTerritories.Value) why = FoundRefusal.TooManyTerritories;
+            if (why == null && !TerritoryStore.Writable) why = FoundRefusal.ReadOnly;
             if (why != null)
             {
                 Refuse(z, builder, why.Value);
                 return;
             }
 
-            long now = DateTime.UtcNow.Ticks;
-            float radius = TSConfig.FoundedOutpostRadius.Value;
-            var fresh = new Territory
+            Territory made = TerritoryServer.ServerCreate(CampRecord(OutpostNames.Next(TerritoryStore.Territories), at), builder.Name, null, out string error, out bool saveFailed);
+            if (made == null)
             {
-                Name = (side.Name ?? "") + " Outpost",
+                Plugin.Log.LogWarning($"Capture: could not mark an outpost for {builder.Name} at ({at.x:0.#}, {at.z:0.#}): {error}");
+                Refuse(z, builder, saveFailed ? FoundRefusal.ReadOnly : FoundRefusal.InsideTerritory);
+                return;
+            }
+
+            Plugin.Log.LogInfo($"Capture: {builder.Name} (admin, no cost) marked unclaimed outpost #{made.Id} '{made.Name}' at ({at.x:0.#}, {at.z:0.#}), radius {made.HalfX:0.#} m.");
+            Capture.ToPerson(builder, new CaptureNotice { Kind = CaptureNoticeKind.Marked, Text0 = made.DisplayName });
+            Remove(z);
+        }
+
+        /// <summary>The ground and rules of an outpost made round a standard: a circle of FoundedOutpostRadius with the capture point in the middle.</summary>
+        internal static Territory CampRecord(string name, Vector3 at)
+        {
+            float radius = TSConfig.FoundedOutpostRadius.Value;
+            return new Territory
+            {
+                Name = name,
                 Kind = TerritoryShapeKind.Circle,
                 X = at.x,
                 Y = at.y,
@@ -704,6 +727,22 @@ namespace TerroritySmellatory
                 FollowFlags = TerritoryFlags.None,
                 Follow = TerritoryFollow.None
             };
+        }
+
+        private static void FoundOne(ZDO z, Capture.Person builder)
+        {
+            Vector3 at = z.GetPosition();
+            CaptureSide side = builder.Side;
+
+            FoundRefusal? why = RefusalFor(at, builder, side);
+            if (why != null)
+            {
+                Refuse(z, builder, why.Value);
+                return;
+            }
+
+            long now = DateTime.UtcNow.Ticks;
+            Territory fresh = CampRecord((side.Name ?? "") + " Outpost", at);
 
             // PrepareNew clears whatever capture state a record carries (a Create comes from a client), so the holder and the times go on AFTER it.
             Territory made = TerritoryServer.ServerCreate(fresh, builder.Name, t =>
@@ -729,16 +768,16 @@ namespace TerroritySmellatory
             SyncKeys(z, made, Capture.RefreshShield(made));
             _supplyDue[made.Id] = Time.time + SupplyInterval();
 
-            Plugin.Log.LogInfo($"Capture: {builder.Name} founded outpost #{made.Id} '{made.Name}' at ({at.x:0.#}, {at.z:0.#}), radius {radius:0.#} m, for {side.Name}.");
+            Plugin.Log.LogInfo($"Capture: {builder.Name} founded outpost #{made.Id} '{made.Name}' at ({at.x:0.#}, {at.z:0.#}), radius {made.HalfX:0.#} m, for {side.Name}.");
             Capture.Broadcast(new CaptureNotice { Kind = CaptureNoticeKind.Founded, Text0 = side.Name ?? "", Text1 = made.DisplayName });
         }
 
         /// <summary>
         /// Why this standard may not found an outpost, or null when it may. In the order the player is told: the setting, the side's allowance, the
         /// neighbours, the ground, the world's room, and last the store. Everything is the server's own: the standard's position is its ZDO's, the
-        /// builder's side is Guilds' answer for its connection, and a founding by an admin follows the same rules.
+        /// builder's side is Guilds' answer for its connection, and a founding by an admin follows the same rules (one building at no cost founds nothing: MarkOne).
         /// </summary>
-        private static FoundRefusal? RefusalFor(Vector3 at, Capture.Person builder, CaptureSide side)
+        internal static FoundRefusal? RefusalFor(Vector3 at, Capture.Person builder, CaptureSide side)
         {
             if (!TSConfig.PlayersMayFound.Value) return FoundRefusal.Disabled;
 
@@ -746,7 +785,7 @@ namespace TerroritySmellatory
             int mine = 0;
             foreach (Territory t in stored)
                 if (t.IsCapturable && t.Founded && t.IsHeld && t.Holder == side) mine++;
-            if (mine >= TSConfig.MaxFoundedPerSide.Value) return FoundRefusal.TooMany;
+            if (mine >= FoundLimits.Of(side, TSConfig.MaxFoundedPerGuild.Value, TSConfig.MaxFoundedPerPlayer.Value)) return FoundRefusal.TooMany;
 
             float apart = TSConfig.MinOutpostDistance.Value;
             foreach (Territory t in stored)
@@ -1066,7 +1105,7 @@ namespace TerroritySmellatory
         /// How many items, and how many in their stacks, a saved inventory holds - read with the game's own ItemData.Load, no prefab needed. False when the
         /// bytes are not a layout this reads in full (an old item version, trailing bytes): the cache is then left to a player's game to upgrade.
         /// </summary>
-        private static bool ReadStacks(byte[] raw, out int count, out long stacks)
+        internal static bool ReadStacks(byte[] raw, out int count, out long stacks)
         {
             count = 0;
             stacks = 0;

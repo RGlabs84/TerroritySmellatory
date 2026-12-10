@@ -315,6 +315,14 @@ namespace TerroritySmellatory
                     case RequestOp.SetWorldPvP: SetWorldPvP(peer, req, who); break;
                     case RequestOp.SetStandard: SetStandard(peer, req, who); break;
                     case RequestOp.SetHolder: SetHolder(peer, req, who); break;
+                    case RequestOp.ScatterHidden:
+                        ScatteredCamps.Scatter(req.OtherId, req.Part, who, (ok, said) => Reply(peer, req.RequestId, ok, said, 0));
+                        break;
+                    case RequestOp.ScatterClear:
+                        bool cleared = ScatteredCamps.Clear(who, out string answer);
+                        Reply(peer, req.RequestId, cleared, answer, 0);
+                        break;
+                    case RequestOp.ScatterStatus: Reply(peer, req.RequestId, true, ScatteredCamps.Status(), 0); break;
                     default: Reply(peer, req.RequestId, false, WireText.Say("ts_wire_unknown_request", (int)req.Op), 0); break;
                 }
             }

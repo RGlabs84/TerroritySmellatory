@@ -85,7 +85,8 @@ namespace TerroritySmellatory
         internal static ConfigEntry<float> DefenderGraceMinutes;
         internal static ConfigEntry<float> AbandonDays;
         internal static ConfigEntry<bool> PlayersMayFound;
-        internal static ConfigEntry<int> MaxFoundedPerSide;
+        internal static ConfigEntry<int> MaxFoundedPerGuild;
+        internal static ConfigEntry<int> MaxFoundedPerPlayer;
         internal static ConfigEntry<float> MinOutpostDistance;
         internal static ConfigEntry<float> FoundedOutpostRadius;
         internal static ConfigEntry<float> FoundedNeutralExpiryMinutes;
@@ -248,10 +249,26 @@ namespace TerroritySmellatory
                 "Let players found outposts: a player who builds the war-camp kit's standard (GuildyMcWarface) on open ground makes a Capturable outpost round it, held by their own guild, or by them alone without one. Off: such a standard is refused and its materials are returned. Outposts marked by admins in the panel are not affected.");
             Sync.AddConfigEntry(PlayersMayFound);
 
-            MaxFoundedPerSide = cfg.Bind("1 - Server", "MaxFoundedPerSide", 1,
-                new ConfigDescription("How many founded outposts one side (a guild, or a guildless player) may hold at once. A standard built over the limit is refused and its materials are returned. 0 stops anyone founding. Taken outposts count as the side's own, founded or not.",
-                    new AcceptableValueRange<int>(0, 20)));
-            Sync.AddConfigEntry(MaxFoundedPerSide);
+            // 0.7.2: one limit became two. A server that had set the old one to something of its own keeps that number for both, once: when the new
+            // ones are in the file they are what counts, and the old line is only a leftover.
+            int? carried = FoundLimits.Carried(System.IO.File.Exists(cfg.ConfigFilePath) ? System.IO.File.ReadAllLines(cfg.ConfigFilePath) : null);
+
+            MaxFoundedPerGuild = cfg.Bind("1 - Server", "MaxFoundedPerGuild", 10,
+                new ConfigDescription("How many founded outposts one guild may hold at once, all its members together. A standard built over the limit is refused and its materials are returned. 0 stops guilds founding. Taken over from another side, a founded outpost counts for whoever holds it now.",
+                    new AcceptableValueRange<int>(0, 100)));
+            Sync.AddConfigEntry(MaxFoundedPerGuild);
+
+            MaxFoundedPerPlayer = cfg.Bind("1 - Server", "MaxFoundedPerPlayer", 6,
+                new ConfigDescription("How many founded outposts one player WITHOUT a guild may hold at once. A standard built over the limit is refused and its materials are returned. 0 stops players without a guild founding.",
+                    new AcceptableValueRange<int>(0, 100)));
+            Sync.AddConfigEntry(MaxFoundedPerPlayer);
+
+            if (carried.HasValue)
+            {
+                MaxFoundedPerGuild.Value = carried.Value;
+                MaxFoundedPerPlayer.Value = carried.Value;
+                Plugin.Log.LogInfo($"MaxFoundedPerSide = {carried.Value} is now two settings, MaxFoundedPerGuild and MaxFoundedPerPlayer: both were set to it.");
+            }
 
             MinOutpostDistance = cfg.Bind("1 - Server", "MinOutpostDistance", 150f,
                 new ConfigDescription("The least distance, in metres, between a new founded outpost's standard and any other outpost's capture point. 0 allows them side by side. A standard built too close is refused and its materials are returned.",

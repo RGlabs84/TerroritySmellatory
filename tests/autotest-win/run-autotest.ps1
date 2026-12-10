@@ -25,6 +25,7 @@
 #     heavy.ps1 6G terr-client-nokit <this file> -NoKit -Only C   (phase C, without the kit)
 #     heavy.ps1 6G terr-client-menus <this file> -Only U          (the panel window alone)
 #     heavy.ps1 6G terr-client-9l    <this file> -Only L          (the languages alone)
+#     heavy.ps1 6G terr-client-camps <this file> -Only H          (0.7.2: the no-cost standard and the hidden outposts, with pictures; needs the kit)
 #   Checks that need a second player are listed at the end as NOT ASSESSED and make the verdict NOT ASSESSED even when everything else passes.
 #
 # IT IS ONE HEAVY JOB (a game client): one at a time on this machine, through the gate, and only with the owner's go:
@@ -40,7 +41,7 @@
 # Exit: 0 PASS, 1 FAIL, 2 setup error (nothing run), 3 not safe to start, 4 NOT ASSESSED (did not finish, or checks skipped).
 param([string]$Only = "", [int]$Timeout = 0, [string]$Zip = "", [switch]$NoKit, [switch]$Keep, [switch]$Dry)
 $ErrorActionPreference = "Stop"
-if ($Only -and $Only -notmatch '(?i)^[PCUL]+$') { Write-Output "-Only takes the letters P, C, U and L (any of them, any case); got '$Only'"; exit 2 }
+if ($Only -and $Only -notmatch '(?i)^[PCULH]+$') { Write-Output "-Only takes the letters P, C, U, L and H (any of them, any case); got '$Only'"; exit 2 }
 
 $Here = $PSScriptRoot
 $Mod = (Resolve-Path "$Here\..\..").Path
@@ -59,12 +60,13 @@ $RunP = (-not $Only) -or ($Only -match "(?i)p")
 $RunC = (-not $Only) -or ($Only -match "(?i)c")
 $RunU = (-not $Only) -or ($Only -match "(?i)u")
 $RunL = (-not $Only) -or ($Only -match "(?i)l")
-$WantKit = $RunC -and (-not $NoKit)
-$Phases = (@(if ($RunP) { "P" }) + @(if ($RunC) { "C" }) + @(if ($RunU) { "U" }) + @(if ($RunL) { "L" })) -join " "
+$RunH = (-not $Only) -or ($Only -match "(?i)h")
+$WantKit = ($RunC -or $RunH) -and (-not $NoKit)
+$Phases = (@(if ($RunP) { "P" }) + @(if ($RunC) { "C" }) + @(if ($RunU) { "U" }) + @(if ($RunL) { "L" }) + @(if ($RunH) { "H" })) -join " "
 $Translations = "$Mod\Translations"
 # The game's boot and the world take about ten minutes at worst; each phase adds its own game time on top (P about 5 minutes, C about 15, U about 4, L about 5).
 # The timeout grows to fit what is selected: P alone 900 s, C alone 1500 s (as before), all four 2340 s. -Timeout overrides it.
-if ($Timeout -le 0) { $Timeout = 600 + $(if ($RunP) { 300 } else { 0 }) + $(if ($RunC) { 900 } else { 0 }) + $(if ($RunU) { 240 } else { 0 }) + $(if ($RunL) { 300 } else { 0 }) }
+if ($Timeout -le 0) { $Timeout = 600 + $(if ($RunP) { 300 } else { 0 }) + $(if ($RunC) { 900 } else { 0 }) + $(if ($RunU) { 240 } else { 0 }) + $(if ($RunL) { 300 } else { 0 }) + $(if ($RunH) { 900 } else { 0 }) }
 
 
 $DriverDll = "$Here\bin\TerrAutoTest.dll"

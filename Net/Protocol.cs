@@ -51,7 +51,18 @@ namespace TerroritySmellatory
         /// TargetId's holder becomes the guild named in Record.HolderGuildName, or the player named in Record.HolderPlayerName, resolved by the
         /// SERVER (a name is all an admin has; ids are the server's to look up). Both empty clears it: the outpost is neutral.
         /// </summary>
-        SetHolder = 14
+        SetHolder = 14,
+
+        // 0.7.2 - hidden outposts (Rules/ScatteredCamps.cs). Admin requests; an older server answers that it does not know them.
+
+        /// <summary>OtherId camps are hidden within Part metres of the world's middle (0 = the whole world). The answer comes when the last spot is picked.</summary>
+        ScatterHidden = 15,
+
+        /// <summary>Every camp still hidden is forgotten, and every raised one nobody holds is taken down.</summary>
+        ScatterClear = 16,
+
+        /// <summary>Every camp and where it is. Answered, like every request here, to an admin alone.</summary>
+        ScatterStatus = 17
     }
 
     // THE WIRE.

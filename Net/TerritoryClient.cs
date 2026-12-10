@@ -170,7 +170,10 @@ namespace TerroritySmellatory
             // (9L: the server's answers travel as English templates, Net/WireText.cs; one that matches none is shown as sent). A '$' is dropped from
             // what is shown: MessageHud.ShowMessage runs the whole text through the game's Localize, and a sentence can carry a name an admin typed
             // ("There is no player or guild called '$KEY_Use'").
+            // 0.7.2: an answer of several lines (terr_scattered: every camp and where it is) is for the console; the screen gets its first line.
             Print((ok ? "" : "Refused: ") + LastResult);
+            int firstLine = LastResult.IndexOf('\n');
+            if (firstLine >= 0) LastResult = LastResult.Substring(0, firstLine);
             MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft,
                 TSLocalization.L("ts_rule_territory_reply", TSLocalization.FromWire(LastResult).Replace("$", "")));
 

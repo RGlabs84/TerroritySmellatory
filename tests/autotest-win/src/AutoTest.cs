@@ -196,6 +196,7 @@ namespace TerrAutoTest
                     ("C", "0.7.0: capturable outposts - held, shielded, taken, founded, supplied, with or without the war-camp kit", PhaseC),
                     ("U", "menus schema v2: the territory panel is one window - centred, kept on the screen, input gate, Esc, vanilla menus, drag, every tab", PhaseU),
                     ("L", "9L: ten languages word every key as the repo's files say, the player's override files, the panel in every script", PhaseL),
+                    ("H", "0.7.2: an admin's no-cost standard, and hidden outposts raised as a player comes near, with pictures", PhaseH),
                 };
                 bool anySelected = phases.Any(ph => only.Length == 0 || only.IndexOf(ph.id, StringComparison.OrdinalIgnoreCase) >= 0);
                 // 9L trap 5: P and C read English sentences, and the game may be in the owner's language. The game's own switch (Localization.SetLanguage)

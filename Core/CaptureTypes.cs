@@ -124,7 +124,11 @@ namespace TerroritySmellatory
         Expired = 6,
 
         /// <summary>To the holders: a standard that fell while shielded was put back. Text0 = outpost name.</summary>
-        Restored = 7
+        Restored = 7,
+
+        /// <summary>0.7.2, to the ADMIN who built a standard with no building cost: it marked an unclaimed outpost. Text0 = outpost name. The
+        /// standard itself comes down (an unclaimed outpost has none), so the client refunds one it paid for.</summary>
+        Marked = 8
     }
 
     /// <summary>Why a standard built by a player did not found an outpost. Carried as the Number of a FoundRefused notice. Append only.</summary>

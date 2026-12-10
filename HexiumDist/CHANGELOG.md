@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.7.1
+## [0.7.2] - Hidden Outposts and Unclaimed Ground
+
+**Admins place outposts to be fought over, and whole worlds can be seeded with hidden ones.**
+
+- **An admin building at no cost marks an unclaimed outpost.** With the game's own no-cost mode on, or Infinity Hammer's *No cost* setting, an admin's Outpost Standard no longer claims the ground for the admin: it marks an outpost nobody holds, for anyone to take. The founding limits, `MinOutpostDistance` and `PlayersMayFound` do not apply to it, and it never expires; only the ground of another outpost is refused. The standard itself comes down (one goes up for whoever takes the outpost) and a message says which outpost was marked. An admin who pays for a standard founds a camp of their own, as before.
+- **Guilds and lone players have their own founding limit.** `MaxFoundedPerGuild` (10 by default, all members together) and `MaxFoundedPerPlayer` (6 by default, for a player without a guild) replace `MaxFoundedPerSide`, which was 1 for both. A server that had set the old one to a number of its own keeps that number for both.
+- **New admin command: `terr_scatterhidden [count] [radius]`.** Hides ready-made war camps, unclaimed, across the world (25 by default, up to 200, over the whole world whatever its size, bigger Better Continents worlds included), taking the kinds of land in turn, on dry ground away from every territory, player building and place of the game's own. Needs GuildyMcWarface. A camp is built only when a player first comes within 250 m, so nothing about it is in any player's game before that; each player's map shows it once they have uncovered the ground.
+- **The ground is levelled for each camp** by the server: flat under the camp, with a slope round it whose edge wanders with noise. At most 7 m up or down, nothing further than 60 m from the middle moves, and what grows on the slope moves with it.
+- **`terr_scattered`** lists every hidden outpost for an admin: where it is (x z), its land, and whether it is still hidden, unclaimed or held. **`terr_scatterclear`** forgets the hidden ones and takes down the raised ones nobody holds; held ones, and any with something in the supply cache, stay. Levelled ground stays levelled.
+- **Fixed:** with Infinity Hammer's *No cost* on, a refused standard gave back materials that were never spent.
+- A world's hidden outposts are kept in `BepInEx/config/TerroritySmellatory/worlds/<world>.camps.txt`. Every player and the server update together: the ServerSync floor is 0.7.2.
+- English plus the nine languages for the new lines.
+
+## [0.7.1] - No Friendly Fire, and Duel Ground
 
 **No friendly fire between group and guild mates, and duel ground.**
 
@@ -10,7 +23,7 @@
 - The world's territory file is version 9 (one more rule name, `Duel`); a 0.7.0 server rolled back to will not save over it. Every player and the server update together (the ServerSync floor is 0.7.1).
 - English plus the nine languages for the new lines.
 
-## 0.7.0
+## [0.7.0] - Capturable Outposts
 
 **Capturable outposts.** Any territory can be an outpost that a guild, or a player on their own, takes by holding its capture circle and keeps until someone else does.
 
@@ -31,7 +44,7 @@
 - **Tested (2026-12-07):** off the game 18,158 checks, 0 failed; every reference binds against the 1.0.32 client and dedicated server; a dedicated server 0 failed of 14 checks; in the real game with one player hosting, 255 passed and 0 failed with the war-camp kit, 65 passed and 0 failed without it (a standard posted, shielded, broken; an outpost taken by standing in the circle; founding, a refusal with its refund, expiry, the supply cache; the panel window; all 473 words in ten languages).
 - **Not tested:** anything that needs a second player (two sides in one circle, a defender freezing an attack, notices to other holders, a non-admin refused), a guild as a side (Guilds is read by reflection and was never loaded in a test), and a real player joined to a dedicated server.
 
-## 0.6.0
+## [0.6.0] - A PvP Rule for the Whole World
 
 **A PvP rule for the whole world.**
 
@@ -42,7 +55,7 @@
 - Saved in the world's territory file as `"worldPvp"` beside `"nextId"` (file version 7; left out when unset, so a world without a rule is written as before). A hand edit takes `"ForcedOn"`, `"ForcedOff"` or `"Unchanged"`; `terr_reload` applies it.
 - **Everyone updates together: the ServerSync floor is now 0.6.0.** Each player's own game holds that player's PvP, and a 0.5.x game would not know the world's rule. A server rolled back to 0.5.x enforces the territories but not the world's rule, and does not save over the file.
 
-## 0.5.2
+## [0.5.2] - Guards Find Dry Ground
 
 **Guards no longer go missing when a post lands in the water.**
 
@@ -52,7 +65,7 @@
 - The package now ships `plugins/TerroritySmellatory.pdb`, so an error in a player's log shows file and line numbers. The build no longer records the builder's folders in either file.
 - Plays with 0.5.0 and 0.5.1 (ServerSync floor unchanged at 0.5.0). Only the server decides where guards stand, so updating the server is enough; players can update when they like.
 
-## 0.5.1
+## [0.5.1] - Mining Inside Protected Territories
 
 **Mining inside protected territories, and no border in dungeons.**
 
@@ -62,7 +75,7 @@
 - **The ground border is no longer drawn inside dungeons.** Its line landed on the dungeon's floor and walls and cut through modded mines.
 - Plays with 0.5.0 (ServerSync floor unchanged). A hit on a world piece is judged by the game that owns that piece, so it lands only once that player has 0.5.1 too.
 
-## 0.5.0
+## [0.5.0] - Territory Guards
 
 **Territory guards.** Ported from ValtimaOnline's town guards.
 
@@ -76,14 +89,14 @@
 - Two new connection messages, `TerroritySmellatory_GuardCall` (a player's call, up) and `TerroritySmellatory_GuardNotice` (the answer, down). A server with an RPC whitelist must allow them.
 - Verified: 0 warnings; `refcheck` OK on the client and the dedicated server against Valheim 1.0.21 (58 Harmony targets); 8,392 off-game checks including 6 new guard groups. Not yet seen in a world.
 
-## 0.4.4
+## [0.4.4] - One Store Page for Every Store
 
 **One store page for every store.**
 
 - The store page was rewritten in the new layout and is now the same on every store; the website link now goes to https://ravenirongames.com/.
 - No change to the mod: `TerroritySmellatory.dll` is the same file as in 0.4.3.
 
-## 0.4.3
+## [0.4.3] - Checked Against Valheim 1.0.21
 
 **Rebuilt and checked against Valheim 1.0.21 (network 41).**
 
@@ -92,7 +105,7 @@
 - Now requires BepInExPack Valheim 5.4.2360.
 - ServerSync floor remains 0.4.0 (servers and clients on 0.4.0 to 0.4.3 play together).
 
-## 0.4.2
+## [0.4.2] - Infinity Hammer Keeps Its Own Tools
 
 **Infinity Hammer default tools coexistence fix.**
 
@@ -100,7 +113,7 @@
 - **Automatic bootstrapping:** When writing its tools file, TerroritySmellatory now ensures `infinity_tools.yaml` exists (checking `BepInEx/config/infinity_tools.yaml` and `BepInEx/config/tools/infinity_tools.yaml`). If missing or empty, it bootstraps the file using Infinity Hammer's `ToolManager.CreateFile()` via reflection, with a built-in fallback to the full standard 17-tool Infinity Hammer template (Hammer pipettes and all 14 Hoe tools: Level, Raise, Pave, Grass, Dirt, Cultivate, DarkGrass, PatchyGrass, MossyPaving, DarkPaving, Reset, Slope, Remove, Tame).
 - **Zero network/protocol change:** Pure client-side tool integration fix; ServerSync floor remains 0.4.0 (servers on 0.4.0/0.4.1 and clients on 0.4.2 play together seamlessly).
 
-## 0.4.1
+## [0.4.1] - The Map Keeps Its Fog
 
 **The map keeps its fog, and the minimap name keeps to one line.**
 
@@ -110,7 +123,7 @@
 - Under the hood: the game keeps what you have uncovered as two bit sets, and the mod keeps one alpha texture of it (one byte a cell, the same size as the game's own map texture, 4 MB at the usual 2048 x 2048), brought up to date from small hooks on the methods that uncover a cell, and put under a UI mask over the territory graphics, lined up with the map picture by the same window the picture uses. A map that is closed costs nothing; an open one costs one small copy and upload about every two seconds while you walk new ground, and a few milliseconds once when a map is loaded.
 - Verified: builds against Valheim 1.0.17 with 0 warnings; every game reference and all 48 Harmony targets resolve on both the client and the dedicated server; 7,329 off-game checks, including the copy of the explored cells (random sets, every texture size, the changed-cell box, box by box against a full copy) and the name fitting (shrinking, cutting, never wider than the room, over thousands of random names). In a game client with a graphics device: a real canvas rendered through the same clip draws white exactly on the covered cells (with the clip off as a control, with a zoomed window onto the mask, and inside the map's own rectangular clip); in a world the mask matches the game's own explored cells cell for cell, as first built and after the player was put down on new ground three times; and the minimap's real label shows names from 7 to 94 characters on one line within its width, where the 0.4.0 way wrapped the longest to 4 lines. The whole automated run (a headless dedicated server and a player, 183 checks) passes. Not yet seen by a person in a world: the clip on the real map while walking, and the name beside a skinned minimap frame.
 
-## 0.4.0
+## [0.4.0] - Sub-Territories
 
 **Sub-territories.** A territory marked inside another is now its **sub-territory**: it starts as a copy of the big one's settings, goes on following them, and can differ in as many settings as you like. A continent with its towns inside it needs each town to say only what makes it different, and a change to the continent reaches every town that follows it.
 
@@ -129,7 +142,7 @@
 - The server and every player need 0.4.0: every game decides for itself which territory governs a spot, and a 0.3.x admin who saved a sub-territory's rules would silently cut it loose from its parent. **A world with sub-territories cannot be rolled back to 0.3.x**: a 0.3.x server does not understand the links, so it reads each sub-territory as a top-level territory with the defaults for everything it follows, and a town that follows only some of its rules (written as a `"flags"` object) makes 0.3.2 refuse the whole file, so nothing is enforced. It will not save over the file (a newer version's), so going back to 0.4.0 finds it intact.
 - Verified: builds against Valheim 1.0.17 with 0 warnings; every game reference and all 43 Harmony targets resolve on both the client and the dedicated server; 5,656 off-game checks, including sub-territory resolution through three levels, the file's every shape of a sub-territory, removal and combining, and the banner by link; the dedicated server boots on a world file with sub-territories and passes its own file self-check; the automated run with a headless dedicated server and a headless player passes 181 checks, including marking a land and a town inside it through the panel's draft, editing the land and watching the town follow, the file's keys, deleting the land, deleting and combining with sub-territories, and the notch on both banners. Not yet seen by a person in a world: the panel (it has been drawn and photographed in a test window, not used), the notch (checked by its pixels and its place on the banner, not by eye), and the nested barrier in a running game.
 
-## 0.3.2
+## [0.3.2] - Territories Inside Territories
 
 **Territories inside territories.** A continent with its towns inside it, or a kingdom with a market, now behaves as one picture: the town runs by its own rules, announces itself once, and no longer drags the big territory's banner or barrier along with it. Nothing about how you mark a nested territory changes: draw the big one, then draw the small ones inside it, and the smaller governs its own ground, as it always did.
 
@@ -143,7 +156,7 @@
 - The server and every player need 0.3.2. The barrier is enforced in each player's own game, so a 0.3.1 game would still seal a town in with its kingdom, and a 0.3.1 admin's panel does not know *Name only* and would switch it off in any territory it saved a change to.
 - Verified: builds against Valheim 1.0.17 with 0 warnings; every game reference and all 43 Harmony targets resolve on both the client and the dedicated server; 4,964 off-game checks, including a world file of two continents and 150 towns (one of 23 parts) read, held, governed and sent the way the server does, and the example file in this README read by a test. The three new behaviours each go red when their change is taken out. A headless dedicated server loads the 152-territory file ("Loaded 152 territories") and boots clean with Better Continents. The automated run with a headless dedicated server and a headless player passes 147 checks, with none failed, as 0.3.1 did: the runic barrier still holds, flares and lets members through. Not yet seen in a running game: the nested barrier (a player's own game enforces it, which the off-game checks and a dedicated server cannot run), the name-only map label, and the banner sequence on a real walk out of a town.
 
-## 0.3.1
+## [0.3.1] - Doors That Close Themselves
 
 **Doors that close themselves.** A territory can now shut the doors and gates that get left open in it.
 
@@ -161,7 +174,7 @@ Every player sees it, worked out on their own game with no network traffic. If t
 - The server and every player need 0.3.1. A 0.3.0 admin's panel does not know the door rule, and would switch it off in any territory it saved a change to.
 - Verified: builds against Valheim 1.0.16 with 0 warnings; every game reference and all 43 Harmony targets resolve on both the client and the dedicated server; 4,694 off-game checks. An automated run with a headless dedicated server and a headless player passes 147 checks on a plain and on a Better Continents world, and 152 with graphics on. In that run an open door shuts on time and waits for a nearby player, while doors outside the rule, drawbridges, window shutters and a market without the rule all stay open. With graphics on, the barrier's flare is caught on screen and fades away. Boots clean on a 1.0.16 dedicated server, with and without Better Continents.
 
-## 0.3.0
+## [0.3.0] - The Runic Barrier
 
 **A runic barrier for territories that keep monsters out.** A territory with *No monster spawns* can now hold monsters out as well as stop them spawning. A hostile creature that reaches the edge is held outside it, and a blue shield of glowing runes flares across the edge where it pushes, then fades.
 
@@ -174,7 +187,7 @@ Every player sees it, worked out on their own game with no network traffic. If t
 - The server and every player need 0.3.0. The barrier is enforced in each player's own game, so a 0.2.x game would let monsters walk straight through it, and would not know the new rule names.
 - Verified: builds against Valheim 1.0.16 with 0 warnings; every game reference and Harmony target resolves on both the client and the dedicated server; 2,893 off-game checks. An automated run with a headless dedicated server and a headless player passes 134 checks on a plain and on a Better Continents world: a Greyling hunting a player by its own AI is held at the edge and never gets in, one set inside is out in a moment, the barrier flares, tamed and peaceful animals pass, a non-member is held and turned back until made a member, and the barrier survives saving and a restart. Boots clean on a 1.0.16 dedicated server, with and without Better Continents.
 
-## 0.2.0
+## [0.2.0] - Combined Territories
 
 **Combined territories: any shape you can build from circles, squares and rectangles.**
 
@@ -197,7 +210,7 @@ Every player sees it, worked out on their own game with no network traffic. If t
 - The server and every player need 0.2.0. A 0.1.x game would protect only a combined territory's first part. Territory files from 0.1.x load unchanged.
 - Verified: builds against Valheim 1.0.16 with 0 warnings; every game reference and all 42 Harmony targets resolve on both the client and the dedicated server; 1,304 off-game checks (shapes and combined ground, the wire and file formats, the banner's decisions, the map outline mesh). An automated run with a headless dedicated server and a headless player passes 114 checks on a plain and on a Better Continents world: combining, protection across parts, the epic banner, the minimap name, saving and reloading. Boots clean on a 1.0.16 dedicated server, with and without Better Continents, loading a 0.1.x territory file.
 
-## 0.1.1
+## [0.1.1] - Fixes from the First Playtest
 
 Fixes from the first playtest.
 
@@ -208,7 +221,7 @@ Fixes from the first playtest.
 - The log says at start-up whether Better Continents is loaded, and which version.
 - The server and every player need 0.1.1: the building rule runs on whichever player's game owns the building.
 
-## 0.1.0
+## [0.1.0] - First Release
 
 First release.
 

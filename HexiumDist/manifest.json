@@ -1,8 +1,8 @@
 {
   "name": "TerroritySmellatory",
-  "version_number": "0.7.1",
+  "version_number": "0.7.2",
   "website_url": "https://wubarrk.rossgilsonlabs.dev/",
-  "description": "Admin-marked multiplayer territories: protection, safe and war zones, guards, sanctuary bonuses, capturable outposts - and no friendly fire between group or guild mates, except on duel ground. Every player's game enforces it.",
+  "description": "Mark territories and set their rules: protection, safe and war zones, guards, sanctuaries, duel ground. Fight over outposts that players found, admins place, or the world hides. No friendly fire between guild or group mates.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "ValheimModding-JsonDotNET-13.0.4"

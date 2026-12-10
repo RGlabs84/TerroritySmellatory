@@ -43,6 +43,10 @@ namespace TerroritySmellatory
             /// <summary>An ADMIN who asked not to be counted (god or ghost mode). Only ever true for a peer the server knows is an admin.</summary>
             internal bool NoCount;
 
+            /// <summary>0.7.2: an ADMIN who is building at no cost: a standard they build marks an unclaimed outpost instead of founding one of their own.
+            /// Only ever true for a peer the server knows is an admin.</summary>
+            internal bool NoCost;
+
             internal long Key => Peer != null ? Peer.m_uid : 0L;
         }
 
@@ -75,6 +79,7 @@ namespace TerroritySmellatory
         internal static readonly List<Person> People = new List<Person>();
 
         private static readonly int NoCountKey = "TS_noCount".GetStableHashCode();
+        private static readonly int NoCostKey = "TS_noCost".GetStableHashCode();
 
         /// <summary>The rule moves once a second, however many frames that is: a frame is not a unit of capture time.</summary>
         private const float StepSeconds = 1f;
@@ -610,6 +615,7 @@ namespace TerroritySmellatory
             p.Alive = !z.GetBool(ZDOVars.s_dead, false);
             // The god / ghost key is a request to be left out, and only an admin may make it: a peer the server does not know as an admin is counted whatever its ZDO says.
             p.NoCount = p.Admin && z.GetBool(NoCountKey, false);
+            p.NoCost = p.Admin && z.GetBool(NoCostKey, false);
         }
 
         internal static Person Find(long playerId)

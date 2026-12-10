@@ -5,15 +5,20 @@
   "plan": {
     "new_in": [
       {
-        "id": "no-friendly-fire",
-        "claim": "Group mates and guild mates never hurt each other",
-        "visible": false,
-        "why": "an absence of damage between two players: nothing a still picture can show"
+        "id": "hidden-camps",
+        "claim": "War camps can now hide across the whole world",
+        "visible": true
       },
       {
-        "id": "duel-ground",
-        "claim": "Duel ground",
+        "id": "unclaimed",
+        "claim": "an outpost nobody holds",
         "visible": true
+      },
+      {
+        "id": "two-limits",
+        "claim": "now have their own limits",
+        "visible": false,
+        "why": "two numbers in the server's settings file: nothing on a player's screen shows them"
       }
     ],
     "windows": [
@@ -26,18 +31,18 @@
   "shots": [
     {
       "file": "screenshots/01-hero-entry-banner.jpg",
-      "sha256": "4233f12755b465d7284a6f7b298351f989476fb5d71ad85c333f0db22ab1f875",
+      "sha256": "7dfd44cf455c8651d2ea5a2c88edd152ad07a1450d16dcd959f5a253b35ed35c",
       "kind": "hero",
       "covers": "hero",
       "claim": "walking in announces the territory",
       "shows": "the entry banner for a territory named Plot at night, PvP: On in red under the name, the game's PvP notice above it",
-      "mod_version": "0.7.1",
+      "mod_version": "0.7.2",
       "game_version": "1.0.32",
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "resolution": "1920x1080",
       "method": "autotest",
       "rig": "tests/autotest-win/run-autotest.ps1",
-      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
       "frame": {
         "overlay": "none",
         "names": "none",
@@ -45,19 +50,19 @@
       }
     },
     {
-      "file": "screenshots/02-duel-ground-rules.jpg",
-      "sha256": "09ed1771e00860c4f2473fc0a32c8ca9b24837d8c39609415ea6eb4a405e5e9b",
+      "file": "screenshots/02-hidden-camp.jpg",
+      "sha256": "f2f75ba2c4823859e1e126d167779d4a494d9b05142f3709333a5e75ada0a605",
       "kind": "new-in",
-      "covers": "duel-ground",
-      "claim": "Duel ground",
-      "shows": "the panel's Rules tab for duel ground Ring of Ymir: Duel ground switched on and the PvP row locked on Forced on",
-      "mod_version": "0.7.1",
+      "covers": "hidden-camps",
+      "claim": "War camps can now hide across the whole world",
+      "shows": "a hidden camp raised in the Plains: palisade, open gates, two tents, braziers and spike barricades on levelled ground beside a standing stone",
+      "mod_version": "0.7.2",
       "game_version": "1.0.32",
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "resolution": "1920x1080",
       "method": "autotest",
       "rig": "tests/autotest-win/run-autotest.ps1",
-      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
       "frame": {
         "overlay": "none",
         "names": "none",
@@ -65,19 +70,39 @@
       }
     },
     {
-      "file": "screenshots/03-panel-all-territories.jpg",
-      "sha256": "ae538d7be75a59b568e1a3b2933d408f8c80f2c3ae2b768199aeca8e0701a11e",
+      "file": "screenshots/03-marked-unclaimed.jpg",
+      "sha256": "042180616501163bd86b8b9fa4b73a3ccd605a020bd83a5c0536e1f4f81bf26b",
+      "kind": "new-in",
+      "covers": "unclaimed",
+      "claim": "an outpost nobody holds",
+      "shows": "the centre message Outpost 1 is marked and unclaimed over a meadow, with the outpost's entry banner fading in below it",
+      "mod_version": "0.7.2",
+      "game_version": "1.0.32",
+      "date": "2026-12-10",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    },
+    {
+      "file": "screenshots/04-panel-all-territories.jpg",
+      "sha256": "a422e37b16058a43e4450a5e3e03465c4fc1a9855e03661464cfd4acd72f121e",
       "kind": "window",
       "covers": "panel",
       "claim": "Every rule is a switch in the panel",
       "shows": "the panel's All tab: six territories with their sizes, two outposts, the duel ring, and the world PvP row",
-      "mod_version": "0.7.1",
+      "mod_version": "0.7.2",
       "game_version": "1.0.32",
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "resolution": "1920x1080",
       "method": "autotest",
       "rig": "tests/autotest-win/run-autotest.ps1",
-      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
       "frame": {
         "overlay": "none",
         "names": "none",
@@ -85,19 +110,39 @@
       }
     },
     {
-      "file": "screenshots/04-capture-bar.jpg",
-      "sha256": "b9e2516847ea833f9788c93098d64e25bcb38b96a55b947d2b4251a1375ea9e5",
+      "file": "screenshots/05-capture-bar.jpg",
+      "sha256": "5117962d28ded2cef373a4b50bec582fd0ee85b7aa1058f6d975b1216fe4f921",
       "kind": "feature",
       "covers": "capture-bar",
       "claim": "The capture bar",
-      "shows": "an outpost's capture bar filling while the test character alone stands in its circle",
-      "mod_version": "0.7.1",
+      "shows": "an outpost's capture bar at 40 percent in daylight while the test character alone stands in the circle of a hidden camp",
+      "mod_version": "0.7.2",
       "game_version": "1.0.32",
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "resolution": "1920x1080",
       "method": "autotest",
       "rig": "tests/autotest-win/run-autotest.ps1",
-      "dll_sha256": "5f2cc2fdf471fdc9d9a9e4b57a996804abc9558b7a5267a785a6a305b4070171",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
+      "frame": {
+        "overlay": "none",
+        "names": "none",
+        "paths": "none"
+      }
+    },
+    {
+      "file": "screenshots/06-camp-taken.jpg",
+      "sha256": "ba64198e1cf30fb8c633a358eea6112798577b314c9294f96e151a738d55ddf8",
+      "kind": "feature",
+      "covers": "camp-taken",
+      "claim": "that side holds the outpost",
+      "shows": "the notice that the test character took Outpost 1, its standard newly raised in the middle of the hidden camp, and the 45 minute lock above",
+      "mod_version": "0.7.2",
+      "game_version": "1.0.32",
+      "date": "2026-12-10",
+      "resolution": "1920x1080",
+      "method": "autotest",
+      "rig": "tests/autotest-win/run-autotest.ps1",
+      "dll_sha256": "68198a523e906b0eb1a5574553fa0d117bd008e76c6d7d98ac5d77cb1b411136",
       "frame": {
         "overlay": "none",
         "names": "none",

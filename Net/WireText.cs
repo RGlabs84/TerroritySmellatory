@@ -128,6 +128,15 @@ namespace TerroritySmellatory
             ("ts_wire_holder_cleared", "Cleared the holder of territory #$1 '$2' (now neutral)."),
             ("ts_wire_holder_made", "Made $1 the holder of territory #$2 '$3'."),
 
+            // hidden outposts (0.7.2, Rules/ScatteredCamps.cs)
+            ("ts_wire_scatter_done", "$1 of $2 outposts are hidden within $3 m. Each is raised when a player first comes near it."),
+            ("ts_wire_scatter_status", "Hidden outposts: $1 still hidden, $2 raised."),
+            ("ts_wire_scatter_cleared", "Hidden outposts cleared: $1 still hidden and $2 raised. $3 were left standing, because somebody holds them or their supply cache is not empty."),
+            ("ts_wire_scatter_busy", "Outposts are still being hidden. Wait for that to finish."),
+            ("ts_wire_scatter_not_ready", "The world is not ready, or its list of hidden outposts could not be read (the server's log says why)."),
+            ("ts_wire_scatter_no_kit", "The war-camp kit (GuildyMcWarface) is not installed on this server, so there is nothing to build an outpost from."),
+            ("ts_wire_scatter_not_saved", "The list of hidden outposts could not be saved: $1"),
+
             // the guards' answers to a call (Rules/Guards.cs, the server's half)
             ("ts_wire_guard_none", "No guard answers."),
             ("ts_wire_guard_breath", "The guards are still catching their breath."),

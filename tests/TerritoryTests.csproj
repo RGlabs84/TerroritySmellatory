@@ -20,6 +20,7 @@
     <Compile Remove="e2e/**" />
     <!-- tests/autotest-win is the Windows in-game client driver (its own BepInEx project too). -->
     <Compile Remove="autotest-win/**" />
+    <Compile Remove="scatter-win/**" />
     <None Remove="autotest-win/**" />
     <None Remove="e2e/**" />
   </ItemGroup>
@@ -40,6 +41,7 @@
     <Compile Include="../Core/TerritoryEdits.cs" Link="Mod/TerritoryEdits.cs" />
     <Compile Include="../Core/WorldSettings.cs" Link="Mod/WorldSettings.cs" />
     <Compile Include="../Core/CaptureTypes.cs" Link="Mod/CaptureTypes.cs" />
+    <Compile Include="../Core/CampLayout.cs" Link="Mod/CampLayout.cs" />
     <Compile Include="../Core/CaptureView.cs" Link="Mod/CaptureView.cs" />
     <Compile Include="../Core/CaptureMath.cs" Link="Mod/CaptureMath.cs" />
     <Compile Include="../Core/SupplyMath.cs" Link="Mod/SupplyMath.cs" />

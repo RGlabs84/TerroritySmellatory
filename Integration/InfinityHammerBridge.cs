@@ -46,6 +46,49 @@ namespace TerroritySmellatory
 
         internal static bool Installed => Chainloader.PluginInfos.ContainsKey(Guid);
 
+        // ── "No cost" (0.7.2) ──────────────────────────────────────────
+        // InfinityHammer.Configuration.NoCost (static bool): its own setting, with the server's permissions applied. It skips the materials without
+        // switching the game's no-cost mode on, so Player.NoCostCheat alone would miss it. Read by reflection, once found; any failure reads as off.
+
+        private static bool _noCostLooked;
+        private static Func<bool> _noCost;
+
+        internal static bool NoCost
+        {
+            get
+            {
+                if (!_noCostLooked)
+                {
+                    _noCostLooked = true;
+                    try
+                    {
+                        if (Chainloader.PluginInfos.TryGetValue(Guid, out PluginInfo info) && info.Instance != null)
+                        {
+                            System.Reflection.MethodInfo getter = info.Instance.GetType().Assembly.GetType("InfinityHammer.Configuration")
+                                ?.GetProperty("NoCost", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)?.GetGetMethod();
+                            if (getter != null && getter.ReturnType == typeof(bool)) _noCost = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), getter);
+                            else Plugin.Log.LogWarning("This Infinity Hammer has no 'No cost' setting this mod can read: switch the game's own no-cost mode on to mark unclaimed outposts with a standard.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Plugin.Log.LogWarning($"Infinity Hammer's 'No cost' setting could not be read (the game's own no-cost mode still works): {ex.Message}");
+                    }
+                }
+                if (_noCost == null) return false;
+                try
+                {
+                    return _noCost();
+                }
+                catch (Exception ex)
+                {
+                    _noCost = null;
+                    Plugin.Log.LogWarning($"Infinity Hammer's 'No cost' setting could not be read (the game's own no-cost mode still works): {ex.Message}");
+                    return false;
+                }
+            }
+        }
+
         internal static string ToolFilePath => Path.Combine(Paths.ConfigPath, FileName);
 
         internal static void EnsureToolFile()

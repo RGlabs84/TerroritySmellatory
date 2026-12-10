@@ -153,6 +153,13 @@ namespace TerroritySmellatory.Tests
                 ("ts_wire_holder_offline", new object[] { "Bjorn" }, "'Bjorn' is not online. A player must be in the world for the server to know who they are."),
                 ("ts_wire_holder_cleared", new object[] { 3, "Fort" }, "Cleared the holder of territory #3 'Fort' (now neutral)."),
                 ("ts_wire_holder_made", new object[] { "Ravens", 3, "Fort" }, "Made Ravens the holder of territory #3 'Fort'."),
+                ("ts_wire_scatter_done", new object[] { 24, 25, 23549 }, "24 of 25 outposts are hidden within 23549 m. Each is raised when a player first comes near it."),
+                ("ts_wire_scatter_status", new object[] { 22, 3 }, "Hidden outposts: 22 still hidden, 3 raised."),
+                ("ts_wire_scatter_cleared", new object[] { 22, 1, 2 }, "Hidden outposts cleared: 22 still hidden and 1 raised. 2 were left standing, because somebody holds them or their supply cache is not empty."),
+                ("ts_wire_scatter_busy", new object[] {  }, "Outposts are still being hidden. Wait for that to finish."),
+                ("ts_wire_scatter_not_ready", new object[] {  }, "The world is not ready, or its list of hidden outposts could not be read (the server's log says why)."),
+                ("ts_wire_scatter_no_kit", new object[] {  }, "The war-camp kit (GuildyMcWarface) is not installed on this server, so there is nothing to build an outpost from."),
+                ("ts_wire_scatter_not_saved", new object[] { "disk full" }, "The list of hidden outposts could not be saved: disk full"),
 
                 ("ts_wire_guard_none", new object[0], "No guard answers."),
                 ("ts_wire_guard_breath", new object[0], "The guards are still catching their breath."),
@@ -440,7 +447,7 @@ namespace TerroritySmellatory.Tests
         private static void WireCallSites()
         {
             string root = WireRoot();
-            string[] files = { "Net/TerritoryServer.cs", "Core/TerritoryEdits.cs", "Core/Inheritance.cs", "Rules/Guards.cs" };
+            string[] files = { "Net/TerritoryServer.cs", "Core/TerritoryEdits.cs", "Core/Inheritance.cs", "Rules/Guards.cs", "Rules/ScatteredCamps.cs" };
             var template = WireRows.ToDictionary(r => r.key, r => r.english);
             var used = new HashSet<string>();
             int calls = 0;

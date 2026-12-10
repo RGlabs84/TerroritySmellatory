@@ -96,7 +96,7 @@ namespace TerroritySmellatory
             if (notice == null) return;
 
             bool refunded = false, onGround = false;
-            if (notice.Kind == CaptureNoticeKind.FoundRefused)
+            if (TakesStandardDown(notice.Kind))
             {
                 try
                 {
@@ -104,7 +104,7 @@ namespace TerroritySmellatory
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log.LogError($"[capture] the server refused a standard and the refund failed: {ex}");
+                    Plugin.Log.LogError($"[capture] the server took a standard down and the refund failed: {ex}");
                 }
             }
 
@@ -117,6 +117,9 @@ namespace TerroritySmellatory
                 Presence.CosmeticFailed(ex);
             }
         }
+
+        /// <summary>The two notices after which the builder's own standard is gone: refused, or (0.7.2) it marked an unclaimed outpost, which has none.</summary>
+        private static bool TakesStandardDown(CaptureNoticeKind kind) => kind == CaptureNoticeKind.FoundRefused || kind == CaptureNoticeKind.Marked;
 
         // ─────────────────────────────────────────────────────────────
         // THE WORDS
@@ -132,7 +135,7 @@ namespace TerroritySmellatory
             if (words.Key == null) return;
 
             string text = TSLocalization.L(words.Key, words.Words);
-            if (notice.Kind == CaptureNoticeKind.FoundRefused && refunded)
+            if (TakesStandardDown(notice.Kind) && refunded)
                 text += "\n" + TSLocalization.L(onGround ? "ts_capture_refund_ground" : "ts_capture_refund");
 
             hud.ShowMessage(words.Centre ? MessageHud.MessageType.Center : MessageHud.MessageType.TopLeft, text);
@@ -155,7 +158,7 @@ namespace TerroritySmellatory
             Player player = Player.m_localPlayer;
             if (player == null || ZNetScene.instance == null || ObjectDB.instance == null)
             {
-                Plugin.Log.LogWarning("[capture] the server refused a standard but there is no player in the world to give the materials back to.");
+                Plugin.Log.LogWarning("[capture] the server took a standard down but there is no player in the world to give the materials back to.");
                 return false;
             }
 
@@ -163,7 +166,7 @@ namespace TerroritySmellatory
             Piece piece = prefab != null ? prefab.GetComponent<Piece>() : null;
             if (piece == null || piece.m_resources == null)
             {
-                Plugin.Log.LogWarning("[capture] the server refused a standard but this game has no such piece to read the cost from.");
+                Plugin.Log.LogWarning("[capture] the server took a standard down but this game has no such piece to read the cost from.");
                 return false;
             }
 
@@ -171,7 +174,7 @@ namespace TerroritySmellatory
             // standard placed free (Infinity Hammer, a free-build world) or one nobody here placed gives nothing.
             if (!CaptureRules.Ledger.TryTake(Time.realtimeSinceStartup, CaptureClientMath.RefundWindowSeconds))
             {
-                Plugin.Debug("[capture] a standard was refused but this game paid for none lately: nothing to give back");
+                Plugin.Debug("[capture] a standard was taken down but this game paid for none lately: nothing to give back");
                 return false;
             }
 
@@ -222,7 +225,7 @@ namespace TerroritySmellatory
                 }
             }
 
-            Plugin.Log.LogInfo($"[capture] a standard was refused: {given} item(s) of its cost given back{(onGround ? " (some at the player's feet: the pack was full)" : "")}.");
+            Plugin.Log.LogInfo($"[capture] a standard was taken down: {given} item(s) of its cost given back{(onGround ? " (some at the player's feet: the pack was full)" : "")}.");
             return given > 0;
         }
     }
