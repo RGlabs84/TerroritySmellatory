@@ -41,7 +41,7 @@
 # Exit: 0 PASS, 1 FAIL, 2 setup error (nothing run), 3 not safe to start, 4 NOT ASSESSED (did not finish, or checks skipped).
 param([string]$Only = "", [int]$Timeout = 0, [string]$Zip = "", [switch]$NoKit, [switch]$Keep, [switch]$Dry)
 $ErrorActionPreference = "Stop"
-if ($Only -and $Only -notmatch '(?i)^[PCULH]+$') { Write-Output "-Only takes the letters P, C, U, L and H (any of them, any case); got '$Only'"; exit 2 }
+if ($Only -and $Only -notmatch '(?i)^[PCULHQ]+$') { Write-Output "-Only takes the letters P, C, U, L, H and Q (any of them, any case); got '$Only'"; exit 2 }
 
 $Here = $PSScriptRoot
 $Mod = (Resolve-Path "$Here\..\..").Path
@@ -61,12 +61,16 @@ $RunC = (-not $Only) -or ($Only -match "(?i)c")
 $RunU = (-not $Only) -or ($Only -match "(?i)u")
 $RunL = (-not $Only) -or ($Only -match "(?i)l")
 $RunH = (-not $Only) -or ($Only -match "(?i)h")
+# 0.7.3 phase Q (quest areas): only when named, as it installs QuestyMcTreasureface 0.1.0 from its released zip beside the mod, in the private copy only.
+#     heavy.ps1 6G terr-client-quest <this file> -Only Q
+$RunQ = ($Only -match "(?i)q")
+$QuestZip = (Join-Path (Split-Path $Mod -Parent) "QuestieMcTreasure\HexiumDist\QuestyMcTreasureface-v0.1.0.zip")
 $WantKit = ($RunC -or $RunH) -and (-not $NoKit)
-$Phases = (@(if ($RunP) { "P" }) + @(if ($RunC) { "C" }) + @(if ($RunU) { "U" }) + @(if ($RunL) { "L" }) + @(if ($RunH) { "H" })) -join " "
+$Phases = (@(if ($RunP) { "P" }) + @(if ($RunC) { "C" }) + @(if ($RunU) { "U" }) + @(if ($RunL) { "L" }) + @(if ($RunH) { "H" }) + @(if ($RunQ) { "Q" })) -join " "
 $Translations = "$Mod\Translations"
 # The game's boot and the world take about ten minutes at worst; each phase adds its own game time on top (P about 5 minutes, C about 15, U about 4, L about 5).
 # The timeout grows to fit what is selected: P alone 900 s, C alone 1500 s (as before), all four 2340 s. -Timeout overrides it.
-if ($Timeout -le 0) { $Timeout = 600 + $(if ($RunP) { 300 } else { 0 }) + $(if ($RunC) { 900 } else { 0 }) + $(if ($RunU) { 240 } else { 0 }) + $(if ($RunL) { 300 } else { 0 }) + $(if ($RunH) { 900 } else { 0 }) }
+if ($Timeout -le 0) { $Timeout = 600 + $(if ($RunP) { 300 } else { 0 }) + $(if ($RunC) { 900 } else { 0 }) + $(if ($RunU) { 240 } else { 0 }) + $(if ($RunL) { 300 } else { 0 }) + $(if ($RunH) { 900 } else { 0 }) + $(if ($RunQ) { 300 } else { 0 }) }
 
 
 $DriverDll = "$Here\bin\TerrAutoTest.dll"
@@ -86,6 +90,7 @@ $need = @($BepZip, "$SteamClient\valheim.exe", $DriverDll)
 if ($Zip) { $need += $Zip } else { $need += $ModDll }
 if ($WantKit) { $need += $KitDll; $need += $KitBundle }
 if ($RunL) { $need += $Translations }
+if ($RunQ) { $need += $QuestZip }
 foreach ($f in $need) { if (-not (Test-Path $f)) { Write-Output "missing $f"; exit 2 } }
 $newer = @(Get-ChildItem $Mod -Include *.cs, *.csproj -Recurse -File | Where-Object { $_.FullName -notmatch '\\(bin|obj|tools|tests|unity|unity-project|HexiumDist)\\' } | Where-Object { $_.LastWriteTime -gt (Get-Item $ModDll).LastWriteTime })
 if (-not $Zip -and $newer.Count -gt 0) { Write-Output "the mod source is newer than $ModDll ($($newer[0].Name)): rebuild first"; exit 2 }
@@ -133,6 +138,12 @@ if ($WantKit) {
     Copy-Item $KitDll, $KitBundle "$ClientGame\BepInEx\plugins\Wubarrk-GuildyMcWarface\" -Force
 }
 Copy-Item $DriverDll "$ClientGame\BepInEx\plugins\TerrAutoTest\" -Force
+if ($RunQ) {
+    Expand-Archive $QuestZip "$Run\questmod-zip" -Force
+    New-Item -ItemType Directory -Force "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface" | Out-Null
+    Copy-Item "$Run\questmod-zip\plugins\*" "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface\" -Force
+    Log "QuestyMcTreasureface 0.1.0 installed from the released zip (QuestMod.dll sha256 $((Get-FileHash "$Run\questmod-zip\plugins\QuestMod.dll").Hash.Substring(0,12)))"
+}
 if ($RunL) {
     # The player's override folder (9L), in the private copy only: a key that wins, a language that exists only as an override (with an unknown key the mod must
     # ignore), and a file that is not JSON (a warning in the log, never an error). Written without a BOM; the driver reads these files back to know what to expect.
@@ -166,6 +177,7 @@ try {
     $env:TS_AUTOTEST_SAVEDIR = "$Run\saves"
     $env:TS_AUTOTEST_ONLY = $Only
     $env:TS_AUTOTEST_KIT = $(if ($WantKit) { "1" } else { "0" })
+    $env:TS_AUTOTEST_QUEST = $(if ($RunQ) { "1" } else { "0" })
     $env:TS_AUTOTEST_TRANSLATIONS = $(if ($RunL) { $Translations } else { "" })
     $cliArgs = @("--doorstop-enabled", "true", "--doorstop-target-assembly", "`"$ClientGame\BepInEx\core\BepInEx.Preloader.dll`"",
         "-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080", "-logFile", "`"$Run\Player.log`"")
@@ -189,7 +201,7 @@ try {
 finally {
     $ErrorActionPreference = "Continue"
     if ($client -and -not $client.HasExited) { $client.Kill() }
-    foreach ($v in "SteamAppId", "TS_AUTOTEST_OUT", "TS_AUTOTEST_TIMEOUT", "TS_EXPECT_VERSION", "TS_AUTOTEST_SAVEDIR", "TS_AUTOTEST_ONLY", "TS_AUTOTEST_KIT", "TS_AUTOTEST_TRANSLATIONS") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
+    foreach ($v in "SteamAppId", "TS_AUTOTEST_OUT", "TS_AUTOTEST_TIMEOUT", "TS_EXPECT_VERSION", "TS_AUTOTEST_SAVEDIR", "TS_AUTOTEST_ONLY", "TS_AUTOTEST_KIT", "TS_AUTOTEST_QUEST", "TS_AUTOTEST_TRANSLATIONS") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
     Copy-Item "$ClientGame\BepInEx\LogOutput.log" "$Run\LogOutput.log" -ErrorAction SilentlyContinue
     if ($hadReg) {
         cmd /c "reg export `"$RegKey`" `"$Run\registry-after-run.reg`" /y >nul 2>&1"

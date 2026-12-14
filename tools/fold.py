@@ -27,8 +27,14 @@ import shutil
 import sys
 import zipfile
 
-# Deterministic zip timestamp. 1980-01-01 is the earliest the zip format can encode.
-FIXED_DATE = (1980, 1, 1, 0, 0, 0)
+# Every entry carries the time the fold started (the owner's ruling of 2026-12-13, "The build time"; libs-Tools
+# HEXIUM-AND-THUNDERSTORE-PUBLISHING-FACTS.md, "A fixed zip stamp ..."). BepInEx caches a plugin's metadata keyed on the DLL's path
+# and write time, so a fixed 1980 stamp made an update in place run the new code under the old version's cached metadata. One time per
+# fold, local, the odd second dropped (the zip format holds even seconds). The same source no longer folds to the same zip: the zip
+# that is tested is the zip that ships, never a refold. Each fold appends its time and hashes to RELEASE-FOLDS.tsv.
+import time
+_t = time.localtime()
+FOLD_TIME = (_t.tm_year, _t.tm_mon, _t.tm_mday, _t.tm_hour, _t.tm_min, _t.tm_sec - _t.tm_sec % 2)
 
 # Order matters only for reproducibility, not for correctness.
 PACKAGE_FILES = ["manifest.json", "README.md", "CHANGELOG.md", "LICENSE.md", "icon.png"]
@@ -112,13 +118,27 @@ def pack(dist: pathlib.Path, version: str, staged_dll: pathlib.Path, staged_pdb:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for arcname, src in entries:
             assert "\\" not in arcname, f"backslash in entry name: {arcname!r}"
-            info = zipfile.ZipInfo(arcname, date_time=FIXED_DATE)
+            info = zipfile.ZipInfo(arcname, date_time=FOLD_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             z.writestr(info, src.read_bytes())
 
     digest = hashlib.sha256(staged_dll.read_bytes()).hexdigest()
+    zip_sha = hashlib.sha256(out.read_bytes()).hexdigest()
+    stamp = "%04d-%02d-%02d %02d:%02d:%02d local" % FOLD_TIME
+    with zipfile.ZipFile(out) as z:
+        assert z.testzip() is None, "zip integrity check failed"
+        assert hashlib.sha256(z.read("plugins/" + staged_dll.name)).hexdigest() == digest, "the zip's DLL is not the staged DLL"
     print(f"fold: {out.name}  ({len(entries)} entries, dll sha256 {digest[:16]}...)")
+    print(f"fold: entry time {stamp} (every entry); zip sha256 {zip_sha}")
+    # The release record: one row per fold, appended, never rewritten.
+    rec = dist.parent / "RELEASE-FOLDS.tsv"
+    new = not rec.exists()
+    with open(rec, "a", encoding="utf-8", newline="\n") as f:
+        if new:
+            f.write("# folded_at\tversion\tzip\tbytes\tzip_sha256\tdll_sha256  (tools/fold.py appends one row per fold; owner, 2026-12-13)\n")
+        f.write(f"{stamp}\t{version}\t{out.name}\t{out.stat().st_size}\t{zip_sha}\t{digest}\n")
+    print(f"fold: recorded in {rec.name}")
     return out
 
 

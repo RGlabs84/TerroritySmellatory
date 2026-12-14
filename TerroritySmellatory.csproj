@@ -21,7 +21,7 @@
          (records are length-prefixed and versioned, Core/Territory.cs, so an older reader skips it), but
          it still needs a floor raise whenever an older client would enforce or show something wrong
          without it, as 0.2.0's parts do. -->
-    <TSVersion>0.7.2</TSVersion>
+    <TSVersion>0.7.3</TSVersion>
     <!-- 0.3.0: the runic barrier is enforced by whichever game simulates a creature (its ZDO owner) and by a
          visitor's own game; a 0.2.x client reads the new flags as nothing and would let the monsters it owns,
          and itself, walk straight in.
@@ -53,6 +53,8 @@
          panel does not know the bit and its CleanFlags would strip Duel from every territory it saves. -->
     <!-- 0.7.2: a synced setting was renamed and split (MaxFoundedPerSide into MaxFoundedPerGuild and MaxFoundedPerPlayer), and an admin on 0.7.1 has neither
          the no-cost key nor the hidden-outpost commands, so a standard they place free would still make them its holder (release gate, step 5b). -->
+    <!-- 0.7.3: NOT raised. The quest areas (Integration/QuestBridge.cs) are a call the server makes into QuestyMcTreasureface in its own process: no synced
+         setting, no RPC and no wire field changed, so a 0.7.2 player gets nothing wrong against a 0.7.3 server (release gate, step 5b). -->
     <TSSyncFloor>0.7.2</TSSyncFloor>
     <Version>$(TSVersion)</Version>
 

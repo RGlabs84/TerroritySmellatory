@@ -197,14 +197,17 @@ namespace TerrAutoTest
                     ("U", "menus schema v2: the territory panel is one window - centred, kept on the screen, input gate, Esc, vanilla menus, drag, every tab", PhaseU),
                     ("L", "9L: ten languages word every key as the repo's files say, the player's override files, the panel in every script", PhaseL),
                     ("H", "0.7.2: an admin's no-cost standard, and hidden outposts raised as a player comes near, with pictures", PhaseH),
+                    ("Q", "0.7.3: quest areas - a territory named after a quest set narrows QuestyMcTreasureface's Tanners to its ground (only with -Only Q)", PhaseQ),
                 };
-                bool anySelected = phases.Any(ph => only.Length == 0 || only.IndexOf(ph.id, StringComparison.OrdinalIgnoreCase) >= 0);
+                // Q needs the quest mod installed beside this one, so it runs only when named (the runner installs the quest mod for it alone).
+                bool Picked(string id) => id == "Q" ? only.IndexOf("Q", StringComparison.OrdinalIgnoreCase) >= 0 : only.Length == 0 || only.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0;
+                bool anySelected = phases.Any(ph => Picked(ph.id));
                 // 9L trap 5: P and C read English sentences, and the game may be in the owner's language. The game's own switch (Localization.SetLanguage)
                 // sets it to English for the run; the registry key it writes is one the runner exports before and puts back after.
                 if (anySelected) yield return RunPhase("G", "the game's language for the run", ForceEnglish);
                 foreach (var ph in phases)
                 {
-                    if (only.Length > 0 && only.IndexOf(ph.id, StringComparison.OrdinalIgnoreCase) < 0) { phase = ph.id; Result("SKIP", ph.title, "not selected"); continue; }
+                    if (!Picked(ph.id)) { phase = ph.id; Result("SKIP", ph.title, "not selected"); continue; }
                     yield return RunPhase(ph.id, ph.title, ph.body);
                 }
                 if (anySelected) yield return RunPhase("G", "the game's language put back", RestoreLanguage);

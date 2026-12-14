@@ -104,6 +104,8 @@ namespace TerroritySmellatory
             Guarded("capture", () => Capture.Tick(dt));
             Guarded("standards", CaptureStandards.Tick);
             Guarded("hidden outposts", ScatteredCamps.Tick);
+            // 0.7.3: the server hands its territories to QuestyMcTreasureface, when that is installed (Integration/QuestBridge.cs).
+            Guarded("quest areas", QuestBridge.Tick);
             Guarded("panel", TerritoryPanel.Tick);
         }
 

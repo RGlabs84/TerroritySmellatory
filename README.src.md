@@ -28,25 +28,24 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 ---
 
-{{rune ᛟ | NEW IN {{version}} | HIDDEN OUTPOSTS · UNCLAIMED GROUND | 8b1e1e}}
+{{rune ᛟ | NEW IN {{version}} | QUEST AREAS · QUESTYMCTREASUREFACE | 8b1e1e}}
 
-**War camps can now hide across the whole world, waiting for whoever finds them first.** One command seeds them, on any size of world. Until a player comes near, nobody's game knows where they are, and then the camp stands there: palisade, gates, tents and braziers, unclaimed, for any guild or lone player to take.
+**Your territories now tell QuestyMcTreasureface where its quests belong.** With the quest mod on the server, every territory becomes a quest area named after it: a territory called *Meadowstead* keeps the quest set `meadowstead` to the quest givers standing inside it. Name a territory after a quest set, and that set's people are the ones in your town.
 
 | You | It |
 |---|---|
-| **are an admin, and run** `terr_scatterhidden` | hides ready-made camps over every kind of land, on ground the server levels for each one, away from territories, player buildings and the game's own places. `terr_scattered` tells you where they all are. |
-| **are an admin, and build an Outpost Standard at no cost** | an outpost nobody holds: no limit on how many, no least distance, and it never expires. Pay for the standard and it founds a camp of your own, as before. |
-| **found outposts as a player** | a guild and a player without one now have their own limits: {{key MaxFoundedPerGuild}} (10 unless the server says otherwise, all members together) and {{key MaxFoundedPerPlayer}} (6) |
+| **run QuestyMcTreasureface 0.1.0 or newer on the server** | the server hands it every territory, named after the territory (*The Nook* is the set `the-nook`), each part as a circle big enough to hold it. Nothing to set up. |
+| **name a territory after a quest set** | that set is offered only by the givers inside it. Rename or remove the territory and the set is open again: every giver of its job offers it, wherever they stand. |
+| **keep a `quest-sets.json`** | it wins: a set the file maps keeps the file's towns and areas. |
+| **do not run the quest mod** | nothing changes, and one line in the log says so. |
 
-{{shot screenshots/02-hidden-camp.jpg | A palisade war camp with two tents standing on levelled ground in the Plains | A hidden camp in the Plains, raised as a player came near, on ground the server levelled for it}}
+🔹 **The server alone makes the call.** Players need nothing new, and a 0.7.2 player can join a 0.7.3 server: the ServerSync floor stays 0.7.2. 🔹 **Neither mod needs the other.** The quest mod is found by name when the world loads. 🔹 **Territories that are not quest towns change nothing:** the quest mod ignores a set no quest uses. 🔹 **A quest giver placed with the quest mod's own `quest_bind`** keeps the town it was bound with in QuestyMcTreasureface 0.1.0; a territory places the quest mod's other people (Peons & Peasants townsfolk, for one).
 
-{{shot screenshots/03-marked-unclaimed.jpg | The game telling an admin that the outpost just placed is marked and unclaimed | An admin's standard built at no cost marks an outpost nobody holds, and the game says so}}
+🧪 **Tested (2026-12-14, on the build in this package).** Off the game: 18,790 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server with QuestyMcTreasureface 0.1.0: 0 failed of 41 checks, with territories made, recoloured, renamed, moved and removed and read back from the quest mod's own table; without it: 0 failed of 11. In the game with the quest mod: 20 passed, 0 failed: a territory named after the starter set kept it to the Tanner inside, and renaming or removing it opened the set again. The whole client test: 279 passed, 0 failed. A dedicated server with Groups and Guilds and one real game joined to it: 39 passed, 0 failed.
 
-🔹 **Everyone updates together.** The ServerSync floor is now 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place. 🔹 **Your own limit is kept.** A server that had set the old single limit to a number of its own keeps that number for both. 🔹 **Nothing is seeded by itself.** A world coming from 0.7.1 keeps every territory as it was, and no camp appears until an admin asks. 🔹 **Hidden camps need the war-camp kit,** GuildyMcWarface, on the server and every player. 🔹 **The ground stays levelled** when a camp is cleared with `terr_scatterclear`.
+⚠️ **What those tests could not show:** Peons & Peasants townsfolk themselves inside a territory (the test registered its quest givers the way Peons & Peasants does), a `quest-sets.json` that maps the same set, and a second real player.
 
-🧪 **Tested (2026-12-10, on the build in this package).** Off the game: 18,727 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server with the war-camp kit: 0 failed of 120 checks, hiding, raising and clearing camps and judging both limits. In the game: 276 passed, 0 failed, with three camps raised as a player came near, all 69 pieces of each still standing 45 seconds later, and one of them then taken by that player: the ground became theirs and their standard went up. A dedicated server with Groups and Guilds and one real game joined to it: 39 passed, 0 failed.
-
-⚠️ **What those tests could not show:** a second real player, so nobody has yet fought another over a hidden camp, and a Better Continents world. The size of a bigger world was checked against one's saved data, not by seeding it.
+---
 
 {{rune ᚾ | BEFORE YOU INSTALL | READ THIS | b8860b}}
 
@@ -83,7 +82,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 Every rule is a switch in the panel, and the panel is a window: drag it by any empty part and it opens there next time.
 
-{{shot screenshots/04-panel-all-territories.jpg | The territory panel's All tab listing six territories and the world PvP rule | Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule}}
+{{shot screenshots/02-panel-all-territories.jpg | The territory panel's All tab listing six territories and the world PvP rule | Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule}}
 
 <details>
 <summary>📖 <b>Read the saga</b> — who is bound, where territories overlap, and the doors</summary>
@@ -277,11 +276,17 @@ On neutral ground every side in the circle counts the same, the old holders too.
 
 The capture bar shows every player inside the outpost who is taking it, how far the bar has filled, and *Contested* when it is frozen.
 
-{{shot screenshots/05-capture-bar.jpg | The capture bar rising over an outpost while one side stands in its circle | The capture bar: one side alone in the circle, filling toward taking the outpost}}
+{{shot screenshots/03-capture-bar.jpg | The capture bar rising over an outpost while one side stands in its circle | The capture bar: one side alone in the circle, filling toward taking the outpost}}
 
 When the bar is full, that side holds the outpost: everyone is told, its lock begins, and with the war-camp kit its standard goes up at once.
 
-{{shot screenshots/06-camp-taken.jpg | A player's red standard standing in the middle of a palisade camp just after it was taken | The bar is full: the camp is theirs, their standard goes up in its middle, and the lock begins}}
+{{shot screenshots/04-camp-taken.jpg | A player's red standard standing in the middle of a palisade camp just after it was taken | The bar is full: the camp is theirs, their standard goes up in its middle, and the lock begins}}
+
+**Hidden outposts.** `terr_scatterhidden` hides ready-made war camps across the whole world, unclaimed, for whoever finds them first; each is raised only when a player first comes near. An admin who builds an Outpost Standard at no cost marks an outpost nobody holds.
+
+{{shot screenshots/05-hidden-camp.jpg | A palisade war camp with two tents standing on levelled ground in the Plains | A hidden camp in the Plains, raised as a player came near, on ground the server levelled for it}}
+
+{{shot screenshots/06-marked-unclaimed.jpg | The game telling an admin that the outpost just placed is marked and unclaimed | An admin's standard built at no cost marks an outpost nobody holds, and the game says so}}
 
 | For admins | |
 |---|---|
@@ -439,7 +444,7 @@ If the file cannot be read, the server says exactly where it is broken (line and
 
 | Run by the server, for everyone | Enforced in each player's own game | Needs it on the server and every player |
 |---|---|---|
-| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches | building, door and harvest protection · spawns · the runic barrier · PvP · no friendly fire between mates · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod ({{key RequireClientMod}}) |
+| saving territories · admin checks · raids · doors closing · posting the guards and answering their calls · every capture: who is in a circle, the bar, the shield, the lock, the standards, the supply caches · handing the territories to QuestyMcTreasureface | building, door and harvest protection · spawns · the runic barrier · PvP · no friendly fire between mates · Sanctuary · banners · the map · ground borders · no building in a capture circle · the capture bar and its notices | everything: the server sends every player the territories, and kicks a player without the mod ({{key RequireClientMod}}) |
 
 > ⚠️ **Versions must match.** The server refuses players on older versions of the mod; update the server and its players together. The floor is 0.7.2: the founding limit became two settings, and an admin on an older game would still end up holding every outpost they place at no cost.
 
@@ -453,6 +458,7 @@ If the file cannot be read, the server says exactly where it is broken (line and
 | **GuildyMcWarface** (the war-camp kit, 0.2.0 or newer) | Optional. It gives outposts their Outpost Standard, the piece that is raised when an outpost is taken and broken to make it neutral, and a supply cache; a player builds the standard to found an outpost. The two mods talk through the standard's own data and need no reference to each other. Without it outposts are taken without a standard (chapter VII). |
 | **Guilds** (Smoothbrain) | Optional. With it a guild is one side and can take and hold outposts, and guild mates never hurt each other; without it every side is one player. Reached by reflection, so it is never a hard dependency. |
 | **Groups** (Smoothbrain) | Optional. With it group mates never hurt each other, area blasts included, except on duel ground. Reached by reflection, never a hard dependency. |
+| **QuestyMcTreasureface** (0.1.0 or newer) | Optional, on the server. Each territory becomes a quest area named after it, so a territory named after a quest set keeps that set to the givers inside it (NEW IN). Reached by reflection, never a hard dependency; its own `quest-sets.json` wins a clash. |
 | **Better Continents** | Compatible. Nothing here assumes a world size, heights come from the game's own (Better Continents-patched) terrain, and a joining player gets the territories well after Better Continents' own download. |
 | **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down), and for outposts `TerroritySmellatory_Capture` (down): a whitelist must allow them. |
 
@@ -520,7 +526,7 @@ All safe to leave alone. `BepInEx/config/wubarrk.terroritysmellatory.cfg`, or Co
 
 {{rune ᛟ | CREDITS | THANK YOU | 1b1b1b | c9a227 | 1b1b1b}}
 
-**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) `5.4.2360` · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) `13.0.4` · ServerSync is compiled in. **Admins:** [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/). **Optional:** GuildyMcWarface 0.2.0 (the war-camp kit: outpost standards) and Smoothbrain's Guilds (guild sides).
+**Needs:** [BepInExPack Valheim](https://valheim.thunderstore.io/package/denikson/BepInExPack_Valheim/) `5.4.2360` · [JsonDotNET](https://valheim.thunderstore.io/package/ValheimModding/JsonDotNET/) `13.0.4` · ServerSync is compiled in. **Admins:** [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/). **Optional:** GuildyMcWarface 0.2.0 (the war-camp kit: outpost standards), Smoothbrain's Guilds (guild sides) and QuestyMcTreasureface 0.1.0 (territories as quest areas, on the server).
 
 - Inspired by HanonHeim's *BaseTerritory*.
 - The guards are ported from ValtimaOnline's town guards; the panel wears Wubarrk's shared VikingOS frame.

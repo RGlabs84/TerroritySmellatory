@@ -30,6 +30,7 @@ namespace TerroritySmellatory.Tests
         static partial void RulesGroups();        // tests/RulesTextTests.cs - 0.7.0: 9L of the rules' own words - the table, the territory's lines, the guards, the world's rule
         static partial void WireGroups();         // tests/WireTextTests.cs - 0.7.0 9L: the server's English answers as templates, matched back by the player's game
         static partial void FriendlyFireGroups(); // tests/FriendlyFireTests.cs - 0.7.1: no friendly fire between mates, and duel ground
+        static partial void QuestAreasGroups();   // tests/QuestAreasTests.cs - 0.7.3: territories handed to QuestyMcTreasureface as quest areas
 
         private static int Main(string[] args)
         {
@@ -95,6 +96,9 @@ namespace TerroritySmellatory.Tests
 
             // 0.7.1 groups.
             FriendlyFireGroups();
+
+            // 0.7.3 groups.
+            QuestAreasGroups();
 
             Console.WriteLine();
             Console.WriteLine($"{_passed} passed, {_failed} failed");

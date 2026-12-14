@@ -27,6 +27,9 @@ namespace TerroritySmellatory
         /// <summary>Bumped on every change; a peer is sent the list until it has been sent this revision.</summary>
         private static int _revision;
 
+        /// <summary>The list's revision, for whatever else must follow the territories (Integration/QuestBridge.cs).</summary>
+        internal static int Revision => _revision;
+
         private static float _syncTimer;
         private static int _rosterStamp;
         private static bool _syncNow;

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.3] - Quest Areas
+
+**Territories become QuestyMcTreasureface's quest areas.**
+
+- **With QuestyMcTreasureface (0.1.0 or newer) on the server, every territory is handed to it as a quest area** named after the territory: *Meadowstead* is the quest set `meadowstead`, *The Nook* is `the-nook`. Each part goes as a circle big enough to hold it. A territory named after a quest set keeps that set to the quest givers standing inside it; the quest mod ignores the names no quest uses, and its own `quest-sets.json` wins a clash.
+- **It follows the territories.** Made, renamed, moved, combined or removed, the server sends the whole list again at once; renamed away or removed, the set is open again (every giver of its job offers it, as with no territory). A refused list is asked again every 5 seconds.
+- **Optional, and on the server alone.** The quest mod is found by name when the world loads; without it nothing happens beyond one line in the log. No new setting, nothing new on the wire: the ServerSync floor stays 0.7.2, so 0.7.2 players can join.
+
 ## [0.7.2] - Hidden Outposts and Unclaimed Ground
 
 **Admins place outposts to be fought over, and whole worlds can be seeded with hidden ones.**
