@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.4] - Outposts for a Season
+
+**Another mod on the server can put outposts in the world and have a say in when they can be taken.** On its own nothing changes: every outpost, setting and command works as in 0.7.3.
+
+- **`OutpostHooks`, for other mods on the server.** They can place an unclaimed outpost with a ready-made camp, find it again after a restart, give it back to nobody, say whether an outpost may be taken just now, and how fast a side takes it. GuildyMcWarface's season points are the first to use it.
+- **A placed outpost is on the map from the start**; its camp (the same one the hidden outposts have) goes up when a player first comes near. They are kept in `BepInEx/config/TerroritySmellatory/worlds/<world>.placed.txt`.
+- **Two new lines on the screen**, only with such a mod: that an outpost cannot be taken because too few players of one side are on, and that an outpost belongs to nobody again.
+- Every player and the server update together: the ServerSync floor is 0.7.4.
+- English plus the nine languages for the new lines.
+
 ## [0.7.3] - Quest Areas
 
 **Territories become QuestyMcTreasureface's quest areas.**

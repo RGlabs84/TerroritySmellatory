@@ -21,6 +21,7 @@ namespace TerroritySmellatory
             ("ts_capture_expired", "$1 was never taken and is no more"),
             ("ts_capture_restored", "The standard of $1 fell while it was shielded. It has been put back."),
             ("ts_capture_marked", "$1 is marked and unclaimed. Its standard goes up for whoever takes it."),
+            ("ts_capture_reset", "$1 belongs to nobody again."),
             ("ts_capture_someone", "Someone"),
             ("ts_capture_an_outpost", "an outpost"),
 
@@ -45,6 +46,7 @@ namespace TerroritySmellatory
             ("ts_capture_hud_contested", "Contested"),
             ("ts_capture_hud_shield_away", "The holders of $1 are away. It cannot be taken now."),
             ("ts_capture_hud_shield_locked", "$1 was taken a short while ago. It cannot be attacked for $2."),
+            ("ts_capture_hud_shield_closed", "$1 cannot be taken now: too few players of one side are on."),
         };
     }
 }

@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "Sempre desligado em um posto avançado: lá, o pessoal de um mesmo lado luta lado a lado.",
   "ts_panel_pvp_duel": "Um campo de duelo é sempre uma zona de guerra: o PvP fica ligado à força enquanto Campo de duelo estiver ligado.",
   "ts_banner_pvp_on": "PvP: ligado",
-  "ts_banner_pvp_off": "PvP: desligado"
+  "ts_banner_pvp_off": "PvP: desligado",
+  "ts_capture_reset": "$1 volta a não pertencer a ninguém.",
+  "ts_capture_hud_shield_closed": "$1 não pode ser tomado agora: há poucos jogadores online de um dos lados."
 }

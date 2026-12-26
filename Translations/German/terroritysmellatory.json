@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "Auf einem Außenposten immer aus: Die eigenen Leute einer Seite kämpfen dort Seite an Seite.",
   "ts_panel_pvp_duel": "Ein Duellplatz ist immer ein Kriegsgebiet: PvP ist erzwungen, solange Duellplatz an ist.",
   "ts_banner_pvp_on": "PvP: An",
-  "ts_banner_pvp_off": "PvP: Aus"
+  "ts_banner_pvp_off": "PvP: Aus",
+  "ts_capture_reset": "$1 gehört wieder niemandem.",
+  "ts_capture_hud_shield_closed": "$1 kann gerade nicht eingenommen werden: Von einer Seite sind zu wenige Spieler da."
 }

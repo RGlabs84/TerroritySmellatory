@@ -31,13 +31,13 @@ namespace TerroritySmellatory
         internal static readonly int CampKey = "TS_camp".GetStableHashCode();
 
         private const float VanillaRadius = 10000f;
-        private const float RaiseMetres = 250f;         // a camp goes up when a player is this near...
-        private const float NotOnTopOfMetres = 65f;     // ...and nobody this near, so neither a wall nor the ground moves under somebody
+        internal const float RaiseMetres = 250f;         // a camp goes up when a player is this near...
+        internal const float NotOnTopOfMetres = 65f;     // ...and nobody this near, so neither a wall nor the ground moves under somebody
         private const float ApartMetres = 250f;         // from each other, and at least MinOutpostDistance from every outpost
         // The server levels a pad for the camp (Rules/CampTerrain.cs). How much the natural ground may rise and fall across it (56 m): rolling land is taken
         // from the start, and more only when a third of the tries found nothing. What the slope round it would come to is worked out for each spot (Level).
         // A longer slope looks gentler but reaches further into the hills: at 74 m every camp ended up in the Plains.
-        private static readonly float[] Relief = { 7f, 9f, 12f };
+        internal static readonly float[] Relief = { 7f, 9f, 12f };
         private const float MostDug = 7f;               // any point of the ground moved, up or down
         private const float MostSteeper = 1f;           // metres per metre the slope may add to the land's own (the owner approved such an edge, 2026-12-10)
         private const float DryMetres = 1f;             // above the water
@@ -234,7 +234,7 @@ namespace TerroritySmellatory
             return sb.ToString();
         }
 
-        private static string F(float v) => v.ToString("0", CultureInfo.InvariantCulture);
+        internal static string F(float v) => v.ToString("0", CultureInfo.InvariantCulture);
 
         private static void Step(Job job)
         {
@@ -318,7 +318,7 @@ namespace TerroritySmellatory
             return true;
         }
 
-        private static bool Within(float ax, float az, float bx, float bz, float metres)
+        internal static bool Within(float ax, float az, float bx, float bz, float metres)
         {
             float dx = ax - bx, dz = az - bz;
             return dx * dx + dz * dz < metres * metres;
@@ -345,7 +345,7 @@ namespace TerroritySmellatory
         }
 
         /// <summary>Dry, no lava, and level enough under the whole camp: the middle, then three rings, the widest first.</summary>
-        private static bool Level(GroundProbe probe, float x, float z, float relief)
+        internal static bool Level(GroundProbe probe, float x, float z, float relief)
         {
             float floor = GroundProbe.WaterLevel + DryMetres;
             float low = probe.HeightAt(x, z), high = low;
@@ -417,7 +417,7 @@ namespace TerroritySmellatory
             return false;
         }
 
-        private static bool PlayerBuilt(float x, float z)
+        internal static bool PlayerBuilt(float x, float z)
         {
             foreach (ZDO o in Near(new Vector3(x, 0f, z), NotOnTopOfMetres))
                 if (o.GetLong(ZDOVars.s_creator, 0L) != 0L) return true;
@@ -470,9 +470,11 @@ namespace TerroritySmellatory
             }
         }
 
-        private static bool Generated(CampSite s)
+        private static bool Generated(CampSite s) => Generated(s.X, s.Z);
+
+        internal static bool Generated(float x, float z)
         {
-            foreach (Vector2s zone in CampTerrain.Zones(s.X, s.Z))
+            foreach (Vector2s zone in CampTerrain.Zones(x, z))
                 if (!ZoneSystem.instance.IsZoneGenerated(zone)) return false;
             return true;
         }
@@ -489,8 +491,7 @@ namespace TerroritySmellatory
             }
 
             // Read now, not on the day it was picked: a hoe may have been there.
-            var before = new GroundProbe();
-            foreach (Vector2s zone in CampTerrain.Zones(s.X, s.Z)) before.HeightAt(zone.x * 64f, zone.y * 64f);   // a probe reads a zone's work when first asked: all of it now, before it changes
+            GroundProbe before = Before(s.X, s.Z);
             float pad = PadHeight(before, s.X, s.Z);
             var middle = new Vector3(s.X, pad, s.Z);
 
@@ -505,26 +506,47 @@ namespace TerroritySmellatory
             s.TerritoryId = made.Id;
             Save(out _);
 
+            Build(s.X, s.Z, s.Yaw, s.Id, "Hidden outposts: #" + s.Id, before, pad, true, false, out int built, out int cleared, out int moved);
+            Plugin.Log.LogInfo($"Hidden outposts: #{s.Id} raised as outpost #{made.Id} '{made.Name}' at ({F(s.X)}, {middle.y:0.#}, {F(s.Z)}): {built} of {CampLayout.Pieces.Length} pieces, {cleared} trees, rocks and plants cleared, {moved} points of ground levelled.");
+            return true;
+        }
+
+        /// <summary>The ground as it is now, for every zone a camp here touches: a probe reads a zone's work when first asked, so all of it is asked before it changes.</summary>
+        internal static GroundProbe Before(float x, float z)
+        {
+            var before = new GroundProbe();
+            foreach (Vector2s zone in CampTerrain.Zones(x, z)) before.HeightAt(zone.x * 64f, zone.y * 64f);
+            return before;
+        }
+
+        /// <summary>
+        /// The camp itself (0.7.4: a method of its own, for Rules/PlacedCamps.cs too): the ground levelled, what grew there cleared, the pieces put up.
+        /// <paramref name="key"/> goes on every piece. With <paramref name="missingOnly"/> a piece of this camp that still stands is left as it is.
+        /// </summary>
+        internal static void Build(float x0, float z0, float yaw, int key, string label, GroundProbe before, float pad, bool level, bool missingOnly,
+            out int built, out int cleared, out int moved)
+        {
+            var middle = new Vector3(x0, pad, z0);
             // The ground first: everything after it stands on what it became. If it cannot be levelled the camp still goes up, each piece on the ground it finds.
-            int moved = 0;
+            moved = 0;
             try
             {
-                moved = CampTerrain.Level(s.X, s.Z, pad, CampTerrain.Seed(s.X, s.Z));
+                if (level) moved = CampTerrain.Level(x0, z0, pad, CampTerrain.Seed(x0, z0));
             }
             catch (Exception ex)
             {
-                Plugin.Log.LogWarning($"Hidden outposts: the ground of #{s.Id} could not be levelled, so the camp follows it as it is: {ex.Message}");
+                Plugin.Log.LogWarning($"{label}: the ground could not be levelled, so the camp follows it as it is: {ex.Message}");
             }
             var probe = new GroundProbe();
 
             // What grew inside the walls goes; what grows on the slope round them moves up or down with the ground.
-            int cleared = 0;
+            cleared = 0;
             HashSet<int> growth = Growth();
             foreach (ZDO z in Near(middle, CampTerrain.Reach))
             {
                 if (!growth.Contains(z.GetPrefab()) || z.GetLong(ZDOVars.s_creator, 0L) != 0L) continue;
                 Vector3 at = z.GetPosition();
-                if (Within(at.x, at.z, s.X, s.Z, CampLayout.Radius))
+                if (Within(at.x, at.z, x0, z0, CampLayout.Radius))
                 {
                     Destroy(z);
                     cleared++;
@@ -534,24 +556,24 @@ namespace TerroritySmellatory
                 if (Mathf.Abs(shift) > 0.02f) CaptureStandards.WriteOwned(z, () => z.SetPosition(new Vector3(at.x, at.y + shift, at.z)));
             }
 
-            int built = 0;
+            built = 0;
+            List<ZDO> standing = missingOnly ? Near(middle, CampLayout.Radius + 2f).FindAll(z => z.GetInt(CampKey, 0) == key) : null;
             foreach (CampPiece local in CampLayout.Pieces)
             {
-                CampPiece p = CampLayout.Turned(local, s.Yaw);
+                CampPiece p = CampLayout.Turned(local, yaw);
                 int hash = p.Prefab.GetStableHashCode();
                 if (!ZNetScene.instance.HasPrefab(hash)) continue;
-                float x = s.X + p.X, z = s.Z + p.Z;
+                float x = x0 + p.X, z = z0 + p.Z;
+                if (standing != null && standing.Exists(o => o.GetPrefab() == hash && Within(o.GetPosition().x, o.GetPosition().z, x, z, 0.5f))) continue;
                 CaptureStandards.Author(hash, new Vector3(x, probe.HeightAt(x, z) + p.Up, z), p.Yaw, o =>
                 {
-                    o.Set(CampKey, s.Id);
+                    o.Set(CampKey, key);
                     // Nobody is a member of an outpost nobody holds, so a shut gate would be shut to everyone: they stand open until somebody takes it.
                     if (p.Prefab == CampLayout.Gate) o.Set(ZDOVars.s_state, 1);
                     if (p.Prefab == CampLayout.Cache) o.Set(ZDOVars.s_addedDefaultItems, true);   // empty: the supply rule fills it for whoever holds it
                 });
                 built++;
             }
-            Plugin.Log.LogInfo($"Hidden outposts: #{s.Id} raised as outpost #{made.Id} '{made.Name}' at ({F(s.X)}, {middle.y:0.#}, {F(s.Z)}): {built} of {CampLayout.Pieces.Length} pieces, {cleared} trees, rocks and plants cleared, {moved} points of ground levelled.");
-            return true;
         }
 
         /// <summary>The middle of the highest and the lowest ground under the camp, so it digs as much as it fills; never down at the water.</summary>
@@ -578,7 +600,7 @@ namespace TerroritySmellatory
             return set;
         }
 
-        private static void Destroy(ZDO z)
+        internal static void Destroy(ZDO z)
         {
             if (!z.IsOwner()) z.SetOwner(ZDOMan.GetSessionID());
             ZDOMan.instance.DestroyZDO(z);

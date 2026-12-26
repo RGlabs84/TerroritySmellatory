@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "Zawsze wyłączone na strażnicy: swoi walczą tam ramię w ramię.",
   "ts_panel_pvp_duel": "Plac pojedynków to zawsze strefa wojenna: PvP jest wymuszone, gdy Plac pojedynków jest włączony.",
   "ts_banner_pvp_on": "PvP: wł.",
-  "ts_banner_pvp_off": "PvP: wył."
+  "ts_banner_pvp_off": "PvP: wył.",
+  "ts_capture_reset": "$1 znów nie należy do nikogo.",
+  "ts_capture_hud_shield_closed": "$1 nie można teraz zdobyć: zbyt mało graczy jednej ze stron jest w grze."
 }

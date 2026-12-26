@@ -196,6 +196,9 @@ namespace TerroritySmellatory.Tests
             Check(CaptureClientMath.Bar(CapClientStatus(CapturePhase.Shielded, 0f, "", ShieldReason.None), 1f, true, true).Kind == CaptureClientMath.BarKind.None, "shielded with no reason to give: nothing to say");
             Check(CaptureClientMath.Bar(CapClientStatus(CapturePhase.Shielded, 0f, "", ShieldReason.Locked, -9), 1f, true, true).LockSeconds == 0, "a negative lock time reads 0");
 
+            Check(CaptureClientMath.Bar(CapClientStatus(CapturePhase.Shielded, 0f, "", ShieldReason.Closed), 1f, true, true).Kind == CaptureClientMath.BarKind.ShieldClosed
+                  && CaptureClientMath.Bar(CapClientStatus(CapturePhase.Shielded, 0f, "", ShieldReason.Closed), 1f, true, false).Kind == CaptureClientMath.BarKind.None, "closed by another mod (0.7.4): said, in the circle only");
+
             m = CaptureClientMath.Bar(CapClientStatus(CapturePhase.Rising, 1.7f), 0f, true, true);
             Check(m.Percent == 100 && m.Fraction == 1f, "a progress above 1 is a full bar");
             m = CaptureClientMath.Bar(CapClientStatus(CapturePhase.Rising, -0.5f), 0f, true, true);
@@ -279,6 +282,9 @@ namespace TerroritySmellatory.Tests
 
             w = CaptureClientMath.Wording(CapClientNotice(CaptureNoticeKind.Marked, "Outpost 3"), someone, anOutpost, metres);
             Check(w.Key == "ts_capture_marked" && w.Words.SequenceEqual(new[] { "Outpost 3" }) && w.Centre, "marked (0.7.2): the outpost, in the centre, to the admin who built the standard");
+
+            w = CaptureClientMath.Wording(CapClientNotice(CaptureNoticeKind.Reset, "North Pass"), someone, anOutpost, metres);
+            Check(w.Key == "ts_capture_reset" && w.Words.SequenceEqual(new[] { "North Pass" }) && !w.Centre, "nobody's again (0.7.4): the outpost, in the feed");
 
             foreach (FoundRefusal r in Enum.GetValues(typeof(FoundRefusal)))
             {
@@ -381,6 +387,13 @@ namespace TerroritySmellatory.Tests
             Check(!CampSite.Parse("3 1 2 0 0").Raised, "territory 0 is still hidden");
             foreach (string bad in new[] { null, "", "# a note about it all", "1 2 3", "x 1 2 0 0", "0 1 2 0 0", "1 NaN 2 0 0", "1 1 2 zz 0" })
                 Check(CampSite.Parse(bad) == null, $"'{bad}' is no site");
+
+            // 0.7.4: an outpost another mod placed
+            var placed = new PlacedCamp { Id = 3, X = 60.25f, Z = -1390f, Yaw = 90f, TerritoryId = 8, Built = true };
+            PlacedCamp back = PlacedCamp.Parse(placed.Line());
+            Check(back != null && back.Id == 3 && back.X == 60.25f && back.Z == -1390f && back.Yaw == 90f && back.TerritoryId == 8 && back.Built && !back.Levelled && back.PieceKey == -3, "a placed outpost's line reads back; its pieces' number is below zero, so never a hidden one's");
+            foreach (string bad in new[] { null, "", "# x", "1 2 3 4 5 1", "0 1 2 0 5 1 1", "1 1 2 0 0 1 1", "1 NaN 2 0 5 1 1", "a 1 2 0 5 1 1" })
+                Check(PlacedCamp.Parse(bad) == null, $"'{bad}' is no placed outpost");
         }
 
         private static void CapClientNoCount()
@@ -472,12 +485,12 @@ namespace TerroritySmellatory.Tests
             var words = new Dictionary<string, int>
             {
                 ["ts_capture_underattack"] = 1, ["ts_capture_taken"] = 2, ["ts_capture_fallen"] = 1, ["ts_capture_fallen_held"] = 2, ["ts_capture_founded"] = 2,
-                ["ts_capture_expired"] = 1, ["ts_capture_restored"] = 1, ["ts_capture_marked"] = 1, ["ts_capture_someone"] = 0, ["ts_capture_an_outpost"] = 0,
+                ["ts_capture_expired"] = 1, ["ts_capture_restored"] = 1, ["ts_capture_marked"] = 1, ["ts_capture_reset"] = 1, ["ts_capture_someone"] = 0, ["ts_capture_an_outpost"] = 0,
                 ["ts_capture_found_disabled"] = 1, ["ts_capture_found_toomany"] = 1, ["ts_capture_found_tooclose"] = 1, ["ts_capture_found_inside"] = 1,
                 ["ts_capture_found_unknown"] = 1, ["ts_capture_found_territories"] = 1, ["ts_capture_found_readonly"] = 1, ["ts_capture_found_other"] = 1,
                 ["ts_capture_refund"] = 0, ["ts_capture_refund_ground"] = 0, ["ts_capture_no_build"] = 1,
                 ["ts_capture_hud_rising"] = 1, ["ts_capture_hud_falling"] = 1, ["ts_capture_hud_contested"] = 0,
-                ["ts_capture_hud_shield_away"] = 1, ["ts_capture_hud_shield_locked"] = 2
+                ["ts_capture_hud_shield_away"] = 1, ["ts_capture_hud_shield_locked"] = 2, ["ts_capture_hud_shield_closed"] = 1
             };
             foreach (var kv in words)
             {

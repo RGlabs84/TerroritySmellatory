@@ -486,5 +486,7 @@
   "ts_panel_all_locked": "locked, $1 left",
   "ts_panel_map_unheld": "Unheld",
   "ts_panel_tip_holder": "Holder: $1",
-  "ts_panel_tip_owner": "Owner: $1"
+  "ts_panel_tip_owner": "Owner: $1",
+  "ts_capture_reset": "$1 belongs to nobody again.",
+  "ts_capture_hud_shield_closed": "$1 cannot be taken now: too few players of one side are on."
 }

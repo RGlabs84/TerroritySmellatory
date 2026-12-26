@@ -5,7 +5,7 @@
 # 🏰 TerroritySmellatory
 
 ![ᛏ TERRORITYSMELLATORY · MARK THE GROUND, SET THE RULES](https://img.shields.io/badge/TERRORITYSMELLATORY-MARK_THE_GROUND%2C_SET_THE_RULES-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNNSAxM1YxTTEgNUw1IDFMOSA1IiBmaWxsPSJub25lIiBzdHJva2U9IiNlMWNiODgiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
-![VERSION · 0.7.3](https://img.shields.io/badge/VERSION-0.7.3-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 0.7.4](https://img.shields.io/badge/VERSION-0.7.4-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER + CLIENT · INSTALL ON BOTH](https://img.shields.io/badge/SERVER_%2B_CLIENT-INSTALL_ON_BOTH-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | 🛡️ **18** | 🗺️ **8** | 🪓 **2** | 🔒 **Server** |
@@ -20,28 +20,30 @@ An admin sets a territory's rules in a small panel and marks its ground with Inf
 
 Players need only this mod: they see territories on the map and on the ground, and walking in announces the territory the way the game announces a new biome. Territories combine into any shape, a continent can hold its towns, each following the continent's rules until it sets its own, and any territory can be made an outpost that guilds and players fight over.
 
-![A territory's entry banner rising over the ground, with PvP: On in red under its name](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/01-hero-entry-banner.jpg)
+![A territory's entry banner rising over the ground, with PvP: On in red under its name](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/01-hero-entry-banner.jpg)
 
 *Walking in announces the territory the way the game announces a new biome, and says in red when PvP is forced on*
 
 ---
 
-![ᛟ NEW IN 0.7.3 · QUEST AREAS · QUESTYMCTREASUREFACE](https://img.shields.io/badge/NEW_IN_0.7.3-QUEST_AREAS_%C2%B7_QUESTYMCTREASUREFACE-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNiZjgzODMiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
+![ᛟ NEW IN 0.7.4 · OUTPOSTS FOR A SEASON](https://img.shields.io/badge/NEW_IN_0.7.4-OUTPOSTS_FOR_A_SEASON-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMiAxM0w4IDZMNSAyTDIgNkw4IDEzIiBmaWxsPSJub25lIiBzdHJva2U9IiNiZjgzODMiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4%3D)
 
-**Your territories now tell QuestyMcTreasureface where its quests belong.** With the quest mod on the server, every territory becomes a quest area named after it: a territory called *Meadowstead* keeps the quest set `meadowstead` to the quest givers standing inside it. Name a territory after a quest set, and that set's people are the ones in your town.
+**Another mod on the server can now put outposts in the world, and have a say in when they can be taken.** On its own nothing changes: every outpost, setting and command works as in 0.7.3.
 
-| You | It |
+| With such a mod on the server | |
 |---|---|
-| **run QuestyMcTreasureface 0.1.0 or newer on the server** | the server hands it every territory, named after the territory (*The Nook* is the set `the-nook`), each part as a circle big enough to hold it. Nothing to set up. |
-| **name a territory after a quest set** | that set is offered only by the givers inside it. Rename or remove the territory and the set is open again: every giver of its job offers it, wherever they stand. |
-| **keep a `quest-sets.json`** | it wins: a set the file maps keeps the file's towns and areas. |
-| **do not run the quest mod** | nothing changes, and one line in the log says so. |
+| 🏰 **outposts from a list** | they are on the map from the start, held by nobody. The ready-made camp goes up when the first player comes near |
+| ⚔️ **a capture can wait for an enemy** | an outpost can be closed while too few players of one side are on. Your game tells you why |
+| 🔄 **ground goes back to nobody** | an outpost can be freed again after some hours, and everybody is told |
+| ⚖️ **the weaker side is quicker** | the mod says how fast each side's bar fills |
 
-🔹 **The server alone makes the call.** Players need nothing new, and a 0.7.2 player can join a 0.7.3 server: the ServerSync floor stays 0.7.2. 🔹 **Neither mod needs the other.** The quest mod is found by name when the world loads. 🔹 **Territories that are not quest towns change nothing:** the quest mod ignores a set no quest uses. 🔹 **A quest giver placed with the quest mod's own `quest_bind`** keeps the town it was bound with in QuestyMcTreasureface 0.1.0; a territory places the quest mod's other people (Peons & Peasants townsfolk, for one).
+![A palisade camp with four gates and two tents on a clearing in a dark pine forest](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/02-placed-camp.jpg)
 
-🧪 **Tested (2026-12-14, on the build in this package).** Off the game: 18,790 checks, 0 failed. Against the game's own files (client and dedicated server, Valheim 1.0.32): every reference binds. On a dedicated server with QuestyMcTreasureface 0.1.0: 0 failed of 41 checks, with territories made, recoloured, renamed, moved and removed and read back from the quest mod's own table; without it: 0 failed of 11. In the game with the quest mod: 20 passed, 0 failed: a territory named after the starter set kept it to the Tanner inside, and renaming or removing it opened the set again. The whole client test: 279 passed, 0 failed. A dedicated server with Groups and Guilds and one real game joined to it: 39 passed, 0 failed.
+*A placed outpost in the Black Forest, up and waiting for somebody to take it.*
 
-⚠️ **What those tests could not show:** Peons & Peasants townsfolk themselves inside a territory (the test registered its quest givers the way Peons & Peasants does), a `quest-sets.json` that maps the same set, and a second real player.
+**GuildyMcWarface 0.4.0** is the first to use it, for the passes and outposts of a two-sided PvP season. 🔹 **Update the server and every player together:** the ServerSync floor is 0.7.4.
+
+🧪 **Tested (2026-12-26, Valheim 1.0.32).** Off the game: 18,839 checks, 0 failed. Against the game's own files, client and dedicated server: every reference binds. On a dedicated server beside GuildyMcWarface 0.4.0 and more than fifty other mods: nineteen outposts placed from a list, each with its whole camp, through a restart, a new season and a new world. On its own, 0.7.3 and 0.7.4 write the same log lines and the same territory file. ⚠️ **What those tests could not show:** the two new messages on a real screen, and a fight between two real sides.
 
 ---
 
@@ -52,7 +54,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 | 🤝 | you play on a **server** | install it on the **server and every player**, and update them together. The server refuses older versions: an older admin panel would switch the newest rules off in any territory it saved. |
 | 🛑 | you turn off `RequireClientMod` | a player without the mod is not bound by any territory. Protections run in each player's own game. Leave it on unless that is acceptable. |
 | 🔨 | you are the **admin** marking territories | install [Infinity Hammer](https://valheim.thunderstore.io/package/JereKuusela/Infinity_Hammer/) with Server Devcommands, and turn devcommands on. Players do not need it, and the panel can mark a circle without it. |
-| 🏴 | you want players to **found outposts**, with a real standard to raise and break | install **GuildyMcWarface 0.2.0** (the war-camp kit) on the server and every player. Optional: outposts you mark in the panel work without it, and are taken without a standard (chapter VII). **Guilds** is optional too: without it a side is one player. |
+| 🏴 | you want players to **found outposts**, with a real standard to raise and break | install **GuildyMcWarface** (the war-camp kit, 0.2.0 or newer) on the server and every player. Optional: outposts you mark in the panel work without it, and are taken without a standard (chapter VII). **Guilds** is optional too: without it a side is one player. |
 | ↩️ | you ever **roll the server back** | an older build enforces only the rules it knows and never saves over the newer territory file, so updating again finds it intact. A world with sub-territories should not go back to a build from before them, and a world with outposts not to one from before 0.7.0: it enforces the territories but does not know the Capturable rule, so every outpost is a plain territory there, and it never saves over the file. |
 
 ---
@@ -80,7 +82,7 @@ Players need only this mod: they see territories on the map and on the ground, a
 
 Every rule is a switch in the panel, and the panel is a window: drag it by any empty part and it opens there next time.
 
-![The territory panel's All tab listing six territories and the world PvP rule](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/02-panel-all-territories.jpg)
+![The territory panel's All tab listing six territories and the world PvP rule](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/03-panel-all-territories.jpg)
 
 *Every territory in the world on one tab: outposts, the duel ring, each one's size and distance, and the world's own PvP rule*
 
@@ -276,23 +278,23 @@ On neutral ground every side in the circle counts the same, the old holders too.
 
 The capture bar shows every player inside the outpost who is taking it, how far the bar has filled, and *Contested* when it is frozen.
 
-![The capture bar rising over an outpost while one side stands in its circle](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/03-capture-bar.jpg)
+![The capture bar rising over an outpost while one side stands in its circle](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/04-capture-bar.jpg)
 
 *The capture bar: one side alone in the circle, filling toward taking the outpost*
 
 When the bar is full, that side holds the outpost: everyone is told, its lock begins, and with the war-camp kit its standard goes up at once.
 
-![A player's red standard standing in the middle of a palisade camp just after it was taken](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/04-camp-taken.jpg)
+![A player's red standard standing in the middle of a palisade camp just after it was taken](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/05-camp-taken.jpg)
 
 *The bar is full: the camp is theirs, their standard goes up in its middle, and the lock begins*
 
 **Hidden outposts.** `terr_scatterhidden` hides ready-made war camps across the whole world, unclaimed, for whoever finds them first; each is raised only when a player first comes near. An admin who builds an Outpost Standard at no cost marks an outpost nobody holds.
 
-![A palisade war camp with two tents standing on levelled ground in the Plains](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/05-hidden-camp.jpg)
+![A palisade war camp with two tents standing on levelled ground in the Plains](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/06-hidden-camp.jpg)
 
 *A hidden camp in the Plains, raised as a player came near, on ground the server levelled for it*
 
-![The game telling an admin that the outpost just placed is marked and unclaimed](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.3/screenshots/06-marked-unclaimed.jpg)
+![The game telling an admin that the outpost just placed is marked and unclaimed](https://raw.githubusercontent.com/RGlabs84/TerroritySmellatory/v0.7.4/screenshots/07-marked-unclaimed.jpg)
 
 *An admin's standard built at no cost marks an outpost nobody holds, and the game says so*
 
@@ -557,9 +559,25 @@ If the file cannot be read, the server says exactly where it is broken (line and
 | **GuildyMcWarface** (the war-camp kit, 0.2.0 or newer) | Optional. It gives outposts their Outpost Standard, the piece that is raised when an outpost is taken and broken to make it neutral, and a supply cache; a player builds the standard to found an outpost. The two mods talk through the standard's own data and need no reference to each other. Without it outposts are taken without a standard (chapter VII). |
 | **Guilds** (Smoothbrain) | Optional. With it a guild is one side and can take and hold outposts, and guild mates never hurt each other; without it every side is one player. Reached by reflection, so it is never a hard dependency. |
 | **Groups** (Smoothbrain) | Optional. With it group mates never hurt each other, area blasts included, except on duel ground. Reached by reflection, never a hard dependency. |
-| **QuestyMcTreasureface** (0.1.0 or newer) | Optional, on the server. Each territory becomes a quest area named after it, so a territory named after a quest set keeps that set to the givers inside it (NEW IN). Reached by reflection, never a hard dependency; its own `quest-sets.json` wins a clash. |
+| **QuestyMcTreasureface** (0.1.0 or newer) | Optional, on the server. Each territory becomes a quest area named after it, so a territory named after a quest set keeps that set to the givers inside it (below). Reached by reflection, never a hard dependency; its own `quest-sets.json` wins a clash. |
 | **Better Continents** | Compatible. Nothing here assumes a world size, heights come from the game's own (Better Continents-patched) terrain, and a joining player gets the territories well after Better Continents' own download. |
 | **Servers with RPC whitelists** (such as Wonderland) | A regular player's game receives the territories and sends only a call for the guards; the territory requests come from admins. The connection messages for the guards are `TerroritySmellatory_GuardCall` (up) and `TerroritySmellatory_GuardNotice` (down), and for outposts `TerroritySmellatory_Capture` (down): a whitelist must allow them. |
+
+<details>
+<summary>📜 <b>Quest areas</b> — how territories and QuestyMcTreasureface work together</summary>
+
+**Your territories tell QuestyMcTreasureface where its quests belong.** With the quest mod on the server, every territory becomes a quest area named after it: a territory called *Meadowstead* keeps the quest set `meadowstead` to the quest givers standing inside it. Name a territory after a quest set, and that set's people are the ones in your town.
+
+| You | It |
+|---|---|
+| **run QuestyMcTreasureface 0.1.0 or newer on the server** | the server hands it every territory, named after the territory (*The Nook* is the set `the-nook`), each part as a circle big enough to hold it. Nothing to set up. |
+| **name a territory after a quest set** | that set is offered only by the givers inside it. Rename or remove the territory and the set is open again: every giver of its job offers it, wherever they stand. |
+| **keep a `quest-sets.json`** | it wins: a set the file maps keeps the file's towns and areas. |
+| **do not run the quest mod** | nothing changes, and one line in the log says so. |
+
+🔹 **The server alone makes the call.** Players need nothing new, and a 0.7.2 player can join a 0.7.3 server: the ServerSync floor stays 0.7.2. 🔹 **Neither mod needs the other.** The quest mod is found by name when the world loads. 🔹 **Territories that are not quest towns change nothing:** the quest mod ignores a set no quest uses. 🔹 **A quest giver placed with the quest mod's own `quest_bind`** keeps the town it was bound with in QuestyMcTreasureface 0.1.0; a territory places the quest mod's other people (Peons & Peasants townsfolk, for one).
+
+</details>
 
 Valheim 1.0, pure BepInEx, no Jotunn.
 

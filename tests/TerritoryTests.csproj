@@ -44,6 +44,7 @@
     <Compile Include="../Core/WorldSettings.cs" Link="Mod/WorldSettings.cs" />
     <Compile Include="../Core/CaptureTypes.cs" Link="Mod/CaptureTypes.cs" />
     <Compile Include="../Core/CampLayout.cs" Link="Mod/CampLayout.cs" />
+    <Compile Include="../Core/PlacedCamp.cs" Link="Mod/PlacedCamp.cs" />
     <Compile Include="../Core/CaptureView.cs" Link="Mod/CaptureView.cs" />
     <Compile Include="../Core/CaptureMath.cs" Link="Mod/CaptureMath.cs" />
     <Compile Include="../Core/SupplyMath.cs" Link="Mod/SupplyMath.cs" />

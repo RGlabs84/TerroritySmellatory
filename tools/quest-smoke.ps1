@@ -33,8 +33,10 @@ if (-not (Test-Path $Driver)) { Write-Output "smoke: missing $Driver - build it 
 if ((Get-Item $Driver).LastWriteTime -lt (Get-Item $Dll).LastWriteTime) { Write-Output 'smoke: the driver is older than the mod - rebuild it'; exit 2 }
 
 New-Item -ItemType Directory -Force $Out, "$Out\saves" | Out-Null
-robocopy $Steam $Game /MIR /XD BepInEx /XF winhttp.dll doorstop_config.ini /R:2 /W:5 /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { Write-Output "smoke: copying the server failed (robocopy $LASTEXITCODE)"; exit 2 }
+# 2026-12-14: hard links to one shared read-only game copy (Autotester Standard 2.3, rule 2.2), not a full private copy
+. (Join-Path $env:USERPROFILE "WubarrkCODING\ValheimMods\libs-Tools\rig\Sync-LinkedGame.ps1")
+$sync = Sync-LinkedGame -Steam $Steam -Game $Game
+if (-not $sync.Ok) { Write-Output "smoke: copying the server failed ($($sync.Error))"; exit 2 }
 if (-not (Test-Path $Pack)) { Expand-Archive "$LT\denikson-BepInExPack_Valheim-5.4.2360.zip" (Split-Path $Pack) -Force }
 Copy-Item "$Pack\winhttp.dll", "$Pack\doorstop_config.ini" $Game -Force
 

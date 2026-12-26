@@ -39,7 +39,7 @@
 # What it does NOT cover: a second player (no hit is ever landed on anyone), a dedicated server with remote clients, a mouse click on the panel.
 #
 # Exit: 0 PASS, 1 FAIL, 2 setup error (nothing run), 3 not safe to start, 4 NOT ASSESSED (did not finish, or checks skipped).
-param([string]$Only = "", [int]$Timeout = 0, [string]$Zip = "", [switch]$NoKit, [switch]$Keep, [switch]$Dry)
+param([string]$Only = "", [int]$Timeout = 0, [string]$Zip = "", [switch]$NoKit, [switch]$Keep, [switch]$Dry, [string]$QuestDll = "")
 $ErrorActionPreference = "Stop"
 if ($Only -and $Only -notmatch '(?i)^[PCULHQ]+$') { Write-Output "-Only takes the letters P, C, U, L, H and Q (any of them, any case); got '$Only'"; exit 2 }
 
@@ -65,6 +65,9 @@ $RunH = (-not $Only) -or ($Only -match "(?i)h")
 #     heavy.ps1 6G terr-client-quest <this file> -Only Q
 $RunQ = ($Only -match "(?i)q")
 $QuestZip = (Join-Path (Split-Path $Mod -Parent) "QuestieMcTreasure\HexiumDist\QuestyMcTreasureface-v0.1.0.zip")
+# -QuestDll <QuestMod.dll>: phase Q against that build of the quest mod instead of the released zip, and its bound-sign checks Q08/Q09 too
+# (QuestyMcTreasureface 0.1.1 places a giver bound with no town by areas; 0.1.0 did not).
+if ($QuestDll -and -not $RunQ) { Write-Output "-QuestDll is for phase Q: add -Only Q"; exit 2 }
 $WantKit = ($RunC -or $RunH) -and (-not $NoKit)
 $Phases = (@(if ($RunP) { "P" }) + @(if ($RunC) { "C" }) + @(if ($RunU) { "U" }) + @(if ($RunL) { "L" }) + @(if ($RunH) { "H" }) + @(if ($RunQ) { "Q" })) -join " "
 $Translations = "$Mod\Translations"
@@ -90,7 +93,7 @@ $need = @($BepZip, "$SteamClient\valheim.exe", $DriverDll)
 if ($Zip) { $need += $Zip } else { $need += $ModDll }
 if ($WantKit) { $need += $KitDll; $need += $KitBundle }
 if ($RunL) { $need += $Translations }
-if ($RunQ) { $need += $QuestZip }
+if ($RunQ) { $need += $(if ($QuestDll) { $QuestDll } else { $QuestZip }) }
 foreach ($f in $need) { if (-not (Test-Path $f)) { Write-Output "missing $f"; exit 2 } }
 $newer = @(Get-ChildItem $Mod -Include *.cs, *.csproj -Recurse -File | Where-Object { $_.FullName -notmatch '\\(bin|obj|tools|tests|unity|unity-project|HexiumDist)\\' } | Where-Object { $_.LastWriteTime -gt (Get-Item $ModDll).LastWriteTime })
 if (-not $Zip -and $newer.Count -gt 0) { Write-Output "the mod source is newer than $ModDll ($($newer[0].Name)): rebuild first"; exit 2 }
@@ -120,8 +123,10 @@ Log "run $Ts"
 
 # ---- private game copy, BepInEx, the mods ---------------------------------------------------------------------------------------------------------
 Log "mirroring the client into $ClientGame (first time: a few GB; afterwards only what changed)"
-robocopy $SteamClient $ClientGame /MIR /XD BepInEx /XF winhttp.dll doorstop_config.ini /R:2 /W:5 /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { Log "copying the client failed (robocopy $LASTEXITCODE)"; exit 2 }
+# 2026-12-14: hard links to one shared read-only game copy (Autotester Standard 2.3, rule 2.2), not a full private copy
+. (Join-Path $env:USERPROFILE "WubarrkCODING\ValheimMods\libs-Tools\rig\Sync-LinkedGame.ps1")
+$sync = Sync-LinkedGame -Steam $SteamClient -Game $ClientGame
+if (-not $sync.Ok) { Log "copying the client failed ($($sync.Error))"; exit 2 }
 if (-not (Test-Path "$Pack\BepInExPack_Valheim")) { Expand-Archive $BepZip $Pack -Force }
 $bp = "$Pack\BepInExPack_Valheim"
 Copy-Item "$bp\winhttp.dll", "$bp\doorstop_config.ini" $ClientGame -Force
@@ -139,10 +144,15 @@ if ($WantKit) {
 }
 Copy-Item $DriverDll "$ClientGame\BepInEx\plugins\TerrAutoTest\" -Force
 if ($RunQ) {
-    Expand-Archive $QuestZip "$Run\questmod-zip" -Force
     New-Item -ItemType Directory -Force "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface" | Out-Null
-    Copy-Item "$Run\questmod-zip\plugins\*" "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface\" -Force
-    Log "QuestyMcTreasureface 0.1.0 installed from the released zip (QuestMod.dll sha256 $((Get-FileHash "$Run\questmod-zip\plugins\QuestMod.dll").Hash.Substring(0,12)))"
+    if ($QuestDll) {
+        Copy-Item $QuestDll "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface\QuestMod.dll" -Force
+        Log "QuestyMcTreasureface from -QuestDll $QuestDll (QuestMod.dll sha256 $((Get-FileHash $QuestDll).Hash.Substring(0,12))); bound-sign checks Q08/Q09 on"
+    } else {
+        Expand-Archive $QuestZip "$Run\questmod-zip" -Force
+        Copy-Item "$Run\questmod-zip\plugins\*" "$ClientGame\BepInEx\plugins\Wubarrk-QuestyMcTreasureface\" -Force
+        Log "QuestyMcTreasureface 0.1.0 installed from the released zip (QuestMod.dll sha256 $((Get-FileHash "$Run\questmod-zip\plugins\QuestMod.dll").Hash.Substring(0,12)))"
+    }
 }
 if ($RunL) {
     # The player's override folder (9L), in the private copy only: a key that wins, a language that exists only as an override (with an unknown key the mod must
@@ -178,6 +188,7 @@ try {
     $env:TS_AUTOTEST_ONLY = $Only
     $env:TS_AUTOTEST_KIT = $(if ($WantKit) { "1" } else { "0" })
     $env:TS_AUTOTEST_QUEST = $(if ($RunQ) { "1" } else { "0" })
+    $env:TS_AUTOTEST_QUEST_BOUND = $(if ($RunQ -and $QuestDll) { "1" } else { "0" })
     $env:TS_AUTOTEST_TRANSLATIONS = $(if ($RunL) { $Translations } else { "" })
     $cliArgs = @("--doorstop-enabled", "true", "--doorstop-target-assembly", "`"$ClientGame\BepInEx\core\BepInEx.Preloader.dll`"",
         "-screen-fullscreen", "0", "-screen-width", "1920", "-screen-height", "1080", "-logFile", "`"$Run\Player.log`"")
@@ -201,7 +212,7 @@ try {
 finally {
     $ErrorActionPreference = "Continue"
     if ($client -and -not $client.HasExited) { $client.Kill() }
-    foreach ($v in "SteamAppId", "TS_AUTOTEST_OUT", "TS_AUTOTEST_TIMEOUT", "TS_EXPECT_VERSION", "TS_AUTOTEST_SAVEDIR", "TS_AUTOTEST_ONLY", "TS_AUTOTEST_KIT", "TS_AUTOTEST_QUEST", "TS_AUTOTEST_TRANSLATIONS") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
+    foreach ($v in "SteamAppId", "TS_AUTOTEST_OUT", "TS_AUTOTEST_TIMEOUT", "TS_EXPECT_VERSION", "TS_AUTOTEST_SAVEDIR", "TS_AUTOTEST_ONLY", "TS_AUTOTEST_KIT", "TS_AUTOTEST_QUEST", "TS_AUTOTEST_QUEST_BOUND", "TS_AUTOTEST_TRANSLATIONS") { Remove-Item "Env:\$v" -ErrorAction SilentlyContinue }
     Copy-Item "$ClientGame\BepInEx\LogOutput.log" "$Run\LogOutput.log" -ErrorAction SilentlyContinue
     if ($hadReg) {
         cmd /c "reg export `"$RegKey`" `"$Run\registry-after-run.reg`" /y >nul 2>&1"

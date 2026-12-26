@@ -13,6 +13,10 @@
 //   Q03 "Meadowstead" made round the inside Tanner: the quest mod holds its circle, the inside Tanner offers, the outside one offers nothing
 //   Q04 renamed "Elsewhere Hall": the old set is gone from the quest mod and both offer again      Q05 renamed back: narrowed again
 //   Q06 removed: the quest mod holds none of ours and both offer      Q07 the two Tanners unregistered; no call refused
+//   Q08/Q09 ONLY when the runner was given a quest mod DLL (-QuestDll, TS_AUTOTEST_QUEST_BOUND=1; QuestyMcTreasureface 0.1.1 fixed what
+//   0.1.0 lacked): three signs bound with quest_bindzdo. Q08, with 'Meadowstead' mapped: a sign with no town inside offers, one with no
+//   town outside offers nothing, one bound to the town 'meadowstead' offers wherever it stands. Q09, renamed away: the no-town sign
+//   outside offers again. Without -QuestDll they write no row at all.
 // NOT shown here: Peons & Peasants people (the quest mod's own joint test J), a dedicated server with a remote player, a quest-sets.json clash.
 using System;
 using System.Collections;
@@ -64,6 +68,33 @@ namespace TerrAutoTest
 
         static string QMarks() => $"inside {QMark(QInside)}, outside {QMark(QOutside)} (1 offer, 0 none)";
 
+        const string QSignIn = "terrq.sign.in", QSignOut = "terrq.sign.out", QSignTown = "terrq.sign.town";
+        static string QSignMarks() => $"no-town sign inside {QMark(QSignIn)}, no-town sign outside {QMark(QSignOut)}, sign bound to 'meadowstead' (outside) {QMark(QSignTown)} (1 offer, 0 none)";
+
+        static string QRun(string line)
+        {
+            global::Console c = global::Console.instance;
+            if (c == null) return "no console";
+            c.TryRunCommand(line, false, true);
+            var lines = c.m_chatBuffer.Skip(Math.Max(0, c.m_chatBuffer.Count - 2)).Select(x => System.Text.RegularExpressions.Regex.Replace(x ?? "", "<[^>]+>", "").Trim()).Where(x => x.Length > 0).ToList();
+            return lines.Count == 0 ? "(the console printed nothing)" : string.Join(" / ", lines);
+        }
+
+        static GameObject QSign(Vector3 at)
+        {
+            GameObject prefab = ZNetScene.instance.GetPrefab("sign");
+            if (prefab == null) return null;
+            at.y = ZoneSystem.instance.GetGroundHeight(at);
+            return UnityEngine.Object.Instantiate(prefab, at, Quaternion.identity);
+        }
+
+        static string QBind(GameObject g, string id, string town, string name)
+        {
+            ZDO z = g != null ? g.GetComponent<ZNetView>()?.GetZDO() : null;
+            if (z == null) return "no ZDO";
+            return QRun($"quest_bindzdo {z.m_uid.UserID.ToString(IC)} {z.m_uid.ID.ToString(IC)} {id} Tanner {town} {name}");
+        }
+
         static IEnumerator PhaseQ()
         {
             Player me = Player.m_localPlayer;
@@ -79,7 +110,7 @@ namespace TerrAutoTest
             try { has = (bool)QApi().GetMethod("Has").Invoke(null, new object[] { "areas" }); } catch (Exception) { }
             yield return WaitFor(() => QReady() && QuestBridge.State != null && QuestBridge.State.Accepted != null, 30f);
             Check(has && waitOk && QuestBridge.State.Refusals == 0,
-                "Q01 the quest mod 0.1.0 is loaded and says Has(\"areas\"), and the bridge found it and its first list was taken",
+                "Q01 the quest mod is loaded and says Has(\"areas\"), and the bridge found it and its first list was taken",
                 $"QuestMod {QApi().Assembly.GetName().Version}; Has(areas) {has}; journal ready {QReady()}; bridge calls {QuestBridge.State?.Calls}, refused {QuestBridge.State?.Refusals}, taken '{QuestBridge.State?.Accepted}'");
 
             // ---- Q02: two Tanners with no town, registered as Peons & Peasants registers its people: the open set is offered by both
@@ -122,6 +153,26 @@ namespace TerrAutoTest
             yield return WaitFor(() => QMark(QInside) == 1 && QMark(QOutside) == 0, 30f);
             Check(okBack && waitOk, "Q05 renamed back to 'Meadowstead': narrowed again, only the Tanner inside offers", QMarks());
 
+            // ---- Q08/Q09: bound signs, only against a quest mod DLL the runner was given (0.1.1's fix)
+            var signs = new List<GameObject>();
+            bool bound = Environment.GetEnvironmentVariable("TS_AUTOTEST_QUEST_BOUND") == "1";
+            if (bound)
+            {
+                GameObject sIn = QSign(inPos + fwd * 2f), sOut = QSign(outPos - fwd * 2f), sTown = QSign(outPos - fwd * 5f);
+                signs.AddRange(new[] { sIn, sOut, sTown });
+                yield return null;
+                yield return null;
+                string b1 = QBind(sIn, QSignIn, "-", "Sign Inside"), b2 = QBind(sOut, QSignOut, "-", "Sign Outside"), b3 = QBind(sTown, QSignTown, "meadowstead", "Sign Of The Town");
+                yield return WaitFor(() => QMark(QSignIn) == 1 && QMark(QSignOut) == 0 && QMark(QSignTown) == 1, 30f);
+                Check(waitOk, "Q08 'meadowstead' mapped by the territory: a sign bound with no town inside it offers, one with no town outside offers nothing, one bound to the town 'meadowstead' offers though it stands outside",
+                    $"QuestMod {QApi().Assembly.GetName().Version}; {QSignMarks()}; the console said '{b1}', '{b2}', '{b3}'");
+                Territory away = TerritoryStore.Get(made.Id).Clone();
+                away.Name = "Elsewhere Hall";
+                bool okAway = TerritoryServer.ServerEdit(away, "the test renames Meadowstead again");
+                yield return WaitFor(() => QMark(QSignIn) == 1 && QMark(QSignOut) == 1 && QMark(QSignTown) == 1, 30f);
+                Check(okAway && waitOk, "Q09 renamed away: the set is open again, so the no-town sign outside offers too (and the other two still do)", QSignMarks());
+            }
+
             // ---- Q06: removed, open again
             bool okDel = TerritoryServer.ServerDelete(TerritoryStore.Get(made.Id), "the test removes it");
             yield return WaitFor(() => QOurs()?.Count == 0 && QMark(QInside) == 1 && QMark(QOutside) == 1, 30f);
@@ -129,6 +180,13 @@ namespace TerrAutoTest
                 $"the quest mod holds {QOurs()?.Count} of ours; {QMarks()}; bridge calls {QuestBridge.State.Calls}");
 
             // ---- Q07: clean up
+            if (bound)
+            {
+                foreach (string id in new[] { QSignIn, QSignOut, QSignTown }) QRun("quest_unbind " + id);
+                yield return WaitFor(() => QMark(QSignIn) == 0 && QMark(QSignOut) == 0 && QMark(QSignTown) == 0, 15f);
+                foreach (GameObject g in signs)
+                    if (g != null) ZNetScene.instance.Destroy(g);
+            }
             bool unreg = false;
             try { unreg = (bool)QApi().GetMethod("UnregisterGivers").Invoke(null, new object[] { QOwner }); } catch (Exception ex) { Log("UnregisterGivers threw: " + ex); }
             yield return WaitFor(() => QMark(QInside) == 0 && QMark(QOutside) == 0, 15f);

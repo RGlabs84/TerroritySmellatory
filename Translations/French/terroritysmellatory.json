@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "Toujours désactivé sur un avant-poste : les membres d'un même camp y combattent côte à côte.",
   "ts_panel_pvp_duel": "Un terrain de duel est toujours une zone de guerre : le PvP est forcé tant que Terrain de duel est activé.",
   "ts_banner_pvp_on": "PvP : activé",
-  "ts_banner_pvp_off": "PvP : désactivé"
+  "ts_banner_pvp_off": "PvP : désactivé",
+  "ts_capture_reset": "$1 n'appartient de nouveau à personne.",
+  "ts_capture_hud_shield_closed": "$1 ne peut pas être pris maintenant : trop peu de joueurs d'un camp sont connectés."
 }

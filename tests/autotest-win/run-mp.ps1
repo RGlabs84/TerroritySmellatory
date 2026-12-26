@@ -84,8 +84,10 @@ function Install-Profile($game) {
 }
 foreach ($pair in @(@($SteamClient, $ClientGame), @($SteamServer, $ServerGame))) {
     Log "mirroring $($pair[0]) into $($pair[1]) (first time: a few GB; afterwards only what changed)"
-    robocopy $pair[0] $pair[1] /MIR /XD BepInEx /XF winhttp.dll doorstop_config.ini /R:2 /W:5 /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { Log "copying failed (robocopy $LASTEXITCODE)"; exit 2 }
+    # 2026-12-14: hard links to one shared read-only game copy (Autotester Standard 2.3, rule 2.2), not a full private copy
+    . (Join-Path $env:USERPROFILE "WubarrkCODING\ValheimMods\libs-Tools\rig\Sync-LinkedGame.ps1")
+    $sync = Sync-LinkedGame -Steam $pair[0] -Game $pair[1]
+    if (-not $sync.Ok) { Log "copying failed ($($sync.Error))"; exit 2 }
     Install-Profile $pair[1]
 }
 Get-ChildItem "$ClientGame\BepInEx\plugins", "$ServerGame\BepInEx\plugins" -Recurse -Filter *.dll | Get-FileHash | ForEach-Object { "$($_.Hash)  $($_.Path)" } | Set-Content "$W\dll.sha256"

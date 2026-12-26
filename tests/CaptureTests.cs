@@ -19,6 +19,7 @@ namespace TerroritySmellatory.Tests
             Run("capture: the step with a standard standing - nothing to take, only Shielded or Idle", CapStepStandard);
             Run("capture: the step without the kit - starts refused while shielded, a running attack is not, defenders freeze it", CapStepNoKit);
             Run("capture: what a game was last told - reset, and who is shielded", CapView);
+            Run("capture: 0.7.4 - closed by another mod, and one side faster; without one, step for step as before", CapClosedAndRate);
             Run("record: Capturable is bit 16, known, in no default set; the helpers read and write the holder", CapRecordHelpers);
             Run("record: version 4 round-trips every capture field; a version 3 reader stops early; a version 3 record reads at the defaults", CapRecordWire);
             Run("rule 9: Capturable takes StructureProtect and the visitors option away, forces PvP on, and is never followed", CapRule9Flags);
@@ -106,6 +107,62 @@ namespace TerroritySmellatory.Tests
 
         private static Territory CapLand(int id, string name, float x, float z, float half, TerritoryFlags flags = TerritoryFlags.None) =>
             new Territory { Id = id, Name = name, Kind = TerritoryShapeKind.Circle, X = x, Z = z, HalfX = half, HalfZ = half, Flags = flags };
+
+        private static void CapClosedAndRate()
+        {
+            CaptureSettings s = CapSettings();
+            CaptureSide none = CaptureSide.None;
+
+            // closed, neutral ground: no bar starts; one that runs goes on to its end; it still falls when they leave
+            CaptureProgress bar = CapBar(0f, none);
+            CaptureStepResult r = CapStep(bar, none, true, ShieldReason.Closed, 5f, s, (CapA, 1));
+            Check(r.Phase == CapturePhase.Shielded && bar.Seconds == 0f && bar.Owner.IsNone && !r.Captured, "closed: nobody starts on neutral ground, and is told so");
+            r = CapStep(bar, none, false, ShieldReason.Closed, 5f, s, (CapA, 1));
+            Check(r.Phase == CapturePhase.Shielded && bar.Seconds == 0f, "...nor without the kit");
+            bar = CapBar(97f, CapA);
+            r = CapStep(bar, none, true, ShieldReason.Closed, 5f, s, (CapA, 1));
+            Check(r.Captured && r.Taker == CapA, "a capture already running runs to its end: somebody logging off does not stop it");
+            bar = CapBar(20f, CapA);
+            r = CapStep(bar, none, true, ShieldReason.Closed, 5f, s);
+            Check(r.Phase == CapturePhase.Falling && bar.Seconds == 10f, "...and falls as always when they leave");
+            bar = CapBar(20f, CapA);
+            Check(CapStep(bar, none, true, ShieldReason.Closed, 5f, s, (CapA, 1), (CapB, 1)).Phase == CapturePhase.Contested && bar.Seconds == 20f, "...and is contested as always");
+            bar = CapBar(0f, none);
+            Check(CapStep(bar, CapH, true, ShieldReason.Closed, 5f, s, (CapA, 1)).Phase == CapturePhase.Shielded, "closed, held, its standard standing: shielded");
+            Check(CapStep(bar, CapH, false, ShieldReason.Closed, 5f, s, (CapA, 1)).Phase == CapturePhase.Shielded && bar.Seconds == 0f, "closed, held, without the kit: no start");
+            Check(CapStep(bar, none, true, ShieldReason.Locked, 5f, s, (CapA, 1)).Phase == CapturePhase.Rising, "the two older reasons mean nothing on neutral ground, as before");
+
+            // the rate
+            bar = CapBar(0f, none);
+            CaptureMath.Step(bar, none, true, ShieldReason.None, CapHere((CapA, 1)), 10f, in s, 1.5f);
+            Check(bar.Seconds == 15f, "half as fast again: 15 seconds of bar in 10");
+            CaptureMath.Step(bar, none, true, ShieldReason.None, CapHere(), 5f, in s, 1.5f);
+            Check(bar.Seconds == 5f, "it falls at the usual rate, whatever the rate it rises at");
+            foreach (float bad in new[] { 0f, -2f, float.NaN, float.PositiveInfinity })
+            {
+                bar = CapBar(0f, none);
+                CaptureMath.Step(bar, none, true, ShieldReason.None, CapHere((CapA, 1)), 10f, in s, bad);
+                Check(bar.Seconds == 10f, $"a rate of {bad} is 1");
+            }
+
+            // 20,000 random steps: with no rate given and never closed, the rule and its 0.7.3 form (rate 1) agree in every number
+            var rnd = new Random(74);
+            CaptureSide[] sides = { CapA, CapB, CapH };
+            int differ = 0;
+            for (int i = 0; i < 20000; i++)
+            {
+                float at = rnd.Next(3) == 0 ? 0f : (float)rnd.NextDouble() * 100f;
+                CaptureSide owner = sides[rnd.Next(3)], holder = rnd.Next(2) == 0 ? none : CapH;
+                CaptureProgress one = CapBar(at, owner), two = CapBar(at, owner);
+                var shield = holder.IsNone ? ShieldReason.None : (ShieldReason)rnd.Next(3);
+                List<SidePresence> here = sides.Where(_ => rnd.Next(2) == 0).Select(x => new SidePresence { Side = x, Count = rnd.Next(1, 4) }).ToList();
+                float dt = (float)rnd.NextDouble() * 3f;
+                bool kit = rnd.Next(2) == 0;
+                CaptureStepResult a = CaptureMath.Step(one, holder, kit, shield, here, dt, in s), b = CaptureMath.Step(two, holder, kit, shield, here, dt, in s, 1f);
+                if (one.Seconds != two.Seconds || !(one.Owner == two.Owner) || a.Phase != b.Phase || a.Captured != b.Captured) differ++;
+            }
+            Check(differ == 0, $"20,000 random steps without a rate and with 1: the same ({differ} differ)");
+        }
 
         private static bool CapSameSide(CaptureSide a, CaptureSide b) => a == b && a.Equals(b) && a.GetHashCode() == b.GetHashCode();
 
@@ -1426,9 +1483,9 @@ namespace TerroritySmellatory.Tests
                 Check(nk == 2 && back != null && back.Kind == k && back.Text0 == n.Text0 && back.Text1 == n.Text1 && back.Number == n.Number && nst == null && npid == 0L && ns.IsNone, $"notice {k} round-trips: kind, both texts, the number");
                 shown++;
             }
-            Check(shown == 8, "eight notices, as the contract lists them");
+            Check(shown == 9, "nine notices, as the contract lists them");
             Check((int)CaptureNoticeKind.UnderAttack == 1 && (int)CaptureNoticeKind.Taken == 2 && (int)CaptureNoticeKind.Fallen == 3 && (int)CaptureNoticeKind.Founded == 4 &&
-                  (int)CaptureNoticeKind.FoundRefused == 5 && (int)CaptureNoticeKind.Expired == 6 && (int)CaptureNoticeKind.Restored == 7 && (int)CaptureNoticeKind.Marked == 8, "the notice numbers are the wire's: append only");
+                  (int)CaptureNoticeKind.FoundRefused == 5 && (int)CaptureNoticeKind.Expired == 6 && (int)CaptureNoticeKind.Restored == 7 && (int)CaptureNoticeKind.Marked == 8 && (int)CaptureNoticeKind.Reset == 9 && (int)ShieldReason.Closed == 3, "the notice numbers are the wire's: append only");
             Check((int)FoundRefusal.Disabled == 1 && (int)FoundRefusal.TooMany == 2 && (int)FoundRefusal.TooClose == 3 && (int)FoundRefusal.InsideTerritory == 4 &&
                   (int)FoundRefusal.UnknownBuilder == 5 && (int)FoundRefusal.TooManyTerritories == 6 && (int)FoundRefusal.ReadOnly == 7, "...and the refusals'");
             Check((int)CapturePhase.Idle == 0 && (int)CapturePhase.Rising == 1 && (int)CapturePhase.Contested == 2 && (int)CapturePhase.Falling == 3 && (int)CapturePhase.Shielded == 4 &&

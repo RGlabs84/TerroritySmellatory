@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "前哨では常にオフ：そこでは同じ陣営の者同士が肩を並べて戦います。",
   "ts_panel_pvp_duel": "決闘場は常に戦闘地帯です：「決闘場」がオンの間、PvP は強制オンになります。",
   "ts_banner_pvp_on": "PvP：オン",
-  "ts_banner_pvp_off": "PvP：オフ"
+  "ts_banner_pvp_off": "PvP：オフ",
+  "ts_capture_reset": "$1は再び誰のものでもなくなりました。",
+  "ts_capture_hud_shield_closed": "今は$1を占領できません。片方の陣営の参加者が少なすぎます。"
 }

@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "在前哨上始终关闭：同一方的人在那里并肩作战。",
   "ts_panel_pvp_duel": "决斗场始终是战区：只要“决斗场”开启，PvP 就被强制开启。",
   "ts_banner_pvp_on": "PvP：开启",
-  "ts_banner_pvp_off": "PvP：关闭"
+  "ts_banner_pvp_off": "PvP：关闭",
+  "ts_capture_reset": "$1重新归于无主。",
+  "ts_capture_hud_shield_closed": "现在无法占领$1：其中一方在线的玩家太少。"
 }

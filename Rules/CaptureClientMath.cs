@@ -152,7 +152,8 @@ namespace TerroritySmellatory
             Falling,
             Contested,
             ShieldAway,
-            ShieldLocked
+            ShieldLocked,
+            ShieldClosed
         }
 
         /// <summary>What the capture bar shows right now. <see cref="Kind"/> None means nothing is drawn.</summary>
@@ -211,6 +212,7 @@ namespace TerroritySmellatory
                     if (!inCircle) return none;
                     if (status.Shield == ShieldReason.HoldersAway) model.Kind = BarKind.ShieldAway;
                     else if (status.Shield == ShieldReason.Locked) model.Kind = BarKind.ShieldLocked;
+                    else if (status.Shield == ShieldReason.Closed) model.Kind = BarKind.ShieldClosed;
                     else return none;
                     return model;
                 default:
@@ -297,6 +299,8 @@ namespace TerroritySmellatory
                     return new NoticeWords { Key = "ts_capture_restored", Words = new[] { post0 }, Centre = false };
                 case CaptureNoticeKind.Marked:
                     return new NoticeWords { Key = "ts_capture_marked", Words = new[] { post0 }, Centre = true };
+                case CaptureNoticeKind.Reset:
+                    return new NoticeWords { Key = "ts_capture_reset", Words = new[] { post0 }, Centre = false };
                 default:
                     return none;
             }

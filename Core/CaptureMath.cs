@@ -211,9 +211,12 @@ namespace TerroritySmellatory
         /// defenders: the holding side can never own the bar, it present with an attacker freezes it, and a bar can START only while the outpost
         /// is not shielded (locked, or its holders away). A bar already above zero runs to its end whatever the shield does: logging off does not
         /// save an outpost under attack.
+        ///
+        /// 0.7.4: CLOSED by another mod on the server (<see cref="ShieldReason.Closed"/>) counts on neutral ground too: no bar starts there, and a running one
+        /// runs on, as above. <paramref name="rate"/> is how fast a bar RISES (1 as always; it falls as it always did); anything not a number above zero is 1.
         /// </remarks>
         public static CaptureStepResult Step(CaptureProgress progress, CaptureSide holder, bool standardRule, ShieldReason shield,
-            IReadOnlyList<SidePresence> present, float dt, in CaptureSettings s)
+            IReadOnlyList<SidePresence> present, float dt, in CaptureSettings s, float rate = 1f)
         {
             var result = new CaptureStepResult { Phase = CapturePhase.Idle, Captured = false, Taker = CaptureSide.None };
             if (progress == null) return result;
@@ -232,7 +235,7 @@ namespace TerroritySmellatory
             if (!(progress.Seconds > 0f) || progress.Owner.IsNone) Empty(progress);
 
             // The old way: a start is refused while shielded. A running attack (seconds above zero) is not stopped by the shield coming on.
-            if (held && shield != ShieldReason.None && progress.Seconds <= 0f)
+            if (shield != ShieldReason.None && (held || shield == ShieldReason.Closed) && progress.Seconds <= 0f)
             {
                 result.Phase = CapturePhase.Shielded;
                 return result;
@@ -278,7 +281,7 @@ namespace TerroritySmellatory
                         int need = Math.Max(1, s.MinAttackers);
                         if (only.Count < need) return result;   // not enough of them: the bar holds where it is (Idle)
 
-                        progress.Seconds += dt;
+                        progress.Seconds += dt * (rate > 0f && !float.IsInfinity(rate) ? rate : 1f);
                         result.Phase = CapturePhase.Rising;
                         if (progress.Seconds >= Math.Max(0.001f, s.CaptureSeconds))
                         {

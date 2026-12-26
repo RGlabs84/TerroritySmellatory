@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "Siempre desactivado en un puesto avanzado: allí la gente de un mismo bando lucha codo con codo.",
   "ts_panel_pvp_duel": "Un terreno de duelo es siempre zona de guerra: el PvP está forzado mientras Terreno de duelo esté activado.",
   "ts_banner_pvp_on": "PvP: activado",
-  "ts_banner_pvp_off": "PvP: desactivado"
+  "ts_banner_pvp_off": "PvP: desactivado",
+  "ts_capture_reset": "$1 vuelve a no ser de nadie.",
+  "ts_capture_hud_shield_closed": "$1 no se puede tomar ahora: hay muy pocos jugadores conectados de uno de los bandos."
 }

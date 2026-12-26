@@ -78,7 +78,11 @@ namespace TerroritySmellatory
         Locked = 1,
 
         /// <summary>None of its holders are awake (connected now or within DefenderGraceMinutes), and they have not been away so long that it is abandoned.</summary>
-        HoldersAway = 2
+        HoldersAway = 2,
+
+        /// <summary>0.7.4: another mod on the server keeps it shut just now (Rules/OutpostHooks.cs, MayCapture). Unlike the two above it can also be the
+        /// answer for an outpost nobody holds: no bar starts there.</summary>
+        Closed = 3
     }
 
     /// <summary>One outpost's live state, as the server tells a player standing in it.</summary>
@@ -128,7 +132,10 @@ namespace TerroritySmellatory
 
         /// <summary>0.7.2, to the ADMIN who built a standard with no building cost: it marked an unclaimed outpost. Text0 = outpost name. The
         /// standard itself comes down (an unclaimed outpost has none), so the client refunds one it paid for.</summary>
-        Marked = 8
+        Marked = 8,
+
+        /// <summary>0.7.4, to everyone: the outpost is nobody's again, by the server's own rule and by no fight (Rules/OutpostHooks.cs, Reset). Text0 = outpost name.</summary>
+        Reset = 9
     }
 
     /// <summary>Why a standard built by a player did not found an outpost. Carried as the Number of a FoundRefused notice. Append only.</summary>

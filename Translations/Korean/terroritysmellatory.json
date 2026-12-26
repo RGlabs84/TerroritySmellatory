@@ -486,5 +486,7 @@
   "ts_panel_locked_duel": "전초기지에서는 항상 꺼짐: 그곳에서는 같은 편끼리 나란히 싸웁니다.",
   "ts_panel_pvp_duel": "결투장은 항상 전쟁 지대입니다. '결투장'이 켜져 있는 동안 PvP가 강제로 켜집니다.",
   "ts_banner_pvp_on": "PvP: 켜짐",
-  "ts_banner_pvp_off": "PvP: 꺼짐"
+  "ts_banner_pvp_off": "PvP: 꺼짐",
+  "ts_capture_reset": "$1은(는) 다시 누구의 것도 아닙니다.",
+  "ts_capture_hud_shield_closed": "지금은 $1을(를) 점령할 수 없습니다. 한쪽 진영의 접속자가 너무 적습니다."
 }

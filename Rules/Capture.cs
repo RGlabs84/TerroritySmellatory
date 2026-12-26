@@ -362,7 +362,9 @@ namespace TerroritySmellatory
             }
 
             float before = s.Progress.Seconds;
-            CaptureStepResult r = CaptureMath.Step(s.Progress, holder, kit, shield, _present, dt, in cfg);
+            // 0.7.4: another mod on the server may let one side take it faster (Rules/OutpostHooks.cs); without one the rate is 1.
+            float rate = _present.Count == 1 ? OutpostHooks.Rate(t.Id, _present[0].Side) : 1f;
+            CaptureStepResult r = CaptureMath.Step(s.Progress, holder, kit, shield, _present, dt, in cfg, rate);
             s.Phase = r.Phase;
             FillStatus(t, s, r.Phase, nowTicks, in cfg);
 
@@ -389,7 +391,8 @@ namespace TerroritySmellatory
             bool locked = CaptureMath.Locked(t.CapturedUtcTicks, nowTicks, cfg.LockMinutes);
             bool awake = CaptureMath.HoldersAwake(holdersOnline, t.HolderSeenUtcTicks, nowTicks, cfg.MinDefendersOnline, cfg.GraceMinutes);
             bool abandoned = CaptureMath.Abandoned(t.HolderSeenUtcTicks, nowTicks, cfg.AbandonDays);
-            return CaptureMath.ShieldOf(held, locked, awake, abandoned);
+            ShieldReason why = CaptureMath.ShieldOf(held, locked, awake, abandoned);
+            return why == ShieldReason.None && !OutpostHooks.Open(t.Id) ? ShieldReason.Closed : why;   // 0.7.4: nobody asks, nobody closes
         }
 
         private static void FillStatus(Territory t, OutpostState s, CapturePhase phase, long nowTicks, in CaptureSettings cfg)
@@ -546,6 +549,27 @@ namespace TerroritySmellatory
 
             CaptureStandards.OnHolderCleared(t.Id);
             Broadcast(new CaptureNotice { Kind = CaptureNoticeKind.Fallen, Text0 = t.DisplayName, Text1 = oldName });
+        }
+
+        /// <summary>
+        /// 0.7.4, for another mod on the server (Rules/OutpostHooks.cs): the outpost goes back to nobody, by a rule and by no fight. Not a capture: nobody took
+        /// it. Its standard is taken down by the next pass, as when a guild is gone. True when it is nobody's now (it may have been already: then nothing is said).
+        /// </summary>
+        internal static bool ToNobody(Territory t, string why)
+        {
+            if (t == null || !t.IsCapturable) return false;
+            if (!t.IsHeld) return true;
+            string old = t.HolderName;
+            Territory updated = t.Clone();
+            updated.SetHolder(CaptureSide.None);
+            updated.CapturedUtcTicks = 0L;
+            updated.HolderSeenUtcTicks = 0L;
+            updated.NeutralUtcTicks = DateTime.UtcNow.Ticks;
+            if (!TerritoryServer.ServerEdit(updated, $"outpost #{t.Id} '{t.Name}' is nobody's again, it was {old}'s ({why})")) return false;
+
+            CaptureStandards.OnHolderCleared(t.Id);
+            Broadcast(new CaptureNotice { Kind = CaptureNoticeKind.Reset, Text0 = t.DisplayName });
+            return true;
         }
 
         // ─────────────────────────────────────────────────────────────

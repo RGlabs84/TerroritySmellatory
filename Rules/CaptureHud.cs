@@ -173,6 +173,7 @@ namespace TerroritySmellatory
                 case CaptureClientMath.BarKind.ShieldLocked:
                     _sentence = TSLocalization.L("ts_capture_hud_shield_locked", _outpostName, CaptureClientMath.Clock(_model.LockSeconds));
                     break;
+                case CaptureClientMath.BarKind.ShieldClosed: _sentence = TSLocalization.L("ts_capture_hud_shield_closed", _outpostName); break;
                 default: _sentence = ""; break;
             }
         }
